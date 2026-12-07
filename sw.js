@@ -1,6 +1,6 @@
 /* SIMPAS Terpadu — service worker (PWA). Versi berubah otomatis setiap build. */
-const VERSI = 'simpas-2.5.0-02d919dfd2';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/api.js', 'js/app.js', 'manifest.webmanifest',
+const VERSI = 'simpas-2.6.0-f353e69fbd';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/api.js', 'js/app.js', 'js/fitur.js', 'manifest.webmanifest',
   'img/logo-pplm.png', 'img/icon-192.png', 'img/icon-512.png', 'img/favicon-32.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)\//;
 
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;                                  // API (POST) tidak pernah disentuh
   const url = new URL(req.url);
-  if (/(^|\.)(google\.com|googleusercontent\.com|supabase\.co)$/.test(url.hostname)) return;   // data selalu dari server
+  if (/(^|\.)(google\.com|googleusercontent\.com|supabase\.co)$/.test(url.hostname)) return;
+  if (url.pathname.indexOf('/video/') > -1) return;                // video panduan: streaming langsung   // data selalu dari server
   if (url.origin === location.origin) {
     if (url.pathname.endsWith('/js/config.js')) {                    // konfigurasi: utamakan jaringan
       e.respondWith(caches.open(VERSI).then(c => segarkan(req, c).catch(() => c.match(req))));
