@@ -1426,3 +1426,1263 @@ window.navigateTo = function () {
     .replace(/Clock-in/g, 'Absen Masuk').replace(/Clock-out/g, 'Absen Pulang').replace(/clock-in/g, 'absen masuk').replace(/clock-out/g, 'absen pulang').replace(/Buka Kamera &amp; Presensi|Buka Kamera & Presensi/g, 'Absen Masuk');
   Object.keys(PANDUAN23).forEach(k => { const p = PANDUAN23[k]; if (p && Array.isArray(p.s)) p.s = p.s.map(x => Array.isArray(x) ? x.map(ganti) : ganti(x)); });
 })();
+
+// ════════════════════════════════════════════════════════════
+// v2.6.1 — Bersihkan data demo menyeluruh (Pengaturan → Data Demo Uji Coba)
+// ════════════════════════════════════════════════════════════
+const _demoCard261 = demoCard, _demoAction261 = demoAction;
+window.demoCard = function () {
+  const ada = App.data.akun.some(a => /@demo\.pplm\.id$/i.test(a.Email));
+  if (ada) return _demoCard261();
+  return '<div class="card-x card-pad"><h2 class="card-title-x mb-1">Data Demo Uji Coba</h2><p class="small text-muted">Tidak ada akun demo aktif. Bila masih ada sisa data uji coba (presensi, tes, pengajuan, catatan medis dari akun demo), bersihkan di sini. Akun asli dan datanya tidak tersentuh.</p>' +
+    '<div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-x" onclick="demoAction(false, this)"><i class="bi bi-search"></i> Periksa & Bersihkan Sisa Data Demo</button>' +
+    '<button class="btn btn-navy" onclick="demoAction(true, this)"><i class="bi bi-magic"></i> Muat Data Demo</button></div></div>';
+};
+window.demoAction = function (load, btn) {
+  if (load) return _demoAction261(load, btn);
+  btnBusy(btn, true, 'Memeriksa…');
+  apiT('pratinjauBersihDemo').then(r => {
+    btnBusy(btn, false);
+    const d = r.data;
+    if (!d.total) return showToast('Sudah bersih', 'Tidak ada data demo yang tersisa.', 'success');
+    const lbl = { Medis_SOAP: 'Pemeriksaan dokter', Terapi: 'Terapi', Psikologi: 'Asesmen psikologi', Sesi_Tes: 'Sesi tes', Jadwal: 'Jadwal piket', Jadwal_Fisio: 'Jadwal fisio', Berkas: 'Berkas',
+      Wajah_Acuan: 'Wajah acuan', Izin: 'Izin & sakit', Ringkasan_Harian: 'Ringkasan harian', Akses_Akun: 'Akses akun', Tes_Kesehatan: 'Tes kesehatan', Instruksi_Tindakan: 'Instruksi tindakan',
+      Riwayat_Atlet: 'Riwayat atlet', Pengajuan_Status: 'Pengajuan status', Psi_Tes: 'Tes psikologi', Psi_Soal: 'Soal tes psikologi', Psi_Sesi: 'Hasil tes psikologi', Pengajuan_Layanan: 'Pengajuan layanan',
+      Progres_Atlet: 'Progres atlet', Biodata: 'Biodata', Keuangan: 'Data keuangan', Tracer_Study: 'Tracer study', Tracer_Riwayat: 'Riwayat tracer', Tracer_Kampanye: 'Kampanye tracer', Tracer_Undangan: 'Undangan tracer',
+      Atlet: 'Atlet demo', Akun: 'Akun demo' };
+    openModal('Hapus Data Demo',
+      '<div class="notice notice-red mb-3"><i class="bi bi-exclamation-triangle"></i><div><b>' + d.total + ' baris data demo</b> akan dihapus permanen dan tidak bisa dibatalkan.</div></div>' +
+      '<div class="table-wrap mb-3"><table class="table-x"><thead><tr><th>Data</th><th class="text-end">Baris</th></tr></thead><tbody>' +
+      d.tabel.map(t => '<tr><td>' + esc(lbl[t.nama] || t.nama) + '</td><td class="text-end">' + t.jumlah + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<p class="small mb-1"><b>Akun yang tetap disimpan (' + d.akunTetap.length + '):</b></p><ul class="small mb-3">' +
+      d.akunTetap.slice(0, 30).map(a => '<li>' + esc(a.Nama) + ' — ' + esc(a.Email) + ' · ' + esc(a.Peran) + '</li>').join('') + (d.akunTetap.length > 30 ? '<li>… dan ' + (d.akunTetap.length - 30) + ' akun lain</li>' : '') + '</ul>' +
+      '<p class="small text-muted">Juga tetap disimpan: pengaturan, venue, cabor, konten halaman publik, bank item tes, inventaris, log aktivitas, serta semua data milik akun di atas.</p>' +
+      '<label class="form-label fw-semibold" for="demoKonf">Ketik <b>HAPUS</b> untuk melanjutkan</label><input id="demoKonf" class="form-control" autocomplete="off" autocapitalize="characters" inputmode="text">',
+      '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-danger" id="btnDemoHapus" disabled><i class="bi bi-trash"></i> Hapus Permanen</button>');
+    const inp = $('#demoKonf'), b = $('#btnDemoHapus');
+    inp.addEventListener('input', () => { b.disabled = inp.value.trim().toUpperCase() !== 'HAPUS'; });
+    b.onclick = () => {
+      btnBusy(b, true, 'Menghapus…');
+      apiT('bersihkanDataDemo', inp.value).then(res => { closeModal(); showToast('Data demo dihapus', res.message, 'success'); refreshData(true); })
+        .catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+    };
+    setTimeout(() => inp.focus(), 300);
+  }).catch(e => { btnBusy(btn, false); showToast('Gagal memeriksa', e.message, 'danger'); });
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// v2.7.0 — Status akun oleh monitoring · Prestasi · Program/unit/hasil latihan + analisis · Jam kerja & latihan
+//          Rekam medis & rekap cedera untuk monitoring · Jadwal ulang layanan · Logbook semua atlet cabor
+// ════════════════════════════════════════════════════════════════════════════
+const V27 = () => (V2().v27 || { kap: {}, prestasi: [], latihan: {}, cedera: [], cederaKonst: { fase: [], faseLabel: {}, jenis: [], bagian: [], tindakan: [] }, prestasiKonst: { tingkat: [], medali: [] }, statusKategori: {}, jamSaya: {} });
+App.k27 = App.k27 || { tab: {}, f: {}, cache: {}, grafik: [] };
+const K27_HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const k27Angka = (n, d) => (Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: d === undefined ? 0 : d });
+const k27Tgl = (t, n) => { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const k27Peran = r => (App.data.roles || {})[r] || r;
+function k27Kpi(label, nilai, warna, ikon, sub) {
+  return '<div class="col-6 col-lg-3"><div class="card-x kpi" style="--k:' + warna + '"><div class="label-sm">' + esc(label) + ' <i class="bi ' + ikon + '"></i></div>' +
+    '<div class="stat-value">' + nilai + '</div>' + (sub ? '<div class="small text-muted">' + sub + '</div>' : '') + '</div></div>';
+}
+function k27Tabs(sec, tabs, aktif) {
+  return '<div class="tabs-x px-3" role="tablist">' + tabs.map(t => '<button role="tab" aria-selected="' + (aktif === t[0]) + '" class="' + (aktif === t[0] ? 'active' : '') +
+    '" onclick="App.k27.tab.' + sec + '=\'' + t[0] + '\';renderSection(\'' + sec + '\')">' + esc(t[1]) + (t[2] ? ' <span class="badge-x">' + t[2] + '</span>' : '') + '</button>').join('') + '</div>';
+}
+function k27Grafik(id, cfg) {
+  const el = document.getElementById(id);
+  if (!el || typeof Chart === 'undefined') return;
+  try {
+    const lama = App.k27.grafik.find(g => g.id === id); if (lama) { try { lama.c.destroy(); } catch (e) {} }
+    App.k27.grafik = App.k27.grafik.filter(g => g.id !== id);
+    const c = new Chart(el, cfg); App.k27.grafik.push({ id: id, c: c });
+  } catch (e) { console.warn('grafik', e); }
+}
+async function k27Foto(input, maks) {
+  const f = input.files && input.files[0]; if (!f) return '';
+  return compressImage(f, maks || 900, 0.72);
+}
+function k27LihatGambar(judul, data) {
+  if (!data) return showToast('Tidak ada foto', 'Foto tidak tersedia.', 'info');
+  openModal(judul, '<img src="' + data + '" alt="' + esc(judul) + '" style="width:100%;border-radius:14px">');
+}
+
+// ── menu & renderer
+(function pasangMenu27() {
+  const RM = M('rekamMon', 'bi-file-earmark-medical', 'Riwayat & Rekam Medis'), CD = M('cedera', 'bi-bandaid', 'Rekap Cedera'), PR = M('prestasi', 'bi-trophy', 'Riwayat Prestasi'),
+    LT = M('latihan', 'bi-calendar2-range', 'Program & Hasil Latihan'), AN = M('analisisLatihan', 'bi-graph-up-arrow', 'Analisis Hasil Latihan'),
+    JK = M('jamKerja', 'bi-clock', 'Jam Kerja & Latihan'), KA = M('kelolaAkun', 'bi-person-gear', 'Status Akun Atlet & Staf');
+  sisipMenu('MONITORING', 'verifikasi', [RM, CD, PR, LT, AN]); sisipMenu('MONITORING', 'venue', [JK, KA]);
+  sisipMenu('SUPERADMIN', 'atlet', [RM, CD, PR, LT, AN]); sisipMenu('SUPERADMIN', 'akun', [KA, JK]);
+  sisipMenu('KOORDINATOR', 'atlet', [PR, CD, M('latihan', 'bi-calendar2-range', 'Program & Hasil Latihan'), AN]);
+  sisipMenu('PELATIH', 'atlet', [M('latihan', 'bi-calendar2-range', 'Program Latihan'), M('analisisLatihan', 'bi-graph-up-arrow', 'Analisis Latihan Cabor'), M('prestasi', 'bi-trophy', 'Prestasi'), M('cedera', 'bi-bandaid', 'Cedera Atlet Cabor')]);
+  sisipMenu('SC', 'atlet', [M('latihan', 'bi-calendar2-range', 'Program Latihan S&C'), M('analisisLatihan', 'bi-graph-up-arrow', 'Analisis Latihan'), M('cedera', 'bi-bandaid', 'Cedera Atlet')]);
+  sisipMenu('ATLET', 'presensi', [M('latihan', 'bi-calendar2-check', 'Latihan & Hasil')]);
+  sisipMenu('ATLET', 'progres', [M('prestasi', 'bi-trophy', 'Prestasi Saya'), M('cedera', 'bi-bandaid', 'Cedera Saya')]);
+  sisipMenu('DOKTER', 'antrean', [M('cedera', 'bi-bandaid', 'Cedera & Rehabilitasi')]);
+  sisipMenu('FISIOTERAPIS', 'antrean', [M('cedera', 'bi-bandaid', 'Cedera & Rehabilitasi')]);
+  sisipMenu('MASSEUR', 'antrean', [M('cedera', 'bi-bandaid', 'Cedera & Penanganan')]);
+  Object.assign(RENDERERS, { kelolaAkun: renderKelolaAkun, prestasi: renderPrestasi, latihan: renderLatihan, analisisLatihan: renderAnalisisLatihan,
+    jamKerja: renderJamKerja, rekamMon: renderRekamMon, cedera: renderCedera });
+  // istilah peran baru
+  const fm = (typeof FA_PERAN !== 'undefined') && FA_PERAN.find(p => p[0] === 'MASSEUR');
+  if (fm) { fm[1] = 'Masseur / Terapis'; fm[2] = 'Massage, recovery, dan terapi atlet.'; }
+  if (typeof FA_DESK !== 'undefined') Object.assign(FA_DESK, {
+    kelolaAkun: 'Nonaktifkan/aktifkan akun atlet & staf (promosi, degradasi, pergantian)', prestasi: 'Riwayat prestasi atlet & pelatih (+ verifikasi)',
+    latihan: 'Program latihan, unit latihan per tanggal, materi & hasil latihan atlet', analisisLatihan: 'Analisis beban, kepatuhan, RPE, kebugaran, ACWR',
+    jamKerja: 'Atur jam kerja & jam latihan (default + per cabor) untuk presensi', rekamMon: 'Riwayat pemeriksaan & pelayanan atlet (tanpa psikologi)',
+    cedera: 'Cedera, treatment, dan fase pemulihan atlet'
+  });
+})();
+const _navBadge27 = navBadgeV2;
+window.navBadgeV2 = function (sec) {
+  const v = V27();
+  if (sec === 'latihan' && v.kap.latIsi) {
+    const L = v.latihan || {}, sudah = {}; (L.hasil || []).forEach(h => sudah[h.IDUnit] = 1);
+    return (L.unit || []).filter(u => u.Tanggal <= todayISO() && u.Tanggal >= k27Tgl(todayISO(), -((L.konst || {}).hariTelat || 3)) && u.Status !== 'BATAL' && !sudah[u.ID]).length;
+  }
+  if (sec === 'prestasi' && v.kap.prestasiVerif) return (v.prestasi || []).filter(p => p.Status === 'DIAJUKAN').length;
+  if (sec === 'cedera' && v.kap.cederaTulis) return (v.cedera || []).filter(c => c.Status === 'AKTIF' && c.Fase === 'AKUT').length;
+  return _navBadge27(sec);
+};
+// bilah bawah atlet: Beranda · Latihan · [Absen] · Layanan
+const _bottom27 = bottomFor;
+window.bottomFor = function (items) {
+  if (is('ATLET') && items.some(m => m[0] === 'latihan')) {
+    const pick = ['dashboard', 'latihan', 'presensi', 'layanan'].map(s => items.find(m => m[0] === s)).filter(x => x);
+    return pick.map(m => [m[0], m[1], { dashboard: 'Beranda', presensi: 'Presensi', layanan: 'Layanan', latihan: 'Latihan' }[m[0]] || m[2]]);
+  }
+  return _bottom27(items);
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// 1) STATUS AKUN (Tim Monitoring & Super Admin)
+// ════════════════════════════════════════════════════════════════════════════
+function renderKelolaAkun(el) {
+  const d = App.k27.cache.akun, head = pageHead('Pengelolaan', 'Status Akun Atlet & Staf',
+    'Nonaktifkan akun saat promosi, degradasi, atau pergantian. Pengguna nonaktif langsung keluar dan tidak bisa masuk; datanya tetap tersimpan dan bisa diaktifkan kembali.');
+  if (!d) {
+    el.innerHTML = head + skeleton(3);
+    apiT('getAkunKelola').then(r => { App.k27.cache.akun = r.data; if (App.section === 'kelolaAkun') renderSection('kelolaAkun'); })
+      .catch(e => { el.innerHTML = head + emptyState('bi-wifi-off', 'Gagal memuat', e.message); });
+    return;
+  }
+  const f = App.k27.f.akun || (App.k27.f.akun = { peran: '', cabor: '', status: 'AKTIF', q: '' });
+  const tab = App.k27.tab.kelolaAkun || 'akun';
+  const L = d.akun.filter(a => (!f.peran || a.Peran === f.peran) && (!f.cabor || a.Cabor === f.cabor) && (!f.status || a.Status === f.status) &&
+    (!f.q || (a.Nama + ' ' + a.Email).toLowerCase().indexOf(f.q.toLowerCase()) > -1)).sort((a, b) => a.Nama.localeCompare(b.Nama));
+  const n = s => d.akun.filter(a => a.Status === s).length;
+  const caborAda = Array.from(new Set(d.akun.map(a => a.Cabor).filter(x => x))).sort();
+  el.innerHTML = head + '<div class="row g-3 mb-3">' + k27Kpi('Akun aktif', k27Angka(n('AKTIF')), '#15803D', 'bi-person-check') + k27Kpi('Nonaktif', k27Angka(n('NONAKTIF')), '#B91C1C', 'bi-person-dash') +
+    k27Kpi('Atlet aktif', k27Angka(d.akun.filter(a => a.Peran === 'ATLET' && a.Status === 'AKTIF').length), '#F26B1D', 'bi-people') +
+    k27Kpi('Perubahan 30 hari', k27Angka(d.riwayat.filter(x => String(x.CreatedAt) >= k27Tgl(todayISO(), -30)).length), '#1D4ED8', 'bi-clock-history') + '</div>' +
+    '<div class="card-x">' + k27Tabs('kelolaAkun', [['akun', 'Daftar akun'], ['riwayat', 'Riwayat perubahan', d.riwayat.length]], tab) + '<div class="card-pad">' +
+    (tab === 'riwayat' ? k27RiwayatStatus(d) :
+      '<div class="d-flex flex-wrap gap-2 mb-3"><input class="form-control" style="max-width:260px" type="search" placeholder="Cari nama atau email" value="' + esc(f.q) + '" oninput="App.k27.f.akun.q=this.value;clearTimeout(App.k27.tq);App.k27.tq=setTimeout(()=>renderSection(\'kelolaAkun\'),250)">' +
+      '<select class="form-select" style="max-width:200px" onchange="App.k27.f.akun.peran=this.value;renderSection(\'kelolaAkun\')"><option value="">Semua peran</option>' +
+      d.peran.map(p => '<option value="' + p + '" ' + (f.peran === p ? 'selected' : '') + '>' + esc(k27Peran(p)) + '</option>').join('') + '</select>' +
+      '<select class="form-select" style="max-width:180px" onchange="App.k27.f.akun.cabor=this.value;renderSection(\'kelolaAkun\')"><option value="">Semua cabor</option>' +
+      caborAda.map(c => '<option ' + (f.cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+      '<div class="seg-x"><button class="' + (f.status === 'AKTIF' ? 'active' : '') + '" onclick="App.k27.f.akun.status=\'AKTIF\';renderSection(\'kelolaAkun\')">Aktif</button><button class="' + (f.status === 'NONAKTIF' ? 'active' : '') +
+      '" onclick="App.k27.f.akun.status=\'NONAKTIF\';renderSection(\'kelolaAkun\')">Nonaktif</button><button class="' + (!f.status ? 'active' : '') + '" onclick="App.k27.f.akun.status=\'\';renderSection(\'kelolaAkun\')">Semua</button></div></div>' +
+      (L.length ? '<div class="table-wrap"><table class="table-x stack"><thead><tr><th>Nama</th><th>Peran</th><th>Cabor</th><th>Status</th><th>Terakhir masuk</th><th></th></tr></thead><tbody>' +
+        L.map(a => '<tr><td><b>' + esc(a.Nama) + '</b><div class="small text-muted">' + esc(a.Email) + '</div></td><td>' + esc(k27Peran(a.Peran)) + '</td><td>' + esc(a.Cabor || '—') + '</td><td>' +
+          (a.Status === 'AKTIF' ? pill('p-ok', 'bi-check-circle-fill', 'Aktif') : pill('p-bad', 'bi-slash-circle', 'Nonaktif')) + (a.Status === 'NONAKTIF' && a.Catatan ? '<div class="small text-muted">' + esc(a.Catatan) + '</div>' : '') +
+          '</td><td>' + (a.LastLogin ? fmtDateTime(a.LastLogin) : '—') + '</td><td class="text-end"><button class="btn btn-sm ' + (a.Status === 'AKTIF' ? 'btn-outline-danger' : 'btn-navy') +
+          '" onclick="k27UbahStatus(\'' + a.ID + '\')">' + (a.Status === 'AKTIF' ? '<i class="bi bi-person-dash"></i> Nonaktifkan' : '<i class="bi bi-person-check"></i> Aktifkan') + '</button></td></tr>').join('') + '</tbody></table></div>'
+        : emptyState('bi-people', 'Tidak ada akun', 'Ubah filter untuk melihat akun lain.'))) + '</div></div>';
+}
+function k27RiwayatStatus(d) {
+  if (!d.riwayat.length) return emptyState('bi-clock-history', 'Belum ada perubahan', 'Perubahan status akun oleh monitoring akan tercatat di sini.');
+  return '<div class="table-wrap"><table class="table-x stack"><thead><tr><th>Tanggal efektif</th><th>Nama</th><th>Perubahan</th><th>Alasan</th><th>Oleh</th></tr></thead><tbody>' +
+    d.riwayat.map(x => '<tr><td>' + fmtDate(x.TanggalEfektif) + '</td><td><b>' + esc(x.Nama) + '</b><div class="small text-muted">' + esc(k27Peran(x.Peran)) + (x.Cabor ? ' · ' + esc(x.Cabor) : '') + '</div></td><td>' +
+      esc(x.StatusLama) + ' → <b>' + esc(x.StatusBaru) + '</b></td><td><b>' + esc(d.kategori[x.Kategori] || x.Kategori) + '</b><div class="small">' + esc(x.Alasan) + '</div></td><td>' + esc(x.NamaPengubah) +
+      '<div class="small text-muted">' + fmtDateTime(x.CreatedAt) + '</div></td></tr>').join('') + '</tbody></table></div>';
+}
+function k27UbahStatus(id) {
+  const d = App.k27.cache.akun, a = d.akun.find(x => x.ID === id); if (!a) return;
+  const jadi = a.Status === 'AKTIF' ? 'NONAKTIF' : 'AKTIF';
+  openModal((jadi === 'NONAKTIF' ? 'Nonaktifkan' : 'Aktifkan') + ' akun ' + a.Nama,
+    '<p class="small">' + esc(k27Peran(a.Peran)) + (a.Cabor ? ' · ' + esc(a.Cabor) : '') + ' · ' + esc(a.Email) + '</p>' +
+    (jadi === 'NONAKTIF' ? '<div class="notice notice-amber mb-3"><i class="bi bi-info-circle"></i><div>Pengguna langsung keluar dari aplikasi dan tidak dapat masuk. Semua datanya tetap tersimpan.</div></div>' : '') +
+    '<label class="form-label" for="kaKat">Alasan</label><select id="kaKat" class="form-select mb-2">' + Object.keys(d.kategori).map(k => '<option value="' + k + '">' + esc(d.kategori[k]) + '</option>').join('') + '</select>' +
+    '<label class="form-label" for="kaTgl">Tanggal efektif</label><input id="kaTgl" type="date" class="form-control mb-2" value="' + todayISO() + '">' +
+    '<label class="form-label" for="kaKet">Keterangan <span class="req">*</span></label><textarea id="kaKet" class="form-control" rows="3" maxlength="500" placeholder="Contoh: Promosi ke Pelatnas mulai Januari 2027"></textarea>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn ' + (jadi === 'NONAKTIF' ? 'btn-danger' : 'btn-navy') + '" id="btnKa">' + (jadi === 'NONAKTIF' ? 'Nonaktifkan' : 'Aktifkan') + '</button>');
+  $('#btnKa').onclick = () => {
+    const b = $('#btnKa'); btnBusy(b, true, 'Menyimpan…');
+    apiT('ubahStatusAkunMon', id, jadi, $('#kaKat').value, $('#kaKet').value, $('#kaTgl').value).then(r => {
+      closeModal(); showToast('Status akun diubah', r.message, 'success'); App.k27.cache.akun = null; renderSection('kelolaAkun');
+    }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 2) RIWAYAT PRESTASI
+// ════════════════════════════════════════════════════════════════════════════
+const K27_MEDALI = { EMAS: ['Emas', '#CA8A04'], PERAK: ['Perak', '#64748B'], PERUNGGU: ['Perunggu', '#B45309'], TANPA: ['—', '#94A3B8'] };
+function renderPrestasi(el) {
+  const v = V27(), k = v.kap, semua = (v.prestasi || []).slice().sort((a, b) => String(b.Tanggal).localeCompare(String(a.Tanggal)));
+  const f = App.k27.f.prs || (App.k27.f.prs = { peran: '', cabor: '', tingkat: '', tahun: '', status: '' });
+  const L = semua.filter(p => (!f.peran || p.Peran === f.peran) && (!f.cabor || p.Cabor === f.cabor) && (!f.tingkat || p.Tingkat === f.tingkat) &&
+    (!f.tahun || String(p.Tanggal).substring(0, 4) === f.tahun) && (!f.status || p.Status === f.status));
+  const hit = m => L.filter(p => p.Medali === m && p.Status !== 'DITOLAK').length;
+  const tahun = Array.from(new Set(semua.map(p => String(p.Tanggal).substring(0, 4)))).sort().reverse();
+  const cabor = Array.from(new Set(semua.map(p => p.Cabor).filter(x => x))).sort();
+  const judul = is('ATLET') ? 'Prestasi Saya' : 'Riwayat Prestasi';
+  const desk = is('ATLET') ? 'Catat kejuaraan dan hasil Anda. Tim Monitoring memverifikasi setiap prestasi.' : is('PELATIH') ? 'Catat prestasi Anda sebagai pelatih dan prestasi atlet cabor Anda.' :
+    'Riwayat prestasi atlet dan pelatih yang dicatat. Verifikasi prestasi yang masih menunggu.';
+  el.innerHTML = pageHead('Pembinaan', judul, desk, k.prestasiTulis ? '<button class="btn btn-orange" onclick="k27PrestasiForm()"><i class="bi bi-plus-lg"></i> Tambah Prestasi</button>' : '') +
+    '<div class="row g-3 mb-3">' + k27Kpi('Emas', hit('EMAS'), '#CA8A04', 'bi-trophy-fill') + k27Kpi('Perak', hit('PERAK'), '#64748B', 'bi-award') + k27Kpi('Perunggu', hit('PERUNGGU'), '#B45309', 'bi-award') +
+    k27Kpi(k.prestasiVerif ? 'Menunggu verifikasi' : 'Total prestasi', k.prestasiVerif ? semua.filter(p => p.Status === 'DIAJUKAN').length : L.length, '#1D4ED8', k.prestasiVerif ? 'bi-hourglass-split' : 'bi-list-check') + '</div>' +
+    '<div class="card-x card-pad"><div class="d-flex flex-wrap gap-2 mb-3">' +
+    (is('ATLET') ? '' : k27Sel('prs', 'peran', [['', 'Atlet & pelatih'], ['ATLET', 'Atlet'], ['PELATIH', 'Pelatih']])) +
+    (cabor.length > 1 ? k27Sel('prs', 'cabor', [['', 'Semua cabor']].concat(cabor.map(c => [c, c]))) : '') +
+    k27Sel('prs', 'tingkat', [['', 'Semua tingkat']].concat(v.prestasiKonst.tingkat.map(t => [t, t]))) +
+    k27Sel('prs', 'tahun', [['', 'Semua tahun']].concat(tahun.map(t => [t, t]))) +
+    k27Sel('prs', 'status', [['', 'Semua status'], ['DIAJUKAN', 'Menunggu verifikasi'], ['TERVERIFIKASI', 'Terverifikasi'], ['DITOLAK', 'Ditolak']]) + '</div>' +
+    (L.length ? '<div class="d-grid gap-2">' + L.map(k27PrestasiKartu).join('') + '</div>' : emptyState('bi-trophy', 'Belum ada prestasi', k.prestasiTulis ? 'Tekan "Tambah Prestasi" untuk mencatat.' : 'Prestasi yang dicatat atlet & pelatih tampil di sini.')) + '</div>';
+}
+function k27Sel(grup, kunci, opsi) {
+  const f = App.k27.f[grup], sec = App.section;
+  return '<select class="form-select" style="max-width:210px" aria-label="Filter ' + kunci + '" onchange="App.k27.f.' + grup + '.' + kunci + '=this.value;renderSection(\'' + sec + '\')">' +
+    opsi.map(o => '<option value="' + esc(o[0]) + '" ' + (String(f[kunci]) === String(o[0]) ? 'selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+}
+function k27PrestasiKartu(p) {
+  const v = V27(), md = K27_MEDALI[p.Medali] || K27_MEDALI.TANPA, mine = p.IDPencatat === App.user.ID || p.IDAkun === App.user.ID;
+  const st = p.Status === 'TERVERIFIKASI' ? pill('p-ok', 'bi-patch-check-fill', 'Terverifikasi') : p.Status === 'DITOLAK' ? pill('p-bad', 'bi-x-circle', 'Ditolak') : pill('p-warn', 'bi-hourglass-split', 'Menunggu verifikasi');
+  let aksi = '';
+  if (p.IDBukti) aksi += '<button class="btn btn-sm btn-outline-x" onclick="k27BuktiPrestasi(\'' + p.ID + '\')"><i class="bi bi-image"></i> Bukti</button>';
+  if (v.kap.prestasiVerif && p.Status !== 'TERVERIFIKASI') aksi += '<button class="btn btn-sm btn-navy" onclick="k27VerifPrestasi(\'' + p.ID + '\',true)"><i class="bi bi-patch-check"></i> Verifikasi</button>';
+  if (v.kap.prestasiVerif && p.Status === 'DIAJUKAN') aksi += '<button class="btn btn-sm btn-outline-x" onclick="k27VerifPrestasi(\'' + p.ID + '\',false)">Tolak</button>';
+  if ((mine && p.Status !== 'TERVERIFIKASI') || v.kap.prestasiVerif) aksi += '<button class="btn btn-sm btn-outline-x" onclick="k27PrestasiForm(\'' + p.ID + '\')"><i class="bi bi-pencil"></i> Ubah</button>' +
+    '<button class="btn btn-sm btn-outline-danger" onclick="k27HapusPrestasi(\'' + p.ID + '\')" aria-label="Hapus"><i class="bi bi-trash"></i></button>';
+  return '<div class="prs-kartu"><div class="prs-medali" style="--m:' + md[1] + '"><i class="bi ' + (p.Medali === 'TANPA' ? 'bi-flag' : 'bi-trophy-fill') + '"></i><span>' + esc(md[0]) + '</span></div>' +
+    '<div class="grow"><div class="d-flex flex-wrap gap-2 align-items-center"><b>' + esc(p.Kejuaraan) + '</b>' + st + '</div>' +
+    '<div class="small">' + esc(p.Nama) + ' · ' + esc(p.Peran === 'PELATIH' ? 'Pelatih' : 'Atlet') + (p.Cabor ? ' ' + esc(p.Cabor) : '') + '</div>' +
+    '<div class="small text-muted">' + fmtDate(p.Tanggal, true) + ' · ' + esc(p.Tingkat) + (p.Nomor ? ' · ' + esc(p.Nomor) : '') + (p.Hasil ? ' · <b>' + esc(p.Hasil) + '</b>' : '') + (p.Lokasi ? ' · ' + esc(p.Lokasi) : '') + '</div>' +
+    (p.Status === 'DITOLAK' && p.CatatanVerifikasi ? '<div class="small text-danger">Ditolak: ' + esc(p.CatatanVerifikasi) + '</div>' : '') +
+    (aksi ? '<div class="d-flex flex-wrap gap-2 mt-2">' + aksi + '</div>' : '') + '</div></div>';
+}
+function k27PrestasiForm(id) {
+  const v = V27(), p = id ? (v.prestasi || []).find(x => x.ID === id) : null, K = v.prestasiKonst;
+  const atl = (App.data.atlet || []).filter(a => a.Arsip !== 'YA' && (!is('PELATIH') || a.Cabor === App.user.Cabor)).sort((a, b) => a.Nama.localeCompare(b.Nama));
+  let pemilik = '';
+  if (!p && is('PELATIH')) pemilik = '<label class="form-label" for="pfUntuk">Prestasi milik</label><select id="pfUntuk" class="form-select mb-2"><option value="">Saya (pelatih)</option>' +
+    atl.map(a => '<option value="' + a.ID + '">' + esc(a.Nama) + '</option>').join('') + '</select>';
+  if (!p && v.kap.prestasiVerif) pemilik = '<label class="form-label" for="pfUntuk">Prestasi milik</label><select id="pfUntuk" class="form-select mb-2"><option value="">— pilih atlet / pelatih —</option><optgroup label="Atlet">' +
+    atl.map(a => '<option value="' + a.ID + '">' + esc(a.Nama) + ' · ' + esc(a.Cabor) + '</option>').join('') + '</optgroup><optgroup label="Pelatih">' +
+    (v.pelatihSemua || []).map(x => '<option value="P:' + x.ID + '">' + esc(x.Nama) + ' · ' + esc(x.Cabor) + '</option>').join('') + '</optgroup></select>';
+  openModal(p ? 'Ubah Prestasi' : 'Tambah Prestasi', pemilik +
+    '<label class="form-label" for="pfKej">Nama kejuaraan <span class="req">*</span></label><input id="pfKej" class="form-control mb-2" maxlength="160" value="' + esc(p ? p.Kejuaraan : '') + '" placeholder="Contoh: Kejurnas Atletik Remaja 2026">' +
+    '<div class="row g-2"><div class="col-6"><label class="form-label" for="pfTgl">Tanggal <span class="req">*</span></label><input id="pfTgl" type="date" class="form-control" max="' + todayISO() + '" value="' + esc(p ? p.Tanggal : '') + '"></div>' +
+    '<div class="col-6"><label class="form-label" for="pfTingkat">Tingkat <span class="req">*</span></label><select id="pfTingkat" class="form-select">' + K.tingkat.map(t => '<option ' + (p && p.Tingkat === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
+    '<div class="col-6"><label class="form-label" for="pfMedali">Medali</label><select id="pfMedali" class="form-select">' + K.medali.map(m => '<option value="' + m + '" ' + (p && p.Medali === m ? 'selected' : '') + '>' + esc(m === 'TANPA' ? 'Tanpa medali' : K27_MEDALI[m][0]) + '</option>').join('') + '</select></div>' +
+    '<div class="col-6"><label class="form-label" for="pfHasil">Hasil</label><input id="pfHasil" class="form-control" maxlength="80" value="' + esc(p ? p.Hasil : '') + '" placeholder="Juara 1, Peringkat 4, Finalis"></div>' +
+    '<div class="col-6"><label class="form-label" for="pfNomor">Nomor / kategori</label><input id="pfNomor" class="form-control" maxlength="120" value="' + esc(p ? p.Nomor : '') + '" placeholder="Lari 100 m putra"></div>' +
+    '<div class="col-6"><label class="form-label" for="pfLokasi">Lokasi</label><input id="pfLokasi" class="form-control" maxlength="120" value="' + esc(p ? p.Lokasi : '') + '" placeholder="Jakarta"></div></div>' +
+    '<label class="form-label mt-2" for="pfKet">Keterangan</label><textarea id="pfKet" class="form-control" rows="2" maxlength="1000">' + esc(p ? p.Keterangan : '') + '</textarea>' +
+    '<label class="form-label mt-2">Bukti (foto piagam/medali, opsional)</label><div class="d-flex gap-2 align-items-center"><label class="btn btn-outline-x mb-0"><i class="bi bi-camera"></i> Pilih foto<input type="file" accept="image/*" hidden onchange="k27FotoPrestasi(this)"></label><img id="pfPrev" alt="" style="height:56px;border-radius:10px;display:none"></div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-orange" id="btnPf"><i class="bi bi-check2"></i> Simpan</button>');
+  App.k27.buktiPrs = '';
+  $('#btnPf').onclick = () => {
+    const b = $('#btnPf'), u = $('#pfUntuk') ? $('#pfUntuk').value : '';
+    const d = { ID: p ? p.ID : '', Kejuaraan: $('#pfKej').value, Tanggal: $('#pfTgl').value, Tingkat: $('#pfTingkat').value, Medali: $('#pfMedali').value, Hasil: $('#pfHasil').value,
+      Nomor: $('#pfNomor').value, Lokasi: $('#pfLokasi').value, Keterangan: $('#pfKet').value, bukti: App.k27.buktiPrs || '' };
+    if (u.indexOf('P:') === 0) d.IDAkun = u.substring(2); else if (u) d.IDAtlet = u;
+    if (v.kap.prestasiVerif && !p && !u) return showToast('Pilih pemilik', 'Pilih atlet atau pelatih pemilik prestasi.', 'warning');
+    btnBusy(b, true, 'Menyimpan…');
+    apiT('simpanPrestasi', d).then(r => { closeModal(); showToast('Prestasi tersimpan', r.message, 'success'); refreshData(false); })
+      .catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+async function k27FotoPrestasi(inp) { const d = await k27Foto(inp, 1200); App.k27.buktiPrs = d; const im = $('#pfPrev'); if (im && d) { im.src = d; im.style.display = 'block'; } }
+function k27BuktiPrestasi(id) { apiT('prestasiBukti', id).then(r => k27LihatGambar('Bukti prestasi', r.data.data)).catch(e => showToast('Gagal', e.message, 'danger')); }
+function k27VerifPrestasi(id, setuju) {
+  if (setuju) return apiT('verifikasiPrestasi', id, true, '').then(r => { showToast('Terverifikasi', r.message, 'success'); refreshData(false); }).catch(e => showToast('Gagal', e.message, 'danger'));
+  openModal('Tolak prestasi', '<label class="form-label" for="vpAl">Alasan penolakan</label><textarea id="vpAl" class="form-control" rows="3"></textarea>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-danger" id="btnVp">Tolak</button>');
+  $('#btnVp').onclick = () => apiT('verifikasiPrestasi', id, false, $('#vpAl').value).then(r => { closeModal(); showToast('Ditolak', r.message, 'success'); refreshData(false); }).catch(e => showToast('Gagal', e.message, 'danger'));
+}
+async function k27HapusPrestasi(id) {
+  if (!(await confirmP('Hapus prestasi?', 'Data prestasi ini akan dihapus permanen.', 'Hapus'))) return;
+  apiT('hapusPrestasi', id).then(r => { showToast('Dihapus', r.message, 'success'); refreshData(false); }).catch(e => showToast('Gagal', e.message, 'danger'));
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 3) LATIHAN — program, unit per tanggal, materi, hasil latihan atlet (+ foto bersama pelatih)
+// ════════════════════════════════════════════════════════════════════════════
+const K27_RPE = ['', 'Sangat ringan', 'Ringan', 'Cukup ringan', 'Sedang', 'Agak berat', 'Berat', 'Berat sekali', 'Sangat berat', 'Hampir maksimal', 'Maksimal'];
+const K27_BUGAR = ['', 'Sangat lelah', 'Lelah', 'Biasa', 'Bugar', 'Sangat bugar'];
+const K27_SESI = { PAGI: 'Pagi', SORE: 'Sore', MALAM: 'Malam' };
+const K27_FOKUS_WARNA = { Fisik: '#B91C1C', Teknik: '#1D4ED8', Taktik: '#7C3AED', Mental: '#0F766E', Recovery: '#15803D', 'Tes & Pengukuran': '#B45309', 'Uji Coba / Tanding': '#BE185D' };
+function k27LabelTgl(t) {
+  const h = todayISO();
+  if (t === h) return 'Hari ini'; if (t === k27Tgl(h, -1)) return 'Kemarin'; if (t === k27Tgl(h, 1)) return 'Besok';
+  const d = new Date(t + 'T12:00:00'); return K27_HARI[d.getDay()] + ', ' + fmtDate(t);
+}
+function k27Materi(u) {
+  const m = parseJSON(u.Materi, []);
+  return m.length ? '<ol class="lat-materi">' + m.map(x => '<li><b>' + esc(x.nama) + '</b>' + (x.dosis ? ' <span class="mono">' + esc(x.dosis) + '</span>' : '') + (x.catatan ? '<div class="small text-muted">' + esc(x.catatan) + '</div>' : '') + '</li>').join('') + '</ol>' : '';
+}
+function k27UnitInfo(u) {
+  return '<div class="d-flex flex-wrap gap-2 align-items-center small"><span class="lat-fokus" style="--f:' + (K27_FOKUS_WARNA[u.Fokus] || '#334155') + '">' + esc(u.Fokus) + '</span>' +
+    '<span><i class="bi bi-clock"></i> ' + esc(K27_SESI[u.Sesi] || u.Sesi) + (u.JamMulai ? ' ' + esc(u.JamMulai) + (u.JamSelesai ? '–' + esc(u.JamSelesai) : '') : '') + '</span>' +
+    '<span><i class="bi bi-hourglass"></i> ' + esc(u.DurasiMenit) + ' mnt</span>' + (u.TargetRPE ? '<span><i class="bi bi-speedometer2"></i> RPE ' + esc(u.TargetRPE) + '</span>' : '') +
+    '<span><i class="bi bi-lightning-charge"></i> ' + esc(String(u.Intensitas || '').toLowerCase()) + '</span>' + (u.Lokasi ? '<span><i class="bi bi-geo-alt"></i> ' + esc(u.Lokasi) + '</span>' : '') +
+    '<span><i class="bi bi-person-badge"></i> ' + esc(u.NamaPelatih || '-') + '</span>' + (u.Status === 'BATAL' ? pill('p-bad', 'bi-x-circle', 'Batal') : '') + '</div>';
+}
+function renderLatihan(el) { return V27().kap.latIsi ? k27LatihanAtlet(el) : k27LatihanKelola(el); }
+
+function k27LatihanAtlet(el) {
+  const v = V27(), L = v.latihan || {}, K = L.konst || {}, h = todayISO();
+  const hasil = {}; (L.hasil || []).forEach(x => hasil[x.IDUnit] = x);
+  const U = (L.unit || []).filter(u => u.Status !== 'BATAL').sort((a, b) => (a.Tanggal + a.Sesi).localeCompare(b.Tanggal + b.Sesi));
+  const batasLama = k27Tgl(h, -(K.hariTelat || 3));
+  const perlu = U.filter(u => u.Tanggal <= h && u.Tanggal >= batasLama && !hasil[u.ID]);
+  const tab = App.k27.tab.latihan || 'kini';
+  const kini = U.filter(u => u.Tanggal === h), datang = U.filter(u => u.Tanggal > h);
+  const riw = (L.hasil || []).slice().sort((a, b) => String(b.Tanggal + b.Sesi).localeCompare(String(a.Tanggal + a.Sesi)));
+  const kartu = u => {
+    const r = hasil[u.ID], bisa = u.Tanggal <= h && u.Tanggal >= batasLama && (!r || r.Status !== 'DIULAS');
+    return '<div class="card-x lat-kartu' + (r ? ' terisi' : '') + '"><div class="card-pad"><div class="d-flex flex-wrap gap-2 align-items-baseline"><span class="lat-tgl">' + esc(k27LabelTgl(u.Tanggal)) + '</span><b class="grow">' + esc(u.Judul) + '</b>' +
+      (r ? (r.Status === 'DIULAS' ? pill('p-ok', 'bi-chat-left-text', 'Diulas pelatih') : pill('p-info', 'bi-send-check', 'Hasil terkirim')) : (u.Tanggal <= h ? pill('p-warn', 'bi-pencil-square', 'Belum diisi') : '')) + '</div>' +
+      k27UnitInfo(u) + k27Materi(u) + (u.Catatan ? '<p class="small mb-2">' + esc(u.Catatan) + '</p>' : '') +
+      (u.Tautan ? '<a class="small" href="' + esc(u.Tautan) + '" target="_blank" rel="noopener"><i class="bi bi-link-45deg"></i> Materi pendukung</a>' : '') +
+      (r && r.Kehadiran === 'HADIR' ? '<div class="lat-ringkas"><span>RPE <b>' + esc(r.RPE) + '</b></span><span>Beban <b>' + k27Angka(r.Beban) + '</b></span><span>Kondisi <b>' + esc(K27_BUGAR[r.Kebugaran] || '-') + '</b></span>' +
+        (Number(r.Nyeri) > 0 ? '<span>Nyeri <b>' + esc(r.Nyeri) + '/10</b></span>' : '') + '</div>' : r ? '<div class="small mt-2">Kehadiran: <b>' + esc(r.Kehadiran) + '</b></div>' : '') +
+      (r && r.Umpan ? '<div class="lat-umpan"><i class="bi bi-chat-left-quote"></i><div><b>' + esc(r.NamaPengulas || 'Pelatih') + ':</b> ' + esc(r.Umpan) + '</div></div>' : '') +
+      (bisa ? '<button class="btn ' + (r ? 'btn-outline-x' : 'btn-orange') + ' w-100 mt-2 lat-isi" onclick="k27HasilForm(\'' + u.ID + '\')"><i class="bi bi-camera"></i> ' + (r ? 'Ubah hasil latihan' : 'Isi hasil latihan') + '</button>' : '') + '</div></div>';
+  };
+  let isi;
+  if (tab === 'jadwal') isi = datang.length ? datang.map(kartu).join('') : emptyState('bi-calendar2', 'Belum ada jadwal', 'Unit latihan yang disusun pelatih untuk 2 minggu ke depan tampil di sini.');
+  else if (tab === 'riwayat') isi = riw.length ? riw.map(r => { const u = (L.unit || []).find(x => x.ID === r.IDUnit); return u ? kartu(u) : k27KartuHasilLama(r); }).join('')
+    : emptyState('bi-clock-history', 'Belum ada hasil latihan', 'Hasil yang Anda kirim tampil di sini beserta umpan balik pelatih.');
+  else {
+    const daftar = perlu.concat(kini.filter(u => hasil[u.ID]));
+    isi = daftar.length ? daftar.map(kartu).join('') : emptyState('bi-calendar2-check', 'Tidak ada latihan untuk diisi', kini.length ? 'Semua hasil latihan hari ini sudah terkirim.' : 'Belum ada unit latihan hari ini dari pelatih.');
+  }
+  el.innerHTML = pageHead('Latihan', 'Latihan & Hasil', 'Lihat materi latihan dari pelatih/S&C. Setelah latihan, isi hasil latihan dan ambil foto bersama pelatih yang melatih. Hasil langsung terlihat pelatih dan Tim Monitoring.') +
+    '<div class="card-x mb-3">' + k27Tabs('latihan', [['kini', 'Perlu diisi', perlu.length || ''], ['jadwal', 'Jadwal latihan'], ['riwayat', 'Riwayat hasil']], tab) + '</div><div class="d-grid gap-3">' + isi + '</div>';
+}
+function k27KartuHasilLama(r) {
+  return '<div class="card-x lat-kartu terisi"><div class="card-pad"><div class="d-flex flex-wrap gap-2 align-items-baseline"><span class="lat-tgl">' + esc(k27LabelTgl(r.Tanggal)) + '</span><b class="grow">Latihan ' + esc(K27_SESI[r.Sesi] || r.Sesi) + '</b>' +
+    (r.Status === 'DIULAS' ? pill('p-ok', 'bi-chat-left-text', 'Diulas pelatih') : pill('p-info', 'bi-send-check', 'Hasil terkirim')) + '</div>' +
+    (r.Kehadiran === 'HADIR' ? '<div class="lat-ringkas"><span>RPE <b>' + esc(r.RPE) + '</b></span><span>Beban <b>' + k27Angka(r.Beban) + '</b></span><span>Kondisi <b>' + esc(K27_BUGAR[r.Kebugaran] || '-') + '</b></span></div>' : '<div class="small mt-2">Kehadiran: <b>' + esc(r.Kehadiran) + '</b></div>') +
+    (r.Umpan ? '<div class="lat-umpan"><i class="bi bi-chat-left-quote"></i><div><b>' + esc(r.NamaPengulas || 'Pelatih') + ':</b> ' + esc(r.Umpan) + '</div></div>' : '') + '</div></div>';
+}
+function k27HasilForm(idUnit) {
+  const v = V27(), L = v.latihan || {}, K = L.konst || {}, u = (L.unit || []).find(x => x.ID === idUnit); if (!u) return;
+  const r = (L.hasil || []).find(x => x.IDUnit === idUnit) || {};
+  App.k27.hf = { foto: '', RPE: r.RPE || '', Kebugaran: r.Kebugaran || '', Kehadiran: r.Kehadiran || 'HADIR', Capaian: r.Capaian || '' };
+  const skala = (k, n0, n1, lbl) => '<div class="lat-skala" role="radiogroup" data-k="' + k + '">' + Array.from({ length: n1 - n0 + 1 }, (_, i) => n0 + i).map(n => '<button type="button" role="radio" aria-checked="' + (String(App.k27.hf[k]) === String(n)) +
+    '" class="' + (String(App.k27.hf[k]) === String(n) ? 'on' : '') + '" onclick="k27SetHf(\'' + k + '\',\'' + n + '\')" title="' + esc(lbl[n] || '') + '">' + n + '</button>').join('') + '</div>' +
+    '<div class="small text-muted" id="hfL_' + k + '">' + esc(lbl[App.k27.hf[k]] || 'Pilih salah satu') + '</div>';
+  const seg = (k, opsi) => '<div class="lat-seg" data-k="' + k + '">' + opsi.map(o => '<button type="button" class="' + (App.k27.hf[k] === o[0] ? 'on' : '') + '" onclick="k27SetHf(\'' + k + '\',\'' + o[0] + '\')">' + esc(o[1]) + '</button>').join('') + '</div>';
+  openModal('Hasil latihan · ' + u.Judul,
+    '<div class="small text-muted mb-2">' + esc(k27LabelTgl(u.Tanggal)) + ' · ' + esc(K27_SESI[u.Sesi] || u.Sesi) + ' · pelatih ' + esc(u.NamaPelatih || '-') + '</div>' +
+    '<label class="form-label">Kehadiran</label>' + seg('Kehadiran', [['HADIR', 'Hadir'], ['IZIN', 'Izin'], ['SAKIT', 'Sakit'], ['ALPA', 'Tidak hadir']]) +
+    '<div id="hfHadir" ' + (App.k27.hf.Kehadiran === 'HADIR' ? '' : 'hidden') + '>' +
+    '<label class="form-label mt-3" for="hfDur">Durasi latihan (menit)</label><input id="hfDur" type="number" inputmode="numeric" min="5" max="480" class="form-control" value="' + esc(r.DurasiMenit || u.DurasiMenit || '') + '">' +
+    '<label class="form-label mt-3">Seberapa berat latihannya? (RPE)</label>' + skala('RPE', 1, 10, K27_RPE) +
+    '<label class="form-label mt-3">Kondisi badan setelah latihan</label>' + skala('Kebugaran', 1, 5, K27_BUGAR) +
+    '<label class="form-label mt-3" for="hfNyeri">Nyeri / keluhan <b id="hfNyeriV">' + esc(r.Nyeri || 0) + '</b>/10</label><input id="hfNyeri" type="range" class="form-range" min="0" max="10" value="' + esc(r.Nyeri || 0) + '" oninput="$(\'#hfNyeriV\').textContent=this.value;$(\'#hfLokWrap\').hidden=this.value===\'0\'">' +
+    '<div id="hfLokWrap" ' + (Number(r.Nyeri) > 0 ? '' : 'hidden') + '><input id="hfLok" class="form-control" maxlength="120" placeholder="Lokasi nyeri, mis. betis kiri" value="' + esc(r.LokasiNyeri || '') + '"></div>' +
+    '<label class="form-label mt-3">Target latihan</label>' + seg('Capaian', [['TERCAPAI', 'Tercapai'], ['SEBAGIAN', 'Sebagian'], ['BELUM', 'Belum']]) +
+    '<div class="lat-foto mt-3"><div class="form-section-title mb-1"><i class="bi bi-people"></i> Foto bersama pelatih ' + (K.fotoWajib ? '<span class="req">*</span>' : '(opsional)') + '</div>' +
+    '<label class="form-label" for="hfPel">Pelatih yang melatih</label><select id="hfPel" class="form-select mb-2">' + (L.pelatih || []).map(p => '<option value="' + p.ID + '" ' + ((r.IDPelatihFoto || u.IDPelatih) === p.ID ? 'selected' : '') + '>' + esc(p.Nama) + ' · ' + esc(k27Peran(p.Peran)) + '</option>').join('') + '</select>' +
+    '<div class="d-flex gap-2 align-items-center"><label class="btn btn-navy mb-0"><i class="bi bi-camera"></i> ' + (r.adaFoto ? 'Ganti foto' : 'Ambil foto') + '<input type="file" accept="image/*" capture="user" hidden onchange="k27FotoHasil(this)"></label>' +
+    '<img id="hfPrev" alt="Pratinjau foto" style="height:64px;border-radius:12px;display:none">' + (r.adaFoto ? '<span class="small text-muted">Foto sudah terkirim</span>' : '') + '</div>' +
+    '<div class="small text-muted mt-1">Pastikan wajah Anda dan pelatih terlihat jelas.</div></div></div>' +
+    '<label class="form-label mt-3" for="hfCat">Catatan untuk pelatih</label><textarea id="hfCat" class="form-control" rows="2" maxlength="1500" placeholder="Apa yang sudah baik, apa yang masih sulit">' + esc(r.Catatan || '') + '</textarea>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-orange" id="btnHf"><i class="bi bi-send"></i> Kirim hasil</button>');
+  $('#btnHf').onclick = () => {
+    const f = App.k27.hf, b = $('#btnHf');
+    const d = { IDUnit: idUnit, Kehadiran: f.Kehadiran, Catatan: $('#hfCat').value };
+    if (f.Kehadiran === 'HADIR') {
+      Object.assign(d, { DurasiMenit: $('#hfDur').value, RPE: f.RPE, Kebugaran: f.Kebugaran, Nyeri: $('#hfNyeri').value, LokasiNyeri: $('#hfLok').value, Capaian: f.Capaian, IDPelatihFoto: $('#hfPel').value, foto: f.foto || '' });
+      if (!f.RPE) return showToast('Lengkapi', 'Pilih seberapa berat latihannya (RPE).', 'warning');
+      if (!f.Kebugaran) return showToast('Lengkapi', 'Pilih kondisi badan setelah latihan.', 'warning');
+      if (!f.Capaian) return showToast('Lengkapi', 'Pilih capaian target latihan.', 'warning');
+      if (K.fotoWajib && !f.foto && !r.adaFoto) return showToast('Foto bersama pelatih', 'Ambil foto bersama pelatih yang melatih.', 'warning');
+    }
+    btnBusy(b, true, 'Mengirim…');
+    apiT('kirimHasilLatihan', d).then(res => { closeModal(); showToast('Hasil latihan terkirim', res.message, 'success'); try { navigator.vibrate && navigator.vibrate([40, 50, 120]); } catch (e) {} refreshData(false); })
+      .catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+function k27SetHf(k, val) {
+  App.k27.hf[k] = val;
+  $$('.modal.show [data-k="' + k + '"] button').forEach(b => { const on = b.textContent.trim() === val || b.getAttribute('onclick').indexOf("'" + val + "'") > -1; b.classList.toggle('on', on); if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', on); });
+  const l = $('#hfL_' + k); if (l) l.textContent = (k === 'RPE' ? K27_RPE : K27_BUGAR)[val] || '';
+  if (k === 'Kehadiran') $('#hfHadir').hidden = val !== 'HADIR';
+}
+async function k27FotoHasil(inp) { const d = await k27Foto(inp, 900); App.k27.hf.foto = d; const im = $('#hfPrev'); if (im && d) { im.src = d; im.style.display = 'block'; } }
+
+// ── pelatih / S&C / monitoring
+function k27LatData(dari, sampai, cabor) {
+  const key = dari + '|' + sampai + '|' + (cabor || '');
+  if (App.k27.cache.lat && App.k27.cache.lat.key === key) return Promise.resolve(App.k27.cache.lat.data);
+  return apiT('getDataLatihan', dari, sampai, cabor || '').then(r => { App.k27.cache.lat = { key: key, data: r.data }; return r.data; });
+}
+function k27TargetAtlet(u) {
+  if (u.Sasaran && u.Sasaran !== 'SEMUA') return parseJSON(u.Sasaran, []).length;
+  return (App.data.atlet || []).filter(a => a.Cabor === u.Cabor && a.Arsip !== 'YA').length;
+}
+function k27LatihanKelola(el) {
+  const v = V27(), L = v.latihan || {}, kelola = !!v.kap.latKelola, tab = App.k27.tab.latihan || 'kalender';
+  const f = App.k27.f.lat || (App.k27.f.lat = { minggu: 0, cabor: '' });
+  const semuaCabor = !is('PELATIH');
+  const cbL = Array.from(new Set((L.program || []).map(p => p.Cabor).concat((L.unit || []).map(u => u.Cabor)).concat(App.data.cabor || []))).filter(x => x).sort();
+  const filt = x => !f.cabor || x.Cabor === f.cabor;
+  const aksi = kelola ? '<button class="btn btn-outline-x" onclick="k27ProgramForm()"><i class="bi bi-journal-plus"></i> Buat Program</button><button class="btn btn-orange" onclick="k27UnitForm()"><i class="bi bi-plus-lg"></i> Tambah Unit Latihan</button>' : '';
+  const judul = is('SC') ? 'Program Latihan S&C' : kelola ? 'Program Latihan' : 'Program & Hasil Latihan';
+  let isi = '';
+  if (tab === 'program') {
+    const P = (L.program || []).filter(filt).sort((a, b) => String(b.TglMulai).localeCompare(String(a.TglMulai)));
+    isi = P.length ? '<div class="d-grid gap-2">' + P.map(p => {
+      const nU = (L.unit || []).filter(u => u.IDProgram === p.ID).length, sas = p.Sasaran === 'SEMUA' ? 'Semua atlet ' + p.Cabor : parseJSON(p.Sasaran, []).length + ' atlet';
+      return '<div class="card-x card-pad"><div class="d-flex flex-wrap gap-2 align-items-baseline"><b class="grow">' + esc(p.Judul) + '</b>' + pill(p.Status === 'AKTIF' ? 'p-ok' : 'p-mute', 'bi-circle-fill', p.Status === 'AKTIF' ? 'Aktif' : p.Status === 'SELESAI' ? 'Selesai' : 'Arsip') + '</div>' +
+        '<div class="small text-muted">' + esc(p.Cabor) + ' · ' + esc(p.Fase) + ' · ' + fmtDate(p.TglMulai) + ' – ' + fmtDate(p.TglSelesai) + ' · ' + esc(sas) + ' · ' + nU + ' unit (±2 minggu)</div>' +
+        (p.Tujuan ? '<p class="small mb-1 mt-1">' + esc(p.Tujuan) + '</p>' : '') + '<div class="small text-muted">Disusun ' + esc(p.NamaPembuat) + ' (' + esc(k27Peran(p.PeranPembuat)) + ')</div>' +
+        (kelola ? '<div class="d-flex flex-wrap gap-2 mt-2"><button class="btn btn-sm btn-orange" onclick="k27UnitForm(null,{IDProgram:\'' + p.ID + '\'})"><i class="bi bi-plus"></i> Unit</button><button class="btn btn-sm btn-outline-x" onclick="k27ProgramForm(\'' + p.ID + '\')"><i class="bi bi-pencil"></i> Ubah</button>' +
+          '<button class="btn btn-sm btn-outline-danger" onclick="k27HapusProgram(\'' + p.ID + '\')" aria-label="Hapus program"><i class="bi bi-trash"></i></button></div>' : '') + '</div>';
+    }).join('') + '</div>' : emptyState('bi-journal', 'Belum ada program', kelola ? 'Tekan "Buat Program" untuk menyusun periodisasi, lalu tambahkan unit latihan per tanggal.' : 'Program yang disusun pelatih/S&C tampil di sini.');
+  } else if (tab === 'hasil') {
+    isi = '<div id="latHasilBox">' + skeleton(2) + '</div>';
+  } else {
+    const senin = k27Tgl(todayISO(), -((new Date().getDay() + 6) % 7) + f.minggu * 7);
+    const hari = Array.from({ length: 7 }, (_, i) => k27Tgl(senin, i));
+    const U = (L.unit || []).filter(filt).filter(u => u.Tanggal >= hari[0] && u.Tanggal <= hari[6]);
+    isi = '<div class="d-flex align-items-center gap-2 mb-3"><button class="btn btn-outline-x btn-sm" onclick="App.k27.f.lat.minggu--;renderSection(\'latihan\')" aria-label="Minggu sebelumnya"><i class="bi bi-chevron-left"></i></button>' +
+      '<b class="grow text-center">' + fmtDate(hari[0]) + ' – ' + fmtDate(hari[6]) + '</b><button class="btn btn-outline-x btn-sm" onclick="App.k27.f.lat.minggu++;renderSection(\'latihan\')" aria-label="Minggu berikutnya"><i class="bi bi-chevron-right"></i></button>' +
+      (f.minggu ? '<button class="btn btn-sm btn-link" onclick="App.k27.f.lat.minggu=0;renderSection(\'latihan\')">Minggu ini</button>' : '') + '</div>' +
+      '<div class="lat-minggu">' + hari.map(t => {
+        const uu = U.filter(u => u.Tanggal === t).sort((a, b) => (a.Sesi + a.JamMulai).localeCompare(b.Sesi + b.JamMulai));
+        return '<div class="lat-hari' + (t === todayISO() ? ' kini' : '') + '"><div class="lat-hari-h">' + esc(k27LabelTgl(t)) + '</div>' + (uu.length ? uu.map(u => {
+          const n = (L.jumlahHasil || {})[u.ID] || 0, tg = k27TargetAtlet(u);
+          return '<button class="lat-unit" style="--f:' + (K27_FOKUS_WARNA[u.Fokus] || '#334155') + '" onclick="k27UnitDetail(\'' + u.ID + '\')"><span class="small">' + esc(K27_SESI[u.Sesi] || u.Sesi) + (u.JamMulai ? ' ' + esc(u.JamMulai) : '') + (semuaCabor ? ' · ' + esc(u.Cabor) : '') + '</span>' +
+            '<b>' + esc(u.Judul) + '</b><span class="small">' + esc(u.Fokus) + ' · ' + esc(u.NamaPelatih || '') + '</span>' +
+            (u.Status === 'BATAL' ? '<span class="small text-danger">Batal</span>' : u.Tanggal <= todayISO() ? '<span class="lat-isi-bar"><i style="width:' + (tg ? Math.min(100, Math.round(n / tg * 100)) : 0) + '%"></i></span><span class="small">' + n + '/' + tg + ' atlet mengisi</span>' : '') + '</button>';
+        }).join('') : '<div class="small text-muted">—</div>') + '</div>';
+      }).join('') + '</div>';
+  }
+  el.innerHTML = pageHead('Latihan', judul, kelola ? 'Susun program per fase, lalu unit latihan per tanggal lengkap dengan materi. Atlet mengisi hasil latihan + foto bersama pelatih setelah latihan.' :
+    'Unit latihan yang disusun pelatih & S&C dan hasil latihan atlet.', aksi) +
+    '<div class="card-x">' + k27Tabs('latihan', [['kalender', 'Kalender unit'], ['program', 'Program'], ['hasil', 'Hasil terbaru']], tab) +
+    (semuaCabor ? '<div class="px-3 pt-3">' + k27Sel('lat', 'cabor', [['', 'Semua cabor']].concat(cbL.map(c => [c, c]))) + '</div>' : '') + '<div class="card-pad">' + isi + '</div></div>';
+  if (tab === 'hasil') k27LatData(k27Tgl(todayISO(), -13), todayISO(), f.cabor || (is('PELATIH') ? App.user.Cabor : '')).then(d => {
+    const box = $('#latHasilBox'); if (!box) return;
+    const H = d.hasil.slice().sort((a, b) => String(b.CreatedAt).localeCompare(String(a.CreatedAt)));
+    box.innerHTML = H.length ? '<div class="table-wrap"><table class="table-x stack"><thead><tr><th>Tanggal</th><th>Atlet</th><th>Unit</th><th>Hadir</th><th>RPE</th><th>Beban</th><th>Kondisi</th><th>Nyeri</th><th></th></tr></thead><tbody>' +
+      H.map(r => { const u = d.unit.find(x => x.ID === r.IDUnit) || {};
+        return '<tr><td>' + fmtDate(r.Tanggal) + '</td><td><b>' + esc(r.NamaAtlet) + '</b><div class="small text-muted">' + esc(r.Cabor) + '</div></td><td>' + esc(u.Judul || '-') + '</td><td>' + esc(r.Kehadiran) + '</td><td>' + esc(r.RPE || '-') +
+          '</td><td>' + k27Angka(r.Beban) + '</td><td>' + esc(K27_BUGAR[r.Kebugaran] || '-') + '</td><td>' + (Number(r.Nyeri) >= 4 ? '<b class="text-danger">' + esc(r.Nyeri) + '</b>' : esc(r.Nyeri || '-')) + '</td><td class="text-end text-nowrap">' +
+          (r.adaFoto ? '<button class="btn btn-sm btn-outline-x" onclick="k27LihatFotoHasil(\'' + r.ID + '\')" aria-label="Foto bersama pelatih"><i class="bi bi-image"></i></button> ' : '') +
+          (kelola ? '<button class="btn btn-sm ' + (r.Umpan ? 'btn-outline-x' : 'btn-navy') + '" onclick="k27Ulas(\'' + r.ID + '\')"><i class="bi bi-chat-left-text"></i> ' + (r.Umpan ? 'Ubah' : 'Umpan') + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+      : emptyState('bi-inbox', 'Belum ada hasil', 'Hasil latihan atlet 14 hari terakhir tampil di sini.');
+  }).catch(e => { const box = $('#latHasilBox'); if (box) box.innerHTML = emptyState('bi-wifi-off', 'Gagal memuat', e.message); });
+}
+function k27LihatFotoHasil(id) { apiT('fotoLatihan', id).then(r => k27LihatGambar('Foto bersama pelatih', r.data.data)).catch(e => showToast('Gagal', e.message, 'danger')); }
+function k27Ulas(id) {
+  const r = ((App.k27.cache.lat || {}).data || { hasil: [] }).hasil.find(x => x.ID === id) || {};
+  openModal('Umpan balik untuk ' + (r.NamaAtlet || 'atlet'), (r.Catatan ? '<div class="small mb-2"><b>Catatan atlet:</b> ' + esc(r.Catatan) + '</div>' : '') +
+    '<label class="form-label" for="ulUmpan">Umpan balik</label><textarea id="ulUmpan" class="form-control" rows="3" maxlength="1000">' + esc(r.Umpan || '') + '</textarea>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-navy" id="btnUl">Kirim</button>');
+  $('#btnUl').onclick = () => apiT('ulasHasilLatihan', id, $('#ulUmpan').value).then(x => { closeModal(); showToast('Terkirim', x.message, 'success'); App.k27.cache.lat = null; renderSection(App.section); })
+    .catch(e => showToast('Gagal', e.message, 'danger'));
+}
+function k27UnitDetail(id) {
+  const v = V27(), L = v.latihan || {}, u = (L.unit || []).find(x => x.ID === id); if (!u) return;
+  const kelola = !!v.kap.latKelola;
+  openModal(u.Judul, '<div class="small text-muted mb-1">' + esc(k27LabelTgl(u.Tanggal)) + ' · ' + esc(u.Cabor) + '</div>' + k27UnitInfo(u) + k27Materi(u) + (u.Catatan ? '<p class="small">' + esc(u.Catatan) + '</p>' : '') +
+    (u.Tautan ? '<a class="small" href="' + esc(u.Tautan) + '" target="_blank" rel="noopener"><i class="bi bi-link-45deg"></i> Materi pendukung</a>' : '') +
+    '<div class="form-section-title mt-3 mb-2"><i class="bi bi-people"></i> Hasil atlet</div><div id="udHasil">' + skeleton(1) + '</div>',
+    (kelola ? '<button class="btn btn-outline-danger" onclick="k27HapusUnit(\'' + id + '\')"><i class="bi bi-trash"></i> Hapus</button><button class="btn btn-outline-x" onclick="closeModal();setTimeout(()=>k27UnitForm(null,Object.assign({},V27().latihan.unit.find(x=>x.ID===\'' + id + '\'),{ID:\'\',Tanggal:todayISO(),Status:\'TERJADWAL\'})),300)"><i class="bi bi-copy"></i> Salin</button>' +
+      '<button class="btn btn-navy" onclick="closeModal();setTimeout(()=>k27UnitForm(\'' + id + '\'),300)"><i class="bi bi-pencil"></i> Ubah</button>' : '<button class="btn btn-outline-x" data-bs-dismiss="modal">Tutup</button>'), 'lg');
+  apiT('getDataLatihan', u.Tanggal, u.Tanggal, u.Cabor).then(r => {
+    const box = $('#udHasil'); if (!box) return;
+    App.k27.cache.lat = { key: 'unit', data: r.data };
+    const H = r.data.hasil.filter(h => h.IDUnit === id), sudah = {}; H.forEach(h => sudah[h.IDAtlet] = 1);
+    const sas = u.Sasaran && u.Sasaran !== 'SEMUA' ? parseJSON(u.Sasaran, []) : null;
+    const belum = r.data.atlet.filter(a => a.Cabor === u.Cabor && (!sas || sas.indexOf(a.ID) > -1) && !sudah[a.ID]);
+    box.innerHTML = (H.length ? '<div class="d-grid gap-2">' + H.map(h => '<div class="lat-hasil-row"><div class="grow"><b>' + esc(h.NamaAtlet) + '</b> ' + (h.Kehadiran === 'HADIR' ? '' : pill('p-mute', 'bi-dash-circle', h.Kehadiran)) +
+      (h.Kehadiran === 'HADIR' ? '<div class="small">RPE <b>' + esc(h.RPE) + '</b> · beban ' + k27Angka(h.Beban) + ' · ' + esc(K27_BUGAR[h.Kebugaran] || '') + (Number(h.Nyeri) ? ' · nyeri ' + esc(h.Nyeri) + (h.LokasiNyeri ? ' (' + esc(h.LokasiNyeri) + ')' : '') : '') +
+        ' · target ' + esc(String(h.Capaian || '').toLowerCase()) + '</div>' : '') + (h.Catatan ? '<div class="small text-muted">"' + esc(h.Catatan) + '"</div>' : '') +
+      (h.Umpan ? '<div class="small"><i class="bi bi-chat-left-quote"></i> ' + esc(h.Umpan) + '</div>' : '') + '</div><div class="d-flex gap-1">' +
+      (h.adaFoto ? '<button class="btn btn-sm btn-outline-x" onclick="k27LihatFotoHasil(\'' + h.ID + '\')" aria-label="Foto bersama pelatih"><i class="bi bi-image"></i></button>' : '') +
+      (kelola ? '<button class="btn btn-sm btn-outline-x" onclick="k27Ulas(\'' + h.ID + '\')" aria-label="Umpan balik"><i class="bi bi-chat-left-text"></i></button>' : '') + '</div></div>').join('') + '</div>'
+      : '<p class="small text-muted">Belum ada atlet yang mengisi.</p>') +
+      (belum.length && u.Tanggal <= todayISO() ? '<div class="small mt-2"><b>Belum mengisi (' + belum.length + '):</b> ' + belum.map(a => esc(a.Nama)).join(', ') + '</div>' : '');
+  }).catch(e => { const box = $('#udHasil'); if (box) box.innerHTML = '<p class="small text-danger">' + esc(e.message) + '</p>'; });
+}
+function k27ProgramForm(id) {
+  const v = V27(), L = v.latihan || {}, K = L.konst || {}, p = id ? (L.program || []).find(x => x.ID === id) : null;
+  const pilihCabor = !is('PELATIH');
+  openModal(p ? 'Ubah Program Latihan' : 'Buat Program Latihan',
+    '<label class="form-label" for="pgJudul">Judul program <span class="req">*</span></label><input id="pgJudul" class="form-control mb-2" maxlength="160" value="' + esc(p ? p.Judul : '') + '" placeholder="Contoh: Persiapan Kejurnas Juli 2027">' +
+    '<div class="row g-2">' + (pilihCabor ? '<div class="col-sm-6"><label class="form-label" for="pgCabor">Cabor <span class="req">*</span></label><select id="pgCabor" class="form-select">' + (App.data.cabor || []).map(c => '<option ' + (p && p.Cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' : '') +
+    '<div class="col-sm-6"><label class="form-label" for="pgFase">Fase periodisasi <span class="req">*</span></label><select id="pgFase" class="form-select">' + (K.fase || []).map(f => '<option ' + (p && p.Fase === f ? 'selected' : '') + '>' + esc(f) + '</option>').join('') + '</select></div>' +
+    '<div class="col-6"><label class="form-label" for="pgMulai">Mulai</label><input id="pgMulai" type="date" class="form-control" value="' + esc(p ? p.TglMulai : todayISO()) + '"></div>' +
+    '<div class="col-6"><label class="form-label" for="pgSelesai">Selesai</label><input id="pgSelesai" type="date" class="form-control" value="' + esc(p ? p.TglSelesai : k27Tgl(todayISO(), 27)) + '"></div></div>' +
+    '<label class="form-label mt-2" for="pgTujuan">Tujuan / target</label><textarea id="pgTujuan" class="form-control" rows="2" maxlength="1500">' + esc(p ? p.Tujuan : '') + '</textarea>' +
+    '<label class="form-label mt-2" for="pgCat">Catatan</label><textarea id="pgCat" class="form-control" rows="2" maxlength="1500">' + esc(p ? p.Catatan : '') + '</textarea>' +
+    (p ? '<label class="form-label mt-2" for="pgStatus">Status</label><select id="pgStatus" class="form-select">' + [['AKTIF', 'Aktif'], ['SELESAI', 'Selesai'], ['ARSIP', 'Arsip']].map(s => '<option value="' + s[0] + '" ' + (p.Status === s[0] ? 'selected' : '') + '>' + s[1] + '</option>').join('') + '</select>' : '') +
+    '<p class="small text-muted mt-2 mb-0">Sasaran: semua atlet cabor. Unit tertentu dapat dibatasi ke atlet tertentu saat menambah unit.</p>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-orange" id="btnPg">Simpan</button>');
+  $('#btnPg').onclick = () => {
+    const b = $('#btnPg'); btnBusy(b, true, 'Menyimpan…');
+    apiT('simpanProgramLatihan', { ID: p ? p.ID : '', Judul: $('#pgJudul').value, Cabor: pilihCabor ? $('#pgCabor').value : App.user.Cabor, Fase: $('#pgFase').value, TglMulai: $('#pgMulai').value,
+      TglSelesai: $('#pgSelesai').value, Tujuan: $('#pgTujuan').value, Catatan: $('#pgCat').value, Status: $('#pgStatus') ? $('#pgStatus').value : 'AKTIF' })
+      .then(r => { closeModal(); showToast('Program tersimpan', r.message, 'success'); refreshData(false); }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+async function k27HapusProgram(id) {
+  if (!(await confirmP('Hapus program?', 'Program beserta unit latihannya dihapus. Program yang sudah punya hasil latihan tidak dapat dihapus.', 'Hapus'))) return;
+  apiT('hapusProgramLatihan', id).then(r => { showToast('Dihapus', r.message, 'success'); refreshData(false); }).catch(e => showToast('Gagal', e.message, 'danger'));
+}
+async function k27HapusUnit(id) {
+  if (!(await confirmP('Hapus unit latihan?', 'Unit yang sudah punya hasil latihan hanya ditandai Batal.', 'Hapus'))) return;
+  apiT('hapusUnitLatihan', id).then(r => { closeModal(); showToast('Unit latihan', r.message, 'success'); refreshData(false); }).catch(e => showToast('Gagal', e.message, 'danger'));
+}
+function k27UnitForm(id, isi) {
+  const v = V27(), L = v.latihan || {}, K = L.konst || {};
+  const u = id ? (L.unit || []).find(x => x.ID === id) : Object.assign({ Sesi: 'PAGI', Fokus: 'Teknik', Intensitas: 'SEDANG', DurasiMenit: 90, Tanggal: todayISO(), IDPelatih: App.user.ID }, isi || {});
+  if (!u) return;
+  App.k27.materi = parseJSON(u.Materi, []).length ? parseJSON(u.Materi, []) : [{ nama: '', dosis: '', catatan: '' }];
+  const prog = (L.program || []).filter(p => p.Status === 'AKTIF' || p.ID === u.IDProgram);
+  const pilihCabor = !is('PELATIH');
+  const pel = L.pelatih || [];
+  openModal(id ? 'Ubah Unit Latihan' : 'Tambah Unit Latihan',
+    '<div class="row g-2"><div class="col-sm-6"><label class="form-label" for="ufProg">Program</label><select id="ufProg" class="form-select"><option value="">— tanpa program —</option>' +
+    prog.map(p => '<option value="' + p.ID + '" ' + (u.IDProgram === p.ID ? 'selected' : '') + '>' + esc(p.Judul) + (pilihCabor ? ' · ' + esc(p.Cabor) : '') + '</option>').join('') + '</select></div>' +
+    (pilihCabor ? '<div class="col-sm-6"><label class="form-label" for="ufCabor">Cabor (bila tanpa program)</label><select id="ufCabor" class="form-select">' + (App.data.cabor || []).map(c => '<option ' + (u.Cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' : '') +
+    '<div class="col-6 col-sm-4"><label class="form-label" for="ufTgl">Tanggal <span class="req">*</span></label><input id="ufTgl" type="date" class="form-control" value="' + esc(u.Tanggal || '') + '"></div>' +
+    '<div class="col-6 col-sm-4"><label class="form-label" for="ufSesi">Sesi</label><select id="ufSesi" class="form-select">' + (K.sesi || []).map(s => '<option value="' + s + '" ' + (u.Sesi === s ? 'selected' : '') + '>' + esc(K27_SESI[s] || s) + '</option>').join('') + '</select></div>' +
+    '<div class="col-6 col-sm-2"><label class="form-label" for="ufJm">Mulai</label><input id="ufJm" type="time" class="form-control" value="' + esc(u.JamMulai || '') + '"></div>' +
+    '<div class="col-6 col-sm-2"><label class="form-label" for="ufJs">Selesai</label><input id="ufJs" type="time" class="form-control" value="' + esc(u.JamSelesai || '') + '"></div>' +
+    '<div class="col-sm-8"><label class="form-label" for="ufJudul">Judul / topik <span class="req">*</span></label><input id="ufJudul" class="form-control" maxlength="160" value="' + esc(u.Judul || '') + '" placeholder="Contoh: Akselerasi 0–30 m"></div>' +
+    '<div class="col-sm-4"><label class="form-label" for="ufFokus">Fokus</label><select id="ufFokus" class="form-select">' + (K.fokus || []).map(f => '<option ' + (u.Fokus === f ? 'selected' : '') + '>' + esc(f) + '</option>').join('') + '</select></div></div>' +
+    '<div class="form-section-title mt-3 mb-2"><i class="bi bi-list-ol"></i> Materi latihan <span class="req">*</span></div><div id="ufMateri"></div>' +
+    '<button type="button" class="btn btn-sm btn-outline-x mt-1" onclick="App.k27.materi.push({nama:\'\',dosis:\'\',catatan:\'\'});k27MateriRender()"><i class="bi bi-plus"></i> Tambah materi</button>' +
+    '<div class="row g-2 mt-1"><div class="col-6 col-sm-3"><label class="form-label" for="ufDur">Durasi (mnt)</label><input id="ufDur" type="number" min="10" max="480" class="form-control" value="' + esc(u.DurasiMenit || 90) + '"></div>' +
+    '<div class="col-6 col-sm-3"><label class="form-label" for="ufRpe">Target RPE</label><input id="ufRpe" type="number" min="1" max="10" class="form-control" value="' + esc(u.TargetRPE || '') + '"></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="ufInt">Intensitas</label><select id="ufInt" class="form-select">' + (K.intensitas || []).map(i => '<option value="' + i + '" ' + (u.Intensitas === i ? 'selected' : '') + '>' + esc(i.charAt(0) + i.slice(1).toLowerCase()) + '</option>').join('') + '</select></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="ufLok">Lokasi</label><input id="ufLok" class="form-control" maxlength="120" value="' + esc(u.Lokasi || '') + '"></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="ufPel">Pelatih yang melatih</label><select id="ufPel" class="form-select">' + pel.map(p => '<option value="' + p.ID + '" ' + ((u.IDPelatih || App.user.ID) === p.ID ? 'selected' : '') + '>' + esc(p.Nama) + ' · ' + esc(k27Peran(p.Peran)) + '</option>').join('') + '</select></div></div>' +
+    '<label class="form-label mt-2" for="ufTaut">Tautan materi (video/dokumen, opsional)</label><input id="ufTaut" type="url" class="form-control" maxlength="500" value="' + esc(u.Tautan || '') + '" placeholder="https://">' +
+    '<label class="form-label mt-2" for="ufCat">Catatan untuk atlet</label><textarea id="ufCat" class="form-control" rows="2" maxlength="1500">' + esc(u.Catatan || '') + '</textarea>' +
+    (id ? '' : '<details class="mt-3"><summary class="fw-semibold">Ulangi di hari lain</summary><div class="chips-f mt-2" id="ufHari">' + [1, 2, 3, 4, 5, 6, 0].map(h => '<button type="button" data-h="' + h + '" onclick="this.classList.toggle(\'active\')">' + K27_HARI[h] + '</button>').join('') + '</div>' +
+      '<label class="form-label mt-2" for="ufSampai">Sampai tanggal</label><input id="ufSampai" type="date" class="form-control" style="max-width:220px"><div class="form-text">Unit disalin ke setiap hari yang dipilih sampai tanggal ini (maks. 60 unit).</div></details>'),
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-orange" id="btnUf">Simpan</button>', 'lg');
+  k27MateriRender();
+  $('#btnUf').onclick = () => {
+    const b = $('#btnUf');
+    const d = { ID: id || '', IDProgram: $('#ufProg').value, Cabor: pilihCabor ? $('#ufCabor').value : App.user.Cabor, Tanggal: $('#ufTgl').value, Sesi: $('#ufSesi').value, JamMulai: $('#ufJm').value,
+      JamSelesai: $('#ufJs').value, Judul: $('#ufJudul').value, Fokus: $('#ufFokus').value, Materi: App.k27.materi.filter(m => (m.nama || '').trim()), DurasiMenit: $('#ufDur').value, TargetRPE: $('#ufRpe').value,
+      Intensitas: $('#ufInt').value, Lokasi: $('#ufLok').value, IDPelatih: $('#ufPel').value, Tautan: $('#ufTaut').value, Catatan: $('#ufCat').value };
+    const hari = $$('#ufHari button.active').map(x => Number(x.dataset.h));
+    if (hari.length && $('#ufSampai').value) d.ulang = { hari: hari, sampai: $('#ufSampai').value };
+    btnBusy(b, true, 'Menyimpan…');
+    apiT('simpanUnitLatihan', d).then(r => { closeModal(); showToast('Unit latihan', r.message, 'success'); refreshData(false); }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+function k27MateriRender() {
+  const box = $('#ufMateri'); if (!box) return;
+  box.innerHTML = App.k27.materi.map((m, i) => '<div class="lat-mat-row"><span class="lat-mat-no">' + (i + 1) + '</span><input class="form-control" placeholder="Materi, mis. Start blok" value="' + esc(m.nama) + '" oninput="App.k27.materi[' + i + '].nama=this.value" aria-label="Materi ' + (i + 1) + '">' +
+    '<input class="form-control" style="max-width:130px" placeholder="Dosis, mis. 8×30 m" value="' + esc(m.dosis) + '" oninput="App.k27.materi[' + i + '].dosis=this.value" aria-label="Dosis ' + (i + 1) + '">' +
+    '<input class="form-control lat-mat-cat" placeholder="Catatan" value="' + esc(m.catatan) + '" oninput="App.k27.materi[' + i + '].catatan=this.value" aria-label="Catatan ' + (i + 1) + '">' +
+    '<button type="button" class="btn btn-sm btn-outline-x" onclick="App.k27.materi.splice(' + i + ',1);if(!App.k27.materi.length)App.k27.materi.push({nama:\'\',dosis:\'\',catatan:\'\'});k27MateriRender()" aria-label="Hapus materi ' + (i + 1) + '"><i class="bi bi-x-lg"></i></button></div>').join('');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 4) ANALISIS HASIL LATIHAN
+// ════════════════════════════════════════════════════════════════════════════
+function k27Senin(t) { const d = new Date(t + 'T12:00:00'); return k27Tgl(t, -((d.getDay() + 6) % 7)); }
+function k27Analisis(d, dari) {
+  dari = dari || d.dari;
+  const units = d.unit.filter(u => u.Status !== 'BATAL' && u.Tanggal >= dari), atlet = d.atlet, H = d.hasil.filter(h => h.Tanggal >= dari), H28 = d.hasil;
+  const targetUnit = u => u.Sasaran && u.Sasaran !== 'SEMUA' ? parseJSON(u.Sasaran, []) : atlet.filter(a => a.Cabor === u.Cabor).map(a => a.ID);
+  const lewat = units.filter(u => u.Tanggal <= d.sampai);
+  let harap = 0; const harapAtlet = {}, harapCabor = {};
+  lewat.forEach(u => { const t = targetUnit(u); harap += t.length; t.forEach(id => harapAtlet[id] = (harapAtlet[id] || 0) + 1); harapCabor[u.Cabor] = (harapCabor[u.Cabor] || 0) + t.length; });
+  const hadir = H.filter(h => h.Kehadiran === 'HADIR');
+  const rata = (arr, k) => { const x = arr.map(h => Number(h[k])).filter(n => n > 0); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0; };
+  const minggu = {};
+  units.forEach(u => { const w = k27Senin(u.Tanggal); (minggu[w] = minggu[w] || { beban: 0, n: 0, harap: 0, rpe: [], bugar: [] }).harap += u.Tanggal <= d.sampai ? targetUnit(u).length : 0; });
+  H.forEach(h => { const w = k27Senin(h.Tanggal), m = minggu[w] = minggu[w] || { beban: 0, n: 0, harap: 0, rpe: [], bugar: [] }; m.n++; m.beban += Number(h.Beban) || 0; if (Number(h.RPE)) m.rpe.push(Number(h.RPE)); if (Number(h.Kebugaran)) m.bugar.push(Number(h.Kebugaran)); });
+  const perCabor = {}; H.forEach(h => { perCabor[h.Cabor] = (perCabor[h.Cabor] || 0) + 1; });
+  // ACWR = beban 7 hari ÷ rata-rata beban mingguan 28 hari; hanya dihitung bila riwayat atlet sudah ≥ 3 minggu
+  const akut0 = k27Tgl(d.sampai, -6), kronis0 = k27Tgl(d.sampai, -27);
+  const perAtlet = atlet.map(a => {
+    const hs = H.filter(h => h.IDAtlet === a.ID), hd = hs.filter(h => h.Kehadiran === 'HADIR'), h28 = H28.filter(h => h.IDAtlet === a.ID && h.Tanggal >= kronis0);
+    const akut = h28.filter(h => h.Tanggal >= akut0).reduce((s, h) => s + (Number(h.Beban) || 0), 0);
+    const awal = h28.reduce((m, h) => h.Tanggal < m ? h.Tanggal : m, d.sampai);
+    const rentang = Math.round((new Date(d.sampai + 'T12:00:00') - new Date(awal + 'T12:00:00')) / 86400000) + 1;
+    const cukup = rentang >= 21;
+    const kronis = h28.reduce((s, h) => s + (Number(h.Beban) || 0), 0) / 4;
+    const acwr = cukup && kronis > 0 ? akut / kronis : 0, patuh = harapAtlet[a.ID] ? hs.length / harapAtlet[a.ID] : 0;
+    const nyeriMaks = Math.max(0, ...hs.map(h => Number(h.Nyeri) || 0));
+    const tanda = [];
+    if (acwr > 1.5) tanda.push(['bad', 'Beban naik tajam (ACWR ' + acwr.toFixed(2).replace('.', ',') + ')']);
+    else if (kronis > 0 && acwr < 0.8) tanda.push(['warn', 'Beban turun (ACWR ' + acwr.toFixed(2).replace('.', ',') + ')']);
+    if (harapAtlet[a.ID] && patuh < 0.6) tanda.push(['warn', 'Jarang mengisi (' + Math.round(patuh * 100) + '%)']);
+    if (nyeriMaks >= 5) tanda.push(['bad', 'Keluhan nyeri ' + nyeriMaks + '/10']);
+    if (hd.length && rata(hd, 'Kebugaran') && rata(hd, 'Kebugaran') < 2.5) tanda.push(['warn', 'Kondisi badan rendah']);
+    return { a: a, harap: harapAtlet[a.ID] || 0, isi: hs.length, hadir: hd.length, akut: akut, kronis: kronis, acwr: acwr, cukup: cukup || !h28.length, patuh: patuh, rpe: rata(hd, 'RPE'), bugar: rata(hd, 'Kebugaran'), nyeri: nyeriMaks, tanda: tanda };
+  }).filter(x => x.harap || x.isi);
+  return { units: units, lewat: lewat, harap: harap, isi: H.length, hadir: hadir.length, rpe: rata(hadir, 'RPE'), bugar: rata(hadir, 'Kebugaran'),
+    beban: H.reduce((s, h) => s + (Number(h.Beban) || 0), 0), foto: hadir.filter(h => h.adaFoto).length, nyeri4: H.filter(h => Number(h.Nyeri) >= 4).length,
+    minggu: minggu, harapCabor: harapCabor, perCabor: perCabor, perAtlet: perAtlet };
+}
+function renderAnalisisLatihan(el) {
+  const f = App.k27.f.an || (App.k27.f.an = { hari: '28', cabor: '' });
+  const semuaCabor = !is('PELATIH');
+  const sampai = todayISO(), dari = k27Tgl(sampai, -(Number(f.hari) - 1)), dariMuat = dari < k27Tgl(sampai, -27) ? dari : k27Tgl(sampai, -27);
+  const head = pageHead('Monitoring', is('PELATIH') ? 'Analisis Latihan Cabor' : 'Analisis Hasil Latihan', 'Kepatuhan pengisian, kehadiran, beban latihan (RPE × durasi), kondisi badan, keluhan nyeri, dan rasio beban akut:kronis (ACWR) per atlet.',
+    '<button class="btn btn-outline-x" onclick="k27UnduhAnalisis()"><i class="bi bi-download"></i> Unduh CSV</button>');
+  const filt = '<div class="d-flex flex-wrap gap-2 mb-3">' + k27Sel('an', 'hari', [['7', '7 hari'], ['14', '14 hari'], ['28', '28 hari'], ['56', '8 minggu'], ['84', '12 minggu']]) +
+    (semuaCabor ? k27Sel('an', 'cabor', [['', 'Semua cabor']].concat((App.data.cabor || []).map(c => [c, c]))) : '') + '</div>';
+  el.innerHTML = head + filt + skeleton(3);
+  k27LatData(dariMuat, sampai, f.cabor).then(d => {
+    if (App.section !== 'analisisLatihan') return;
+    const A = k27Analisis(d, dari); App.k27.analisis = A;
+    const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+    const W = Object.keys(A.minggu).sort();
+    const flagged = A.perAtlet.filter(x => x.tanda.length).length;
+    el.innerHTML = head + filt + '<div class="row g-3 mb-3">' +
+      k27Kpi('Unit latihan', A.lewat.length, '#1D4ED8', 'bi-calendar2-range', A.units.length - A.lewat.length ? (A.units.length - A.lewat.length) + ' terjadwal ke depan' : '') +
+      k27Kpi('Pengisian hasil', pct(A.isi, A.harap), '#F26B1D', 'bi-ui-checks', A.isi + ' dari ' + A.harap + ' harapan') +
+      k27Kpi('Kehadiran', pct(A.hadir, A.isi), '#15803D', 'bi-person-check', A.hadir + ' hadir') +
+      k27Kpi('Foto bersama pelatih', pct(A.foto, A.hadir), '#0F766E', 'bi-camera', A.foto + ' foto') +
+      k27Kpi('Rata-rata RPE', A.rpe ? A.rpe.toFixed(1).replace('.', ',') : '—', '#7C3AED', 'bi-speedometer2', 'skala 1–10') +
+      k27Kpi('Total beban', k27Angka(A.beban), '#B45309', 'bi-bar-chart', 'satuan beban (RPE × menit)') +
+      k27Kpi('Kondisi badan', A.bugar ? A.bugar.toFixed(1).replace('.', ',') + '/5' : '—', '#0EA5E9', 'bi-heart-pulse', '') +
+      k27Kpi('Perlu perhatian', flagged, '#B91C1C', 'bi-exclamation-triangle', A.nyeri4 + ' laporan nyeri ≥4') + '</div>' +
+      '<div class="row g-3 mb-3"><div class="col-lg-7"><div class="card-x card-pad"><h2 class="card-title-x mb-2">Beban latihan per minggu</h2><div class="an-grafik"><canvas id="anBeban" aria-label="Grafik beban latihan per minggu"></canvas></div></div></div>' +
+      '<div class="col-lg-5"><div class="card-x card-pad"><h2 class="card-title-x mb-2">' + (f.cabor || !semuaCabor ? 'Pengisian hasil per minggu' : 'Pengisian hasil per cabor') + '</h2><div class="an-grafik"><canvas id="anPatuh" aria-label="Grafik kepatuhan pengisian"></canvas></div></div></div>' +
+      '<div class="col-12"><div class="card-x card-pad"><h2 class="card-title-x mb-2">RPE & kondisi badan rata-rata</h2><div class="an-grafik kecil"><canvas id="anRpe" aria-label="Grafik RPE dan kondisi badan"></canvas></div></div></div></div>' +
+      '<div class="card-x"><div class="card-head"><i class="bi bi-people"></i><h2 class="card-title-x">Per atlet</h2><span class="small text-muted ms-auto">ACWR = beban 7 hari ÷ rata-rata beban mingguan 28 hari · aman 0,8–1,3 · dihitung setelah 3 minggu data</span></div><div class="card-pad">' +
+      (A.perAtlet.length ? '<div class="table-wrap"><table class="table-x stack"><thead><tr><th>Atlet</th><th class="text-end">Isi</th><th class="text-end">Hadir</th><th class="text-end">Beban 7 hr</th><th class="text-end">ACWR</th><th class="text-end">RPE</th><th class="text-end">Kondisi</th><th>Tanda</th></tr></thead><tbody>' +
+        A.perAtlet.sort((a, b) => b.tanda.length - a.tanda.length || b.acwr - a.acwr).map(x => '<tr><td><b>' + esc(x.a.Nama) + '</b>' + (semuaCabor ? '<div class="small text-muted">' + esc(x.a.Cabor) + '</div>' : '') + '</td><td class="text-end">' + x.isi + '/' + x.harap +
+          '</td><td class="text-end">' + x.hadir + '</td><td class="text-end">' + k27Angka(x.akut) + '</td><td class="text-end ' + (x.acwr > 1.5 ? 'text-danger fw-bold' : x.acwr && x.acwr < 0.8 ? 'text-warning fw-bold' : '') + '">' + (x.acwr ? x.acwr.toFixed(2).replace('.', ',') : x.cukup ? '—' : '<span class="small text-muted" title="ACWR dihitung setelah riwayat 3 minggu">&lt;3 mgg</span>') +
+          '</td><td class="text-end">' + (x.rpe ? x.rpe.toFixed(1).replace('.', ',') : '—') + '</td><td class="text-end">' + (x.bugar ? x.bugar.toFixed(1).replace('.', ',') : '—') + '</td><td>' +
+          (x.tanda.length ? x.tanda.map(t => pill(t[0] === 'bad' ? 'p-bad' : 'p-warn', t[0] === 'bad' ? 'bi-exclamation-octagon' : 'bi-exclamation-triangle', t[1])).join(' ') : pill('p-ok', 'bi-check-circle', 'Aman')) + '</td></tr>').join('') + '</tbody></table></div>'
+        : emptyState('bi-graph-up', 'Belum ada data', 'Analisis muncul setelah pelatih menyusun unit latihan dan atlet mengirim hasil.')) + '</div></div>';
+    const lbl = W.map(w => fmtDate(w));
+    k27Grafik('anBeban', { type: 'bar', data: { labels: lbl, datasets: [{ label: 'Beban', data: W.map(w => A.minggu[w].beban), backgroundColor: '#F26B1D', borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
+    if (f.cabor || !semuaCabor) k27Grafik('anPatuh', { type: 'bar', data: { labels: lbl, datasets: [{ label: 'Pengisian %', data: W.map(w => A.minggu[w].harap ? Math.round(A.minggu[w].n / A.minggu[w].harap * 100) : 0), backgroundColor: '#1D4ED8', borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } } });
+    else { const cb = Object.keys(A.harapCabor).sort(); k27Grafik('anPatuh', { type: 'bar', data: { labels: cb, datasets: [{ label: 'Pengisian %', data: cb.map(c => Math.round((A.perCabor[c] || 0) / A.harapCabor[c] * 100)), backgroundColor: '#1D4ED8', borderRadius: 6 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 100 } } } }); }
+    const rt = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null;
+    k27Grafik('anRpe', { type: 'line', data: { labels: lbl, datasets: [{ label: 'RPE (1–10)', data: W.map(w => rt(A.minggu[w].rpe)), borderColor: '#7C3AED', backgroundColor: '#7C3AED', tension: .3 },
+      { label: 'Kondisi badan (1–5)', data: W.map(w => rt(A.minggu[w].bugar)), borderColor: '#0EA5E9', backgroundColor: '#0EA5E9', tension: .3 }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 10 } } } });
+  }).catch(e => { el.innerHTML = head + filt + emptyState('bi-wifi-off', 'Gagal memuat', e.message); });
+}
+function k27UnduhAnalisis() {
+  const A = App.k27.analisis; if (!A) return showToast('Belum ada data', 'Tunggu analisis selesai dimuat.', 'info');
+  const baris = [['Atlet', 'Cabor', 'Diisi', 'Harapan', 'Hadir', 'Beban 7 hari', 'Rata beban mingguan', 'ACWR', 'RPE rata', 'Kondisi rata', 'Nyeri maks', 'Tanda']].concat(
+    A.perAtlet.map(x => [x.a.Nama, x.a.Cabor, x.isi, x.harap, x.hadir, x.akut, Math.round(x.kronis), x.acwr ? x.acwr.toFixed(2) : '', x.rpe ? x.rpe.toFixed(1) : '', x.bugar ? x.bugar.toFixed(1) : '', x.nyeri, x.tanda.map(t => t[1]).join('; ')]));
+  const csv = baris.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'analisis-latihan-' + todayISO() + '.csv'; a.click();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 5) JAM KERJA & JAM LATIHAN (Tim Monitoring & Super Admin)
+// ════════════════════════════════════════════════════════════════════════════
+function renderJamKerja(el) {
+  const head = pageHead('Pengaturan', 'Jam Kerja & Jam Latihan', 'Tentukan jam latihan (atlet & pelatih) dan jam kerja (staf). Presensi di luar jam ini ditandai untuk ditinjau, atau ditolak — sesuai pilihan Anda.');
+  const d = App.k27.cache.jam;
+  if (!d) {
+    el.innerHTML = head + skeleton(3);
+    apiT('getJamAturan').then(r => { App.k27.cache.jam = r.data; App.k27.jam = JSON.parse(JSON.stringify(r.data.aturan)); if (App.section === 'jamKerja') renderSection('jamKerja'); })
+      .catch(e => { el.innerHTML = head + emptyState('bi-wifi-off', 'Gagal memuat', e.message); });
+    return;
+  }
+  const A = App.k27.jam, hariUrut = [1, 2, 3, 4, 5, 6, 0];
+  const chipHari = (path, arr) => '<div class="chips-f" role="group">' + hariUrut.map(h => '<button type="button" class="' + ((arr || []).map(Number).indexOf(h) > -1 ? 'active' : '') + '" onclick="k27JamHari(\'' + path + '\',' + h + ')">' + K27_HARI[h] + '</button>').join('') + '</div>';
+  const jamIn = (path, o, label) => '<div class="jam-pair"><span class="small fw-semibold">' + esc(label) + '</span>' + (o && o.libur ? '<span class="pill p-mute"><i class="bi bi-moon"></i> Libur</span>' :
+    '<input type="time" class="form-control" aria-label="' + esc(label) + ' mulai" value="' + esc((o || {}).mulai || '') + '" onchange="k27JamSet(\'' + path + '.mulai\',this.value)"><span>–</span><input type="time" class="form-control" aria-label="' + esc(label) + ' selesai" value="' + esc((o || {}).selesai || '') + '" onchange="k27JamSet(\'' + path + '.selesai\',this.value)">') +
+    '<label class="small ms-1"><input type="checkbox" ' + (o && o.libur ? 'checked' : '') + ' onchange="k27JamLibur(\'' + path + '\',this.checked)"> libur</label></div>';
+  const cbSemua = d.cabor || [], cbAda = Object.keys(A.cabor || {});
+  const perAda = Object.keys(A.peran || {});
+  const perPilih = Object.keys(d.peran || {}).filter(p => ['ATLET', 'PELATIH', 'SUPERADMIN', 'ALUMNI'].indexOf(p) < 0 && perAda.indexOf(p) < 0);
+  el.innerHTML = head +
+    '<div class="card-x card-pad mb-3"><div class="d-flex flex-wrap gap-3 align-items-center"><label class="switch-x"><input type="checkbox" id="jkAktif" ' + (A.aktif ? 'checked' : '') + ' onchange="App.k27.jam.aktif=this.checked;renderSection(\'jamKerja\')"><span></span></label>' +
+    '<div class="grow"><b>' + (A.aktif ? 'Pemeriksaan jam AKTIF' : 'Pemeriksaan jam belum aktif') + '</b><div class="small text-muted">' + (A.aktif ? 'Presensi dibandingkan dengan jam di bawah.' : 'Presensi diterima kapan saja (seperti sebelumnya).') + '</div></div></div>' +
+    '<div class="row g-3 mt-1"><div class="col-md-6"><label class="form-label">Bila absen di luar jam</label><div class="aju-seg"><label><input type="radio" name="jkTin" ' + (A.tindakan !== 'TOLAK' ? 'checked' : '') + ' onchange="App.k27.jam.tindakan=\'TANDAI\'"> <span><b>Tandai</b><br><small>Tetap tercatat, masuk antrean tinjau</small></span></label>' +
+    '<label><input type="radio" name="jkTin" ' + (A.tindakan === 'TOLAK' ? 'checked' : '') + ' onchange="App.k27.jam.tindakan=\'TOLAK\'"> <span><b>Tolak</b><br><small>Presensi tidak bisa dilakukan</small></span></label></div></div>' +
+    '<div class="col-6 col-md-3"><label class="form-label" for="jkSeb">Boleh masuk lebih awal</label><div class="input-group"><input id="jkSeb" type="number" min="0" max="240" class="form-control" value="' + esc(A.sebelumMenit) + '" onchange="App.k27.jam.sebelumMenit=this.value"><span class="input-group-text">menit</span></div></div>' +
+    '<div class="col-6 col-md-3"><label class="form-label" for="jkSes">Boleh pulang setelah</label><div class="input-group"><input id="jkSes" type="number" min="0" max="240" class="form-control" value="' + esc(A.sesudahMenit) + '" onchange="App.k27.jam.sesudahMenit=this.value"><span class="input-group-text">menit</span></div></div></div></div>' +
+    '<div class="row g-3"><div class="col-lg-6"><div class="card-x card-pad h-100"><div class="form-section-title mb-2"><i class="bi bi-stopwatch"></i> Jam latihan default (atlet & pelatih)</div>' +
+    jamIn('latihan.PAGI', A.latihan.PAGI, 'Sesi pagi') + jamIn('latihan.SORE', A.latihan.SORE, 'Sesi sore') + '<label class="form-label mt-2">Hari latihan</label>' + chipHari('hariLatihan', A.hariLatihan) +
+    '<div class="form-section-title mt-3 mb-2"><i class="bi bi-trophy"></i> Jam latihan khusus per cabor</div>' +
+    (cbAda.length ? cbAda.map(c => '<div class="jam-cabor"><div class="d-flex align-items-center mb-1"><b class="grow">' + esc(c) + '</b><button class="btn btn-sm btn-outline-x" onclick="delete App.k27.jam.cabor[\'' + esc(c).replace(/'/g, "\\'") + '\'];renderSection(\'jamKerja\')" aria-label="Hapus jam ' + esc(c) + '"><i class="bi bi-x-lg"></i></button></div>' +
+      jamIn('cabor.' + c + '.PAGI', A.cabor[c].PAGI, 'Pagi') + jamIn('cabor.' + c + '.SORE', A.cabor[c].SORE, 'Sore') + chipHari('cabor.' + c + '.hari', A.cabor[c].hari || A.hariLatihan) + '</div>').join('') : '<p class="small text-muted">Semua cabor memakai jam default.</p>') +
+    (cbSemua.filter(c => cbAda.indexOf(c) < 0).length ? '<div class="d-flex gap-2 mt-2"><select class="form-select" id="jkCbBaru">' + cbSemua.filter(c => cbAda.indexOf(c) < 0).map(c => '<option>' + esc(c) + '</option>').join('') + '</select>' +
+      '<button class="btn btn-outline-x text-nowrap" onclick="k27JamCabor()"><i class="bi bi-plus"></i> Atur cabor</button></div>' : '') + '</div></div>' +
+    '<div class="col-lg-6"><div class="card-x card-pad h-100"><div class="form-section-title mb-2"><i class="bi bi-briefcase"></i> Jam kerja default (staf)</div>' +
+    '<p class="small text-muted mb-2">Berlaku untuk dokter, fisioterapis, masseur/terapis, psikolog, S&C, monitoring, dan staf lain.</p>' + jamIn('kerja', A.kerja, 'Jam kerja') +
+    '<label class="form-label mt-2">Hari kerja</label>' + chipHari('hariKerja', A.hariKerja) +
+    '<div class="form-section-title mt-3 mb-2"><i class="bi bi-person-gear"></i> Jam kerja khusus per peran</div>' +
+    (perAda.length ? perAda.map(p => '<div class="jam-cabor"><div class="d-flex align-items-center mb-1"><b class="grow">' + esc(k27Peran(p)) + '</b><button class="btn btn-sm btn-outline-x" onclick="delete App.k27.jam.peran[\'' + p + '\'];renderSection(\'jamKerja\')" aria-label="Hapus jam ' + esc(k27Peran(p)) + '"><i class="bi bi-x-lg"></i></button></div>' +
+      jamIn('peran.' + p, A.peran[p], 'Jam') + chipHari('peran.' + p + '.hari', A.peran[p].hari || A.hariKerja) + '</div>').join('') : '<p class="small text-muted">Semua staf memakai jam kerja default.</p>') +
+    (perPilih.length ? '<div class="d-flex gap-2 mt-2"><select class="form-select" id="jkPerBaru">' + perPilih.map(p => '<option value="' + p + '">' + esc(k27Peran(p)) + '</option>').join('') + '</select>' +
+      '<button class="btn btn-outline-x text-nowrap" onclick="k27JamPeran()"><i class="bi bi-plus"></i> Atur peran</button></div>' : '') + '</div></div></div>' +
+    '<div class="sticky-bar"><button class="btn btn-outline-x" onclick="App.k27.cache.jam=null;renderSection(\'jamKerja\')"><i class="bi bi-arrow-counterclockwise"></i> Batalkan perubahan</button>' +
+    '<button class="btn btn-orange" id="btnJk" onclick="k27JamSimpan()"><i class="bi bi-check2"></i> Simpan jam</button></div>';
+}
+function k27JamPath(path) {
+  const p = path.split('.'); let o = App.k27.jam;
+  for (let i = 0; i < p.length - 1; i++) { o[p[i]] = o[p[i]] || {}; o = o[p[i]]; }
+  return [o, p[p.length - 1]];
+}
+function k27JamSet(path, v) { const x = k27JamPath(path); x[0][x[1]] = v; }
+function k27JamLibur(path, on) { const x = k27JamPath(path); x[0][x[1]] = on ? { libur: true } : { mulai: '07:00', selesai: '16:00' }; renderSection('jamKerja'); }
+function k27JamHari(path, h) {
+  const x = k27JamPath(path), A = App.k27.jam;
+  let arr = (x[0][x[1]] || (path.indexOf('cabor.') === 0 ? A.hariLatihan : A.hariKerja) || []).map(Number).slice();
+  arr = arr.indexOf(h) > -1 ? arr.filter(n => n !== h) : arr.concat([h]);
+  x[0][x[1]] = arr; renderSection('jamKerja');
+}
+function k27JamCabor() { const c = $('#jkCbBaru').value; const A = App.k27.jam; A.cabor = A.cabor || {}; A.cabor[c] = JSON.parse(JSON.stringify({ PAGI: A.latihan.PAGI, SORE: A.latihan.SORE, hari: A.hariLatihan })); renderSection('jamKerja'); }
+function k27JamPeran() { const p = $('#jkPerBaru').value; const A = App.k27.jam; A.peran = A.peran || {}; A.peran[p] = Object.assign({}, A.kerja, { hari: A.hariKerja }); renderSection('jamKerja'); }
+function k27JamSimpan() {
+  const b = $('#btnJk'); btnBusy(b, true, 'Menyimpan…');
+  apiT('simpanJamAturan', App.k27.jam).then(r => {
+    showToast('Jam disimpan', r.message, 'success');
+    App.k27.cache.jam = null; refreshData(false); renderSection('jamKerja');
+  }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 6) RIWAYAT PEMERIKSAAN & REKAM MEDIS UNTUK MONITORING (tanpa catatan psikologi)
+// ════════════════════════════════════════════════════════════════════════════
+function renderRekamMon(el) {
+  const f = App.k27.f.rm || (App.k27.f.rm = { id: '', q: '', cabor: '' }), tab = App.k27.tab.rekamMon || 'linimasa';
+  const atl = (App.data.atlet || []).filter(a => a.Arsip !== 'YA' && (!f.cabor || a.Cabor === f.cabor) && (!f.q || a.Nama.toLowerCase().indexOf(f.q.toLowerCase()) > -1)).sort((a, b) => a.Nama.localeCompare(b.Nama));
+  const ced = (V27().cedera || []).filter(c => c.Status === 'AKTIF'), cedAtlet = {}; ced.forEach(c => cedAtlet[c.IDAtlet] = (cedAtlet[c.IDAtlet] || 0) + 1);
+  const head = pageHead('Monitoring', 'Riwayat & Rekam Medis Atlet', 'Riwayat pemeriksaan dokter, terapi, layanan, pengajuan, tes kesehatan, dan cedera. Catatan psikologi tidak ditampilkan. Setiap pembukaan rekam medis dicatat di log audit.');
+  const daftar = '<div class="card-x card-pad rm-daftar"><input type="search" class="form-control mb-2" placeholder="Cari atlet" value="' + esc(f.q) + '" oninput="App.k27.f.rm.q=this.value;clearTimeout(App.k27.tq);App.k27.tq=setTimeout(()=>renderSection(\'rekamMon\'),250)" aria-label="Cari atlet">' +
+    '<select class="form-select mb-2" onchange="App.k27.f.rm.cabor=this.value;renderSection(\'rekamMon\')" aria-label="Filter cabor"><option value="">Semua cabor</option>' + (App.data.cabor || []).map(c => '<option ' + (f.cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<div class="rm-list">' + (atl.length ? atl.map(a => '<button class="' + (f.id === a.ID ? 'active' : '') + '" onclick="App.k27.f.rm.id=\'' + a.ID + '\';App.k27.cache.rm=null;renderSection(\'rekamMon\')"><b>' + esc(a.Nama) + '</b><small>' + esc(a.Cabor) + '</small>' +
+      (cedAtlet[a.ID] ? '<span class="pill p-bad"><i class="bi bi-bandaid"></i> ' + cedAtlet[a.ID] + '</span>' : '') + '</button>').join('') : '<p class="small text-muted p-2">Tidak ada atlet.</p>') + '</div></div>';
+  let isi;
+  if (!f.id) isi = '<div class="card-x card-pad">' + emptyState('bi-person-vcard', 'Pilih atlet', 'Pilih atlet di daftar untuk melihat riwayat pemeriksaan dan pelayanannya.') + '</div>';
+  else if (!App.k27.cache.rm || App.k27.cache.rm.atlet.ID !== f.id) {
+    isi = '<div class="card-x card-pad">' + skeleton(4) + '</div>';
+    apiT('getRiwayatMedisAtlet', f.id).then(r => { App.k27.cache.rm = r.data; if (App.section === 'rekamMon') renderSection('rekamMon'); })
+      .catch(e => { const b = $('#rmIsi'); if (b) b.innerHTML = '<div class="card-x card-pad">' + emptyState('bi-shield-lock', 'Tidak dapat dibuka', e.message) + '</div>'; });
+  } else isi = k27RekamIsi(App.k27.cache.rm, tab);
+  el.innerHTML = head + '<div class="rm-wrap"><div>' + daftar + '</div><div id="rmIsi" class="min-w-0">' + isi + '</div></div>';
+}
+function k27RekamIsi(d, tab) {
+  const a = d.atlet, ck = V27().cederaKonst || { faseLabel: {} };
+  const garis = [];
+  d.soap.forEach(s => garis.push({ t: s.Tanggal, ik: 'bi-clipboard2-pulse', w: '#B91C1C', j: 'Pemeriksaan dokter', b: s.JenisPemeriksaan || 'SOAP', o: s.NamaDokter || '', x: s.Asesmen || s.Rekomendasi || '' }));
+  d.terapi.forEach(t => garis.push({ t: t.Tanggal, ik: 'bi-activity', w: '#0F766E', j: 'Terapi', b: (t.Layanan || 'Terapi') + (t.JenisTindakan ? ' · ' + t.JenisTindakan : ''), o: t.NamaTerapis || '', x: t.CatatanPerkembangan || t.Keluhan || '' }));
+  d.layanan.forEach(l => garis.push({ t: l.Tanggal, ik: 'bi-hospital', w: '#1D4ED8', j: 'Layanan', b: l.JenisLayanan || 'Layanan', o: l.NamaPetugas || '', x: l.TindakLanjut || l.Keluhan || '' }));
+  d.pengajuan.forEach(p => garis.push({ t: String(p.CreatedAt || '').substring(0, 10), ik: 'bi-send', w: '#B45309', j: 'Pengajuan', b: p.JenisLayanan + ' · ' + String(p.Status).toLowerCase(), o: p.NamaPengaju || '', x: p.HasilUntukPelatih || p.Keluhan || '' }));
+  d.tesKes.forEach(t => garis.push({ t: t.Tanggal, ik: 'bi-clipboard2-data', w: '#7C3AED', j: 'Tes kesehatan', b: t.JenisTes || 'Tes kesehatan', o: t.DiinputOleh || '', x: t.Kesimpulan || t.Catatan || '' }));
+  d.cedera.forEach(c => garis.push({ t: c.TanggalCedera, ik: 'bi-bandaid', w: '#DC2626', j: 'Cedera', b: c.Jenis + ' · ' + c.BagianTubuh, o: c.NamaPencatat, x: 'Fase: ' + (ck.faseLabel[c.Fase] || c.Fase) }));
+  (d.instruksi || []).forEach(i => garis.push({ t: i.Tanggal || String(i.CreatedAt || '').substring(0, 10), ik: 'bi-send-check', w: '#334155', j: 'Instruksi tindakan', b: (i.Tindakan || 'Instruksi') + (i.NamaPetugasTujuan ? ' → ' + i.NamaPetugasTujuan : ''), o: i.NamaDokter || '', x: (i.Status || '') + (i.Laporan ? ' · ' + i.Laporan : '') }));
+  garis.sort((x, y) => String(y.t).localeCompare(String(x.t)));
+  const aktif = d.cedera.filter(c => c.Status === 'AKTIF');
+  const tabs = [['linimasa', 'Linimasa', garis.length], ['soap', 'Pemeriksaan dokter', d.soap.length], ['terapi', 'Terapi', d.terapi.length], ['layanan', 'Layanan', d.layanan.length],
+    ['pengajuan', 'Pengajuan', d.pengajuan.length], ['tes', 'Tes kesehatan', d.tesKes.length], ['cedera', 'Cedera', d.cedera.length]];
+  const tbl = (rows, cols) => rows.length ? '<div class="table-wrap"><table class="table-x stack"><thead><tr>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + cols.map(c => '<td data-l="' + esc(c[0]) + '">' + c[1](r) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : emptyState('bi-inbox', 'Belum ada data', '');
+  const t = s => esc(s || '—');
+  let isi;
+  if (tab === 'soap') isi = tbl(d.soap.slice().reverse(), [['Tanggal', r => fmtDate(r.Tanggal)], ['Jenis', r => t(r.JenisPemeriksaan)], ['Subjektif', r => t(r.Subjektif)], ['Objektif', r => t(r.Objektif)], ['Asesmen', r => t(r.Asesmen)], ['Kelaikan & rekomendasi', r => t([r.StatusKelaikan, r.Rekomendasi].filter(x => x).join(' · '))], ['Dokter', r => t(r.NamaDokter)]]);
+  else if (tab === 'terapi') isi = tbl(d.terapi.slice().reverse(), [['Tanggal', r => fmtDate(r.Tanggal)], ['Layanan', r => t(r.Layanan)], ['Tindakan', r => t(r.JenisTindakan)], ['Keluhan', r => t(r.Keluhan) + (r.SkalaNyeri ? ' (nyeri ' + esc(r.SkalaNyeri) + '/10)' : '')], ['Perkembangan', r => t(r.CatatanPerkembangan)], ['Terapis', r => t(r.NamaTerapis)]]);
+  else if (tab === 'layanan') isi = tbl(d.layanan.slice().sort((x, y) => String(y.Tanggal).localeCompare(String(x.Tanggal))), [['Tanggal', r => fmtDate(r.Tanggal) + ' ' + esc(String(r.JamDaftar || '').substring(0, 5))], ['Layanan', r => t(r.JenisLayanan)], ['Keluhan', r => t(r.Keluhan)], ['Petugas', r => t(r.NamaPetugas)], ['Tindak lanjut', r => t(r.TindakLanjut)], ['Status', r => t(r.StatusLayanan)]]);
+  else if (tab === 'pengajuan') isi = d.pengajuan.length ? '<div class="d-grid gap-2">' + d.pengajuan.slice().reverse().map(ajuKartu).join('') + '</div>' : emptyState('bi-inbox', 'Belum ada pengajuan', '');
+  else if (tab === 'tes') isi = tbl(d.tesKes.slice().reverse(), [['Tanggal', r => fmtDate(r.Tanggal)], ['Tes', r => t(r.JenisTes)], ['Tinggi/berat', r => t([r.TinggiCm && r.TinggiCm + ' cm', r.BeratKg && r.BeratKg + ' kg'].filter(x => x).join(' · '))], ['Tensi/nadi', r => t([r.Sistolik && r.Sistolik + '/' + r.Diastolik, r.Nadi && r.Nadi + ' bpm'].filter(x => x).join(' · '))], ['Kesimpulan', r => t(r.Kesimpulan)], ['Diinput', r => t(r.DiinputOleh)]]);
+  else if (tab === 'cedera') isi = d.cedera.length ? '<div class="d-grid gap-2">' + d.cedera.slice().reverse().map(k27CederaKartu).join('') + '</div>' : emptyState('bi-bandaid', 'Tidak ada riwayat cedera', '');
+  else isi = garis.length ? '<ol class="rm-garis">' + garis.map(g => '<li style="--w:' + g.w + '"><i class="bi ' + g.ik + '"></i><div><div class="small text-muted">' + (g.t ? fmtDate(g.t, true) : '—') + ' · ' + esc(g.j) + '</div><b>' + esc(g.b) + '</b>' +
+    (g.o ? ' <span class="small text-muted">· ' + esc(g.o) + '</span>' : '') + (g.x ? '<div class="small">' + esc(String(g.x).substring(0, 240)) + '</div>' : '') + '</div></li>').join('') + '</ol>' : emptyState('bi-inbox', 'Belum ada riwayat', 'Pemeriksaan dan pelayanan atlet ini akan tampil di sini.');
+  return '<div class="card-x card-pad mb-3"><div class="d-flex flex-wrap gap-3 align-items-center"><div class="avatar-x">' + esc((a.Nama || '?').charAt(0)) + '</div><div class="grow"><h2 class="h5 mb-0">' + esc(a.Nama) + '</h2>' +
+    '<div class="small text-muted">' + esc(a.Cabor) + (a.StatusKelaikan ? ' · Kelaikan: ' + esc(a.StatusKelaikan) : '') + '</div></div>' +
+    (aktif.length ? pill('p-bad', 'bi-bandaid', aktif.length + ' cedera aktif') : pill('p-ok', 'bi-check-circle', 'Tidak ada cedera aktif')) + '</div>' +
+    (a.CatatanKelaikan ? '<div class="notice notice-amber small mt-2 mb-0"><i class="bi bi-exclamation-triangle"></i><div><b>Catatan kelaikan:</b> ' + esc(a.CatatanKelaikan) + '</div></div>' : '') +
+    '<div class="notice notice-lock small mt-2 mb-0"><i class="bi bi-shield-lock"></i><div>Akses Anda ke rekam medis ini dicatat. Catatan psikologi tidak ditampilkan.</div></div></div>' +
+    '<div class="card-x">' + k27Tabs('rekamMon', tabs.map(x => [x[0], x[1], x[2] || '']), tab) + '<div class="card-pad">' + isi + '</div></div>';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 7) REKAP CEDERA — treatment & fase pemulihan
+// ════════════════════════════════════════════════════════════════════════════
+const K27_FASE_WARNA = { AKUT: '#DC2626', SUBAKUT: '#EA580C', REHABILITASI: '#CA8A04', KEMBALI_LATIHAN: '#2563EB', KEMBALI_BERTANDING: '#7C3AED', SEMBUH: '#15803D' };
+function k27Fase(f) { const L = (V27().cederaKonst || {}).faseLabel || {}; return '<span class="fase-pill" style="--f:' + (K27_FASE_WARNA[f] || '#64748B') + '">' + esc(L[f] || f) + '</span>'; }
+function k27CederaKartu(c) {
+  const v = V27(), pen = parseJSON(c.Penanganan, []), K = v.cederaKonst;
+  const hari = Math.max(0, Math.round((new Date((c.Status === 'SEMBUH' && c.TanggalSembuh ? c.TanggalSembuh : todayISO()) + 'T12:00:00') - new Date(c.TanggalCedera + 'T12:00:00')) / 86400000));
+  const idx = K.fase.indexOf(c.Fase);
+  let aksi = '';
+  if (v.kap.cederaTangani) aksi += '<button class="btn btn-sm btn-navy" onclick="k27Penanganan(\'' + c.ID + '\')"><i class="bi bi-plus-lg"></i> Penanganan' + (is('MASSEUR') ? '' : ' / fase') + '</button>';
+  if (v.kap.cederaTulis) aksi += '<button class="btn btn-sm btn-outline-x" onclick="k27CederaForm(\'' + c.ID + '\')"><i class="bi bi-pencil"></i> Ubah</button>';
+  if (is('SUPERADMIN') || (c.IDPencatat === App.user.ID && pen.length <= 1)) aksi += '<button class="btn btn-sm btn-outline-danger" onclick="k27HapusCedera(\'' + c.ID + '\')" aria-label="Hapus"><i class="bi bi-trash"></i></button>';
+  return '<div class="card-x card-pad ced-kartu' + (c.Status === 'SEMBUH' ? ' sembuh' : '') + '"><div class="d-flex flex-wrap gap-2 align-items-start"><div class="grow min-w-0"><div class="d-flex flex-wrap gap-2 align-items-center"><b>' + esc(c.NamaAtlet) + '</b><span class="small text-muted">' + esc(c.Cabor) + '</span>' +
+    pill(c.Tingkat === 'BERAT' ? 'p-bad' : c.Tingkat === 'SEDANG' ? 'p-warn' : 'p-info', 'bi-bandaid', String(c.Tingkat || '').toLowerCase()) + '</div>' +
+    '<div class="small"><b>' + esc(c.Jenis) + '</b> · ' + esc(c.BagianTubuh) + (c.Sisi && c.Sisi !== '-' ? ' ' + esc(String(c.Sisi).toLowerCase()) : '') + ' · ' + esc(String(c.Konteks || '').toLowerCase()) + ' · ' + fmtDate(c.TanggalCedera) + ' (' + hari + ' hari)</div>' +
+    (c.Diagnosis ? '<div class="small text-muted">Diagnosis: ' + esc(c.Diagnosis) + '</div>' : c._ringkas ? '<div class="small text-muted">Detail diagnosis hanya untuk tim medis & monitoring.</div>' : '') +
+    (c.PerkiraanKembali && c.Status !== 'SEMBUH' ? '<div class="small">Perkiraan kembali: <b>' + fmtDate(c.PerkiraanKembali) + '</b></div>' : '') + '</div>' + k27Fase(c.Fase) + '</div>' +
+    '<div class="ced-alur" aria-label="Fase pemulihan">' + K.fase.map((f, i) => '<span class="' + (i < idx ? 'lewat' : i === idx ? 'kini' : '') + '" title="' + esc(K.faseLabel[f]) + '"></span>').join('') + '</div>' +
+    '<details class="mt-2"><summary class="small fw-semibold">Treatment & riwayat fase (' + pen.length + ')</summary><ol class="ced-pen">' + pen.slice().reverse().map(p => '<li><div class="small text-muted">' + fmtDate(p.tgl) + (p.oleh ? ' · ' + esc(p.oleh) : '') + (p.peran ? ' (' + esc(k27Peran(p.peran)) + ')' : '') + '</div><b>' + esc(p.jenis) + '</b> ' + k27Fase(p.fase) +
+      (p.isi ? '<div class="small">' + esc(p.isi) + '</div>' : '') + '</li>').join('') + '</ol></details>' + (aksi ? '<div class="d-flex flex-wrap gap-2 mt-2">' + aksi + '</div>' : '') + '</div>';
+}
+function renderCedera(el) {
+  const v = V27(), K = v.cederaKonst, L = (v.cedera || []).slice().sort((a, b) => String(b.TanggalCedera).localeCompare(String(a.TanggalCedera)));
+  const f = App.k27.f.ced || (App.k27.f.ced = { status: 'AKTIF', cabor: '', fase: '', tahun: '' });
+  const tab = App.k27.tab.cedera || 'daftar';
+  const lihat = L.filter(c => (!f.status || c.Status === f.status) && (!f.cabor || c.Cabor === f.cabor) && (!f.fase || c.Fase === f.fase) && (!f.tahun || String(c.TanggalCedera).substring(0, 4) === f.tahun));
+  const aktif = L.filter(c => c.Status === 'AKTIF'), cabor = Array.from(new Set(L.map(c => c.Cabor))).sort(), tahun = Array.from(new Set(L.map(c => String(c.TanggalCedera).substring(0, 4)))).sort().reverse();
+  const sembuh = L.filter(c => c.Status === 'SEMBUH' && c.TanggalSembuh), rataPulih = sembuh.length ? Math.round(sembuh.reduce((s, c) => s + (new Date(c.TanggalSembuh) - new Date(c.TanggalCedera)) / 86400000, 0) / sembuh.length) : 0;
+  const judul = is('ATLET') ? 'Cedera Saya' : is('PELATIH') ? 'Cedera Atlet Cabor' : 'Rekapitulasi Cedera';
+  const desk = is('ATLET') ? 'Riwayat cedera Anda, penanganan, dan fase pemulihan.' : v.kap.cederaTulis ? 'Catat cedera atlet, tambahkan penanganan (treatment), dan perbarui fase pemulihan.' :
+    'Jumlah cedera, treatment yang sudah diberikan, dan fase pemulihan setiap atlet.';
+  let isi;
+  if (tab === 'rekap') {
+    const hit = (arr, k) => { const o = {}; arr.forEach(c => o[c[k]] = (o[c[k]] || 0) + 1); return Object.keys(o).map(x => [x, o[x]]).sort((a, b) => b[1] - a[1]); };
+    const tind = {}; L.forEach(c => parseJSON(c.Penanganan, []).forEach(p => { if (p.jenis && p.jenis !== 'Cedera dicatat' && p.jenis !== 'Perubahan fase') tind[p.jenis] = (tind[p.jenis] || 0) + 1; }));
+    const tindL = Object.keys(tind).map(x => [x, tind[x]]).sort((a, b) => b[1] - a[1]);
+    const bar = (rows, maks) => rows.length ? rows.map(r => '<div class="ced-bar"><span>' + esc(r[0]) + '</span><i style="width:' + Math.max(4, Math.round(r[1] / maks * 100)) + '%"></i><b>' + r[1] + '</b></div>').join('') : '<p class="small text-muted">Belum ada data.</p>';
+    const byCab = hit(L, 'Cabor'), byBag = hit(L, 'BagianTubuh').slice(0, 8), byJen = hit(L, 'Jenis').slice(0, 8);
+    isi = '<div class="row g-3"><div class="col-lg-6"><div class="card-x card-pad h-100"><h2 class="card-title-x mb-2">Cedera aktif per fase</h2><div class="an-grafik"><canvas id="cdFase" aria-label="Grafik cedera aktif per fase"></canvas></div></div></div>' +
+      '<div class="col-lg-6"><div class="card-x card-pad h-100"><h2 class="card-title-x mb-2">Per cabor</h2>' + bar(byCab, byCab[0] ? byCab[0][1] : 1) + '</div></div>' +
+      '<div class="col-lg-4"><div class="card-x card-pad h-100"><h2 class="card-title-x mb-2">Bagian tubuh</h2>' + bar(byBag, byBag[0] ? byBag[0][1] : 1) + '</div></div>' +
+      '<div class="col-lg-4"><div class="card-x card-pad h-100"><h2 class="card-title-x mb-2">Jenis cedera</h2>' + bar(byJen, byJen[0] ? byJen[0][1] : 1) + '</div></div>' +
+      '<div class="col-lg-4"><div class="card-x card-pad h-100"><h2 class="card-title-x mb-2">Treatment diberikan</h2>' + bar(tindL, tindL[0] ? tindL[0][1] : 1) + '</div></div></div>';
+  } else {
+    isi = '<div class="card-x card-pad"><div class="d-flex flex-wrap gap-2 mb-3">' + k27Sel('ced', 'status', [['AKTIF', 'Masih dalam pemulihan'], ['SEMBUH', 'Sembuh'], ['', 'Semua']]) +
+      (cabor.length > 1 ? k27Sel('ced', 'cabor', [['', 'Semua cabor']].concat(cabor.map(c => [c, c]))) : '') + k27Sel('ced', 'fase', [['', 'Semua fase']].concat(K.fase.map(x => [x, K.faseLabel[x]]))) +
+      (tahun.length > 1 ? k27Sel('ced', 'tahun', [['', 'Semua tahun']].concat(tahun.map(x => [x, x]))) : '') + '</div>' +
+      (lihat.length ? '<div class="d-grid gap-2">' + lihat.map(k27CederaKartu).join('') + '</div>' : emptyState('bi-bandaid', 'Tidak ada data cedera', v.kap.cederaTulis ? 'Tekan "Catat Cedera" saat ada atlet cedera.' : 'Cedera yang dicatat tim medis tampil di sini.')) + '</div>';
+  }
+  el.innerHTML = pageHead('Kesehatan', judul, desk, v.kap.cederaTulis ? '<button class="btn btn-orange" onclick="k27CederaForm()"><i class="bi bi-plus-lg"></i> Catat Cedera</button>' : '') +
+    '<div class="row g-3 mb-3">' + k27Kpi('Cedera aktif', aktif.length, '#DC2626', 'bi-bandaid', Array.from(new Set(aktif.map(c => c.IDAtlet))).length + ' atlet') +
+    k27Kpi('Fase akut', aktif.filter(c => c.Fase === 'AKUT' || c.Fase === 'SUBAKUT').length, '#EA580C', 'bi-exclamation-triangle', '') +
+    k27Kpi('Rehabilitasi / kembali latihan', aktif.filter(c => ['REHABILITASI', 'KEMBALI_LATIHAN', 'KEMBALI_BERTANDING'].indexOf(c.Fase) > -1).length, '#2563EB', 'bi-arrow-repeat', '') +
+    k27Kpi('Sembuh', L.filter(c => c.Status === 'SEMBUH').length, '#15803D', 'bi-check2-circle', rataPulih ? 'rata-rata ' + rataPulih + ' hari' : '') + '</div>' +
+    (is('ATLET') ? '' : '<div class="ced-pipa mb-3">' + K.fase.map(x => { const n = aktif.filter(c => c.Fase === x).length + (x === 'SEMBUH' ? L.filter(c => c.Status === 'SEMBUH').length : 0);
+      return '<button style="--f:' + K27_FASE_WARNA[x] + '" class="' + (f.fase === x ? 'active' : '') + '" onclick="App.k27.f.ced.fase=App.k27.f.ced.fase===\'' + x + '\'?\'\':\'' + x + '\';App.k27.f.ced.status=\'' + (x === 'SEMBUH' ? 'SEMBUH' : 'AKTIF') + '\';App.k27.tab.cedera=\'daftar\';renderSection(\'cedera\')"><b>' + n + '</b><span>' + esc(K.faseLabel[x]) + '</span></button>'; }).join('') + '</div>') +
+    (is('ATLET') ? '' : '<div class="card-x mb-3">' + k27Tabs('cedera', [['daftar', 'Daftar cedera'], ['rekap', 'Rekapitulasi']], tab) + '</div>') + isi;
+  if (tab === 'rekap') k27Grafik('cdFase', { type: 'bar', data: { labels: K.fase.filter(x => x !== 'SEMBUH').map(x => K.faseLabel[x]),
+    datasets: [{ label: 'Cedera aktif', data: K.fase.filter(x => x !== 'SEMBUH').map(x => aktif.filter(c => c.Fase === x).length), backgroundColor: K.fase.filter(x => x !== 'SEMBUH').map(x => K27_FASE_WARNA[x]), borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+}
+function k27CederaForm(id) {
+  const v = V27(), K = v.cederaKonst, c = id ? (v.cedera || []).find(x => x.ID === id) : null;
+  const atl = (App.data.atlet || []).filter(a => a.Arsip !== 'YA').sort((a, b) => a.Nama.localeCompare(b.Nama));
+  const opt = (arr, cur, lbl) => arr.map(x => '<option value="' + esc(x) + '" ' + (cur === x ? 'selected' : '') + '>' + esc(lbl ? lbl[x] || x : x) + '</option>').join('');
+  openModal(c ? 'Ubah data cedera' : 'Catat cedera',
+    '<div class="row g-2"><div class="col-sm-7"><label class="form-label" for="cfAtlet">Atlet <span class="req">*</span></label><select id="cfAtlet" class="form-select" ' + (c ? 'disabled' : '') + '>' +
+    atl.map(a => '<option value="' + a.ID + '" ' + (c && c.IDAtlet === a.ID ? 'selected' : '') + '>' + esc(a.Nama) + ' · ' + esc(a.Cabor) + '</option>').join('') + '</select></div>' +
+    '<div class="col-sm-5"><label class="form-label" for="cfTgl">Tanggal cedera <span class="req">*</span></label><input id="cfTgl" type="date" class="form-control" max="' + todayISO() + '" value="' + esc(c ? c.TanggalCedera : todayISO()) + '"></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="cfBag">Bagian tubuh <span class="req">*</span></label><select id="cfBag" class="form-select">' + opt(K.bagian, c && c.BagianTubuh) + '</select></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="cfSisi">Sisi</label><select id="cfSisi" class="form-select">' + opt(['-', 'KIRI', 'KANAN', 'KEDUANYA'], c && c.Sisi, { '-': 'Tidak berlaku', KIRI: 'Kiri', KANAN: 'Kanan', KEDUANYA: 'Keduanya' }) + '</select></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="cfJenis">Jenis cedera <span class="req">*</span></label><select id="cfJenis" class="form-select">' + opt(K.jenis, c && c.Jenis) + '</select></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="cfTingkat">Tingkat</label><select id="cfTingkat" class="form-select">' + opt(['RINGAN', 'SEDANG', 'BERAT'], c && c.Tingkat, { RINGAN: 'Ringan', SEDANG: 'Sedang', BERAT: 'Berat' }) + '</select></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="cfKonteks">Terjadi saat</label><select id="cfKonteks" class="form-select">' + opt(['LATIHAN', 'PERTANDINGAN', 'LAINNYA'], c && c.Konteks, { LATIHAN: 'Latihan', PERTANDINGAN: 'Pertandingan', LAINNYA: 'Lainnya' }) + '</select></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="cfMek">Mekanisme</label><select id="cfMek" class="form-select">' + opt(['NON_KONTAK', 'KONTAK', 'OVERUSE', 'LAINNYA'], c && c.Mekanisme, { NON_KONTAK: 'Non-kontak', KONTAK: 'Kontak/benturan', OVERUSE: 'Overuse (berulang)', LAINNYA: 'Lainnya' }) + '</select></div>' +
+    (c ? '' : '<div class="col-sm-6"><label class="form-label" for="cfFase">Fase saat ini</label><select id="cfFase" class="form-select">' + opt(K.fase, 'AKUT', K.faseLabel) + '</select></div>') +
+    '<div class="col-sm-6"><label class="form-label" for="cfKembali">Perkiraan kembali latihan</label><input id="cfKembali" type="date" class="form-control" value="' + esc(c ? c.PerkiraanKembali : '') + '"></div>' +
+    '<div class="col-12"><label class="form-label" for="cfDiag">Diagnosis / temuan</label><textarea id="cfDiag" class="form-control" rows="2" maxlength="1000">' + esc(c ? c.Diagnosis : '') + '</textarea></div>' +
+    (c ? '' : '<div class="col-12"><label class="form-label" for="cfCat">Catatan penanganan awal</label><input id="cfCat" class="form-control" maxlength="500" placeholder="mis. RICE 20 menit, rujuk fisioterapi"></div>') + '</div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-orange" id="btnCf">Simpan</button>', 'lg');
+  $('#btnCf').onclick = () => {
+    const b = $('#btnCf'); btnBusy(b, true, 'Menyimpan…');
+    apiT('simpanCedera', { ID: c ? c.ID : '', IDAtlet: c ? c.IDAtlet : $('#cfAtlet').value, TanggalCedera: $('#cfTgl').value, BagianTubuh: $('#cfBag').value, Sisi: $('#cfSisi').value, Jenis: $('#cfJenis').value,
+      Tingkat: $('#cfTingkat').value, Konteks: $('#cfKonteks').value, Mekanisme: $('#cfMek').value, Fase: $('#cfFase') ? $('#cfFase').value : '', PerkiraanKembali: $('#cfKembali').value,
+      Diagnosis: $('#cfDiag').value, Catatan: $('#cfCat') ? $('#cfCat').value : '' })
+      .then(r => { closeModal(); showToast('Cedera', r.message, 'success'); App.k27.cache.rm = null; refreshData(false); }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+function k27Penanganan(id) {
+  const v = V27(), K = v.cederaKonst, c = (v.cedera || []).find(x => x.ID === id); if (!c) return;
+  const bolehFase = !is('MASSEUR');
+  openModal('Penanganan · ' + c.NamaAtlet, '<div class="small text-muted mb-2">' + esc(c.Jenis) + ' · ' + esc(c.BagianTubuh) + ' · fase sekarang ' + k27Fase(c.Fase) + '</div>' +
+    '<div class="row g-2"><div class="col-sm-6"><label class="form-label" for="pnJenis">Treatment</label><select id="pnJenis" class="form-select">' + (bolehFase ? '<option value="">— hanya ubah fase —</option>' : '') +
+    K.tindakan.map(t => '<option>' + esc(t) + '</option>').join('') + '</select></div>' +
+    '<div class="col-sm-6"><label class="form-label" for="pnTgl">Tanggal</label><input id="pnTgl" type="date" class="form-control" max="' + todayISO() + '" value="' + todayISO() + '"></div>' +
+    (bolehFase ? '<div class="col-sm-6"><label class="form-label" for="pnFase">Fase pemulihan</label><select id="pnFase" class="form-select"><option value="">Tetap (' + esc(K.faseLabel[c.Fase]) + ')</option>' +
+      K.fase.filter(x => x !== c.Fase).map(x => '<option value="' + x + '">' + esc(K.faseLabel[x]) + '</option>').join('') + '</select></div>' +
+      '<div class="col-sm-6"><label class="form-label" for="pnKembali">Perkiraan kembali</label><input id="pnKembali" type="date" class="form-control" value="' + esc(c.PerkiraanKembali || '') + '"></div>' : '') +
+    '<div class="col-12"><label class="form-label" for="pnCat">Catatan</label><textarea id="pnCat" class="form-control" rows="2" maxlength="800" placeholder="Tindakan yang diberikan, respon atlet, rencana berikutnya"></textarea></div></div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-navy" id="btnPn">Simpan</button>');
+  $('#btnPn').onclick = () => {
+    const b = $('#btnPn'), fase = $('#pnFase') ? $('#pnFase').value : '';
+    if (!$('#pnJenis').value && !fase) return showToast('Lengkapi', 'Pilih treatment atau fase baru.', 'warning');
+    btnBusy(b, true, 'Menyimpan…');
+    apiT('tambahPenangananCedera', id, { jenis: $('#pnJenis').value, tanggal: $('#pnTgl').value, faseBaru: fase, perkiraanKembali: $('#pnKembali') ? $('#pnKembali').value : '', catatan: $('#pnCat').value })
+      .then(r => { closeModal(); showToast('Penanganan dicatat', r.message, 'success'); App.k27.cache.rm = null; refreshData(false); }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+async function k27HapusCedera(id) {
+  if (!(await confirmP('Hapus data cedera?', 'Data cedera dan riwayat penanganannya dihapus permanen.', 'Hapus'))) return;
+  apiT('hapusCedera', id).then(r => { showToast('Dihapus', r.message, 'success'); refreshData(false); }).catch(e => showToast('Gagal', e.message, 'danger'));
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 8) JADWAL ULANG LAYANAN (atlet & pelatih mengusulkan, tim medis memutuskan)
+// ════════════════════════════════════════════════════════════════════════════
+function k27UsulBoleh(p) {
+  if (!V27().kap.jadwalUlang) return false;
+  if (is('SUPERADMIN')) return true;
+  if (is('ATLET')) return !!App.user.IDAtlet && p.IDAtlet === App.user.IDAtlet;
+  if (is('PELATIH')) return p.IDPengaju === App.user.ID || p.Cabor === App.user.Cabor;
+  return false;
+}
+const _ajuKartu27 = ajuKartu;
+window.ajuKartu = function (p) {
+  const h = _ajuKartu27(p), medis = !!(V26().kap || {}).tinjau && ajuTujuanSaya(p);
+  let blok = '';
+  if (p.UsulStatus === 'MENUNGGU') {
+    blok = '<div class="usul-blok"><div class="label-sm"><i class="bi bi-calendar2-week"></i> Usul jadwal ulang · ' + esc(p.UsulOleh) + ' (' + esc(k27Peran(p.UsulPeran)) + ')</div>' +
+      '<div><s class="text-muted">' + fmtDate(p.JadwalTanggal) + ' ' + esc(p.JadwalJam || '') + '</s> → <b>' + fmtDate(p.UsulTanggal, true) + ' pukul ' + esc(p.UsulJam) + '</b></div>' +
+      '<div class="small">Alasan: ' + esc(p.UsulAlasan) + '</div><div class="d-flex flex-wrap gap-2 mt-2">' +
+      (medis ? '<button class="btn btn-sm btn-navy" onclick="k27PutusUsul(\'' + p.ID + '\',true)"><i class="bi bi-check2"></i> Terima jadwal baru</button><button class="btn btn-sm btn-outline-x" onclick="k27PutusUsul(\'' + p.ID + '\',false)">Tolak</button>' : '') +
+      (k27UsulBoleh(p) ? '<button class="btn btn-sm btn-outline-x" onclick="k27BatalUsul(\'' + p.ID + '\')">Batalkan usulan</button>' : '') +
+      (!medis ? '<span class="small text-muted align-self-center">Menunggu jawaban tim medis</span>' : '') + '</div></div>';
+  } else if (p.Status === 'DISETUJUI' && k27UsulBoleh(p)) {
+    blok = (p.UsulStatus === 'DITOLAK' ? '<div class="small text-danger mt-2"><i class="bi bi-x-circle"></i> Usul jadwal ulang terakhir ditolak tim medis.</div>' : p.UsulStatus === 'DITERIMA' ? '<div class="small text-success mt-2"><i class="bi bi-check-circle"></i> Jadwal sudah diubah sesuai usulan.</div>' : '') +
+      '<div class="mt-2"><button class="btn btn-sm btn-outline-x" onclick="k27UsulForm(\'' + p.ID + '\')"><i class="bi bi-calendar2-week"></i> Ajukan jadwal ulang</button></div>';
+  }
+  if (!blok) return h;
+  const i = h.lastIndexOf('</div>');
+  return h.slice(0, i) + blok + h.slice(i);
+};
+function k27CariAju(id) { return ((V26().pengajuan || []).find(x => x.ID === id)) || (((App.k27.cache.rm || {}).pengajuan || []).find(x => x.ID === id)) || {}; }
+function k27UsulForm(id) {
+  const p = k27CariAju(id);
+  openModal('Ajukan jadwal ulang', '<div class="small mb-2"><b>' + esc(p.JenisLayanan) + '</b> · ' + esc(p.NamaAtlet) + '<br>Jadwal sekarang: ' + fmtDate(p.JadwalTanggal, true) + ' ' + esc(p.JadwalJam || '') + '</div>' +
+    '<div class="row g-2"><div class="col-7"><label class="form-label" for="usTgl">Tanggal baru</label><input id="usTgl" type="date" class="form-control" min="' + todayISO() + '" value="' + esc(p.JadwalTanggal >= todayISO() ? p.JadwalTanggal : todayISO()) + '"></div>' +
+    '<div class="col-5"><label class="form-label" for="usJam">Jam</label><input id="usJam" type="time" class="form-control" value="' + esc(p.JadwalJam || '') + '"></div>' +
+    '<div class="col-12"><label class="form-label" for="usAl">Alasan <span class="req">*</span></label><textarea id="usAl" class="form-control" rows="2" maxlength="500" placeholder="mis. Bentrok dengan uji coba tanding"></textarea></div></div>' +
+    '<div class="notice notice-info small mt-2 mb-0"><i class="bi bi-info-circle"></i><div>Jadwal baru berlaku setelah disetujui tim medis. Sampai itu, jadwal lama tetap berlaku.</div></div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-orange" id="btnUs"><i class="bi bi-send"></i> Kirim usulan</button>');
+  $('#btnUs').onclick = () => {
+    const b = $('#btnUs'); btnBusy(b, true, 'Mengirim…');
+    apiT('usulJadwalUlang', id, { tanggal: $('#usTgl').value, jam: $('#usJam').value, alasan: $('#usAl').value })
+      .then(r => { closeModal(); showToast('Usulan terkirim', r.message, 'success'); refreshData(false); }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+async function k27BatalUsul(id) {
+  if (!(await confirmP('Batalkan usulan?', 'Jadwal lama tetap berlaku.', 'Batalkan usulan'))) return;
+  apiT('batalUsulJadwal', id).then(r => { showToast('Dibatalkan', r.message, 'success'); refreshData(false); }).catch(e => showToast('Gagal', e.message, 'danger'));
+}
+function k27PutusUsul(id, terima) {
+  const p = k27CariAju(id);
+  openModal(terima ? 'Terima jadwal ulang' : 'Tolak jadwal ulang', terima ?
+    '<p class="small">Usulan: <b>' + fmtDate(p.UsulTanggal, true) + ' ' + esc(p.UsulJam) + '</b>. Anda dapat menyesuaikan tanggal/jam sebelum menerima.</p><div class="row g-2"><div class="col-7"><label class="form-label" for="puTgl">Tanggal</label><input id="puTgl" type="date" class="form-control" min="' + todayISO() + '" value="' + esc(p.UsulTanggal) + '"></div>' +
+    '<div class="col-5"><label class="form-label" for="puJam">Jam</label><input id="puJam" type="time" class="form-control" value="' + esc(p.UsulJam) + '"></div><div class="col-12"><label class="form-label" for="puCat">Catatan (opsional)</label><input id="puCat" class="form-control" maxlength="500"></div></div>'
+    : '<label class="form-label" for="puCat">Alasan penolakan <span class="req">*</span></label><textarea id="puCat" class="form-control" rows="2" maxlength="500"></textarea><div class="form-text">Jadwal tetap ' + fmtDate(p.JadwalTanggal) + ' ' + esc(p.JadwalJam || '') + '.</div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn ' + (terima ? 'btn-navy' : 'btn-danger') + '" id="btnPu">' + (terima ? 'Terima' : 'Tolak') + '</button>');
+  $('#btnPu').onclick = () => {
+    const b = $('#btnPu'); btnBusy(b, true, 'Menyimpan…');
+    apiT('putuskanJadwalUlang', id, terima, { tanggal: $('#puTgl') ? $('#puTgl').value : '', jam: $('#puJam') ? $('#puJam').value : '', catatan: $('#puCat').value })
+      .then(r => { closeModal(); showToast(terima ? 'Jadwal diubah' : 'Usulan ditolak', r.message, 'success'); refreshData(false); }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 9) LOGBOOK: beberapa / semua atlet di cabor yang dikunjungi
+// ════════════════════════════════════════════════════════════════════════════
+function k27LbMultiHTML(f) {
+  if (f.IDAtlet || !f.Cabor) return '<div class="form-text">Pilih satu atlet, atau kosongkan atlet dan pilih cabor untuk mencatat beberapa/semua atlet cabor sekaligus.</div>';
+  const atl = (App.data.atlet || []).filter(a => a.Arsip !== 'YA' && a.Cabor === f.Cabor).sort((a, b) => a.Nama.localeCompare(b.Nama));
+  if (!atl.length) return '';
+  const pilih = f.multi || [], semua = atl.length && atl.every(a => pilih.indexOf(a.ID) > -1);
+  return '<div class="lb-multi"><div class="d-flex flex-wrap align-items-center gap-2 mb-2"><b class="small grow"><i class="bi bi-people"></i> Atlet ' + esc(f.Cabor) + ' yang dikunjungi <span class="text-muted">(' + pilih.length + '/' + atl.length + ')</span></b>' +
+    '<button type="button" class="btn btn-sm ' + (semua ? 'btn-navy' : 'btn-outline-x') + '" onclick="k27LbSemua(' + (semua ? 'false' : 'true') + ')"><i class="bi ' + (semua ? 'bi-check2-square' : 'bi-square') + '"></i> Semua atlet cabor</button></div>' +
+    '<div class="chips-f">' + atl.map(a => '<button type="button" class="' + (pilih.indexOf(a.ID) > -1 ? 'active' : '') + '" onclick="k27LbToggle(\'' + a.ID + '\')">' + esc(a.Nama) + '</button>').join('') + '</div>' +
+    '<div class="form-text">Kosongkan bila kunjungan untuk cabor secara umum.</div></div>';
+}
+function k27LbRender() { const b = $('#lbMulti'); if (b) b.innerHTML = k27LbMultiHTML(App.ui.lbForm || {}); }
+function k27LbToggle(id) { const f = App.ui.lbForm; f.multi = (f.multi || []).slice(); const i = f.multi.indexOf(id); if (i > -1) f.multi.splice(i, 1); else f.multi.push(id); lbSave(); k27LbRender(); }
+function k27LbSemua(on) { const f = App.ui.lbForm; f.multi = on ? (App.data.atlet || []).filter(a => a.Arsip !== 'YA' && a.Cabor === f.Cabor).map(a => a.ID) : []; lbSave(); k27LbRender(); }
+const _renderLogbook27 = renderLogbook;
+window.renderLogbook = RENDERERS.logbook = function (el) {
+  _renderLogbook27(el);
+  const c = $('#lbCabor'); if (!c) return;
+  const row = c.closest('.row'); if (row) row.insertAdjacentHTML('afterend', '<div id="lbMulti" class="mt-2">' + k27LbMultiHTML(App.ui.lbForm || {}) + '</div>');
+};
+const _lbSet27 = lbSet;
+window.lbSet = function (k, v) {
+  _lbSet27(k, v);
+  if (k === 'IDAtlet' || k === 'Cabor') { const f = App.ui.lbForm; if (k === 'Cabor' || v) f.multi = []; lbSave(); k27LbRender(); }
+};
+window.kirimLogbook = function (btn) {
+  const f = App.ui.lbForm;
+  if (!f.IDAtlet && !f.Cabor) return showToast('Lengkapi data', 'Pilih atlet atau cabor yang dikunjungi.', 'warning');
+  if ((f.Catatan || '').trim().length < 10) return markInvalid($('#lbF [name=Catatan]'), 'Catatan minimal 10 karakter.');
+  if (subOk('sub.wajah') && !f.foto) return showToast('Verifikasi wajah', 'Rekam wajah petugas terlebih dahulu.', 'warning');
+  const p = Geo.pos, multi = !f.IDAtlet && f.Cabor ? (f.multi || []) : [];
+  const nCabor = (App.data.atlet || []).filter(a => a.Arsip !== 'YA' && a.Cabor === f.Cabor).length;
+  const payload = { JenisKegiatan: f.JenisKegiatan, IDAtlet: f.IDAtlet || '', Cabor: f.Cabor || '', Catatan: f.Catatan, TautanRekam: f.TautanRekam || '',
+    lat: p ? p.latitude : null, lng: p ? p.longitude : null, akurasi: p ? p.accuracy : null, descriptor: f.descriptor || null, foto: f.foto || '', sumberFoto: f.sumberFoto,
+    dokumentasi: f.dok || [], idLokal: uid() };
+  if (multi.length) { payload.IDAtletList = multi.slice(); payload.SemuaAtlet = multi.length === nCabor; }
+  btnBusy(btn, true, 'Mengirim…');
+  apiT('submitLogbook', payload).then(r => {
+    showToast('Logbook tersimpan', r.message + (multi.length ? ' (' + multi.length + ' atlet)' : ''), r.data.Status === 'VALID' ? 'success' : 'warning');
+    delete App.c2.riwayat[ymNow()];
+    lbReset();
+  }).catch(e => {
+    if (isNetErr(e)) { enqueue('submitLogbook', payload); showToast('Tersimpan di perangkat', 'Logbook dikirim otomatis saat koneksi kembali.', 'info'); lbReset(); }
+    else { showToast('Gagal', e.message, 'danger'); btnBusy(btn, false); }
+  });
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// 10) PRESENSI mengikuti jam kerja/latihan yang diatur Monitoring
+// ════════════════════════════════════════════════════════════════════════════
+function k27JamSesi(s) { const j = V27().jamSaya || {}; return j.aktif && j[s] && !j[s].libur && j[s].mulai ? j[s] : null; }
+const _absJamSesi27 = absJamSesi;
+window.absJamSesi = function (s) { const w = k27JamSesi(s); return w ? w.mulai : _absJamSesi27(s); };
+function k27LuarJam(tipe) {
+  const j = V27().jamSaya || {}; if (!j.aktif) return '';
+  const s = App.ui.sesi || sesiSekarang(), w = j[s]; if (!w) return '';
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), mn = t => { const x = String(t).split(':').map(Number); return x[0] * 60 + (x[1] || 0); };
+  if (w.libur) return 'Tidak ada ' + w.label + '.';
+  if ((w.hari || []).length && w.hari.map(Number).indexOf(d.getDay()) < 0) return 'Hari ini bukan hari ' + (w.jenis === 'LATIHAN' ? 'latihan' : 'kerja') + '.';
+  if (!w.mulai || !w.selesai) return '';
+  const a = mn(w.mulai), z = mn(w.selesai), ok = tipe === 'MASUK' ? (m >= a - Number(j.sebelum || 0) && m <= z) : (m >= a && m <= z + Number(j.sesudah || 0));
+  return ok ? '' : 'Sekarang di luar ' + w.label + ' (' + w.mulai + '–' + w.selesai + ').';
+}
+const _absPeringatan27 = absPeringatan;
+window.absPeringatan = function () {
+  _absPeringatan27();
+  const el = $('#absWarn'); if (!el) return;
+  const st = absState(); if (['masuk', 'pulang', 'wajah'].indexOf(st.k) < 0) return;
+  const luar = k27LuarJam(st.k === 'pulang' ? 'PULANG' : 'MASUK'); if (!luar) return;
+  const tolak = (V27().jamSaya || {}).tindakan === 'TOLAK';
+  el.insertAdjacentHTML('afterbegin', '<div class="' + (tolak ? 'abs-tolak' : '') + '"><i class="bi bi-clock-history"></i> ' + esc(luar) + (tolak ? ' Presensi akan ditolak.' : ' Absen tetap tercatat dan ditandai untuk ditinjau.') + '</div>');
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// 11) BERANDA ATLET: kartu "Latihan hari ini"
+// ════════════════════════════════════════════════════════════════════════════
+function k27LatihanHariIniHTML() {
+  const v = V27(); if (!v.kap.latIsi) return '';
+  const L = v.latihan || {}, h = todayISO(), sudah = {}; (L.hasil || []).forEach(x => sudah[x.IDUnit] = x);
+  const U = (L.unit || []).filter(u => u.Tanggal === h && u.Status !== 'BATAL').sort((a, b) => (a.Sesi + a.JamMulai).localeCompare(b.Sesi + b.JamMulai));
+  const telat = (L.unit || []).filter(u => u.Tanggal < h && u.Tanggal >= k27Tgl(h, -((L.konst || {}).hariTelat || 3)) && u.Status !== 'BATAL' && !sudah[u.ID]).length;
+  return '<div class="card-x card-pad lat-home"><div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-calendar2-check"></i><b class="grow">Latihan hari ini</b>' +
+    (telat ? '<span class="pill p-warn">' + telat + ' belum diisi</span>' : '') + '</div>' +
+    (U.length ? U.map(u => '<button class="lat-home-item" onclick="' + (sudah[u.ID] ? 'navigateTo(\'latihan\')' : 'k27HasilForm(\'' + u.ID + '\')') + '"><span class="lat-fokus" style="--f:' + (K27_FOKUS_WARNA[u.Fokus] || '#334155') + '">' + esc(K27_SESI[u.Sesi] || u.Sesi) + '</span>' +
+      '<span class="grow text-start"><b>' + esc(u.Judul) + '</b><small>' + esc(u.Fokus) + ' · ' + esc(u.NamaPelatih || '') + '</small></span>' + (sudah[u.ID] ? '<i class="bi bi-check-circle-fill text-success" aria-label="Sudah diisi"></i>' : '<span class="small fw-bold">Isi hasil <i class="bi bi-chevron-right"></i></span>') + '</button>').join('')
+      : '<div class="small text-muted">Belum ada unit latihan dari pelatih untuk hari ini.</div>') +
+    '<button class="btn btn-sm btn-outline-x w-100 mt-2" onclick="navigateTo(\'latihan\')">Lihat materi & jadwal latihan</button></div>';
+}
+const _fieldHome27 = fieldHomeHTML;
+window.fieldHomeHTML = function (full) {
+  const h = _fieldHome27(full), c = k27LatihanHariIniHTML();
+  if (!c) return h;
+  const i = h.indexOf('<div class="quick-grid">');
+  return i > -1 ? h.slice(0, i) + c + h.slice(i) : h.replace(/<\/div>$/, c + '</div>');
+};
+const _dashV2_27 = renderDashboardV2;
+window.renderDashboardV2 = RENDERERS.dashboard = function (el) {
+  _dashV2_27(el);
+  const c = is('ATLET') ? k27LatihanHariIniHTML() : '';
+  if (c) { const s = el.querySelector('.d-none.d-lg-block.mb-3'); if (s) s.insertAdjacentHTML('afterend', '<div class="d-none d-lg-block mb-3">' + c + '</div>'); }
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// 12) Istilah, panduan, data segar, dan antre otomatis saat server ramai
+// ════════════════════════════════════════════════════════════════════════════
+(function istilah27() {
+  try { if (typeof INSTR_PERAN !== 'undefined' && INSTR_PERAN.MASSEUR) INSTR_PERAN.MASSEUR[0] = 'Masseur / Terapis'; } catch (e) {}
+  try { if (typeof PANDUAN !== 'undefined' && PANDUAN.MASSEUR) PANDUAN.MASSEUR.title = 'Masseur / Terapis'; } catch (e) {}
+  if (PANDUAN23.MASSEUR) PANDUAN23.MASSEUR.t = 'Masseur / Terapis';
+})();
+(function panduan27() {
+  const tambah = (k, langkah) => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(langkah); };
+  tambah('ATLET', [
+    ['Isi hasil latihan', '<b>Latihan & Hasil</b> (atau kartu <b>Latihan hari ini</b> di Beranda) → pilih unit latihan → <b>Isi hasil latihan</b>: kehadiran, durasi, seberapa berat (RPE 1–10), kondisi badan, nyeri, capaian target, lalu <b>Ambil foto</b> bersama pelatih yang melatih → <b>Kirim hasil</b>. Bisa diisi sampai 3 hari setelah latihan.'],
+    ['Prestasi Saya', '<b>Prestasi Saya</b> → <b>Tambah Prestasi</b>: kejuaraan, tanggal, tingkat, medali/hasil, dan foto piagam bila ada. Tim Monitoring memverifikasi.'],
+    ['Minta jadwal ulang layanan', 'Di <b>Pengajuan dari Pelatih</b>, kartu layanan yang sudah dijadwalkan punya tombol <b>Ajukan jadwal ulang</b>. Isi tanggal, jam, dan alasan. Jadwal baru berlaku setelah tim medis menerima.'],
+    ['Cedera Saya', '<b>Cedera Saya</b> menampilkan cedera yang dicatat dokter/fisioterapis, treatment yang sudah diberikan, dan fase pemulihan Anda.']]);
+  tambah('PELATIH', [
+    ['Program & unit latihan', '<b>Program Latihan</b> → <b>Buat Program</b> (judul, fase periodisasi, tanggal) → <b>Tambah Unit Latihan</b>: tanggal, sesi, judul, fokus, materi (nama + dosis), durasi, target RPE, pelatih yang melatih. Pakai <b>Ulangi di hari lain</b> untuk menyalin ke beberapa hari.'],
+    ['Pantau hasil latihan', 'Ketuk unit di <b>Kalender unit</b> untuk melihat hasil tiap atlet, foto bersama pelatih, dan siapa yang belum mengisi. Tab <b>Hasil terbaru</b> → <b>Umpan</b> untuk memberi umpan balik.'],
+    ['Analisis latihan', '<b>Analisis Latihan Cabor</b>: kepatuhan pengisian, kehadiran, beban mingguan, RPE, kondisi badan, ACWR per atlet, dan tanda perlu perhatian. <b>Unduh CSV</b> untuk laporan.'],
+    ['Prestasi', '<b>Prestasi</b> → <b>Tambah Prestasi</b>: pilih <b>Saya (pelatih)</b> atau atlet cabor Anda.'],
+    ['Jadwal ulang layanan', 'Kartu pengajuan yang sudah dijadwalkan punya tombol <b>Ajukan jadwal ulang</b>; tim medis menerima atau menolak.']]);
+  tambah('SC', [
+    ['Program latihan S&C', '<b>Program Latihan S&C</b>: buat program per cabor, lalu unit latihan per tanggal lengkap dengan materi & dosis. Atlet mengisi hasil + foto bersama pelatih setelah latihan.'],
+    ['Analisis & cedera', '<b>Analisis Latihan</b> untuk beban dan ACWR; <b>Cedera Atlet</b> untuk melihat fase pemulihan sebelum menyusun beban.']]);
+  tambah('MONITORING', [
+    ['Status akun atlet & staf', '<b>Status Akun Atlet & Staf</b> → <b>Nonaktifkan</b>/<b>Aktifkan</b>: pilih alasan (promosi, degradasi, pergantian, non-aktif sementara), tanggal efektif, keterangan. Riwayat perubahan tersimpan.'],
+    ['Riwayat & rekam medis', '<b>Riwayat & Rekam Medis</b> → pilih atlet: linimasa pemeriksaan dokter, terapi, layanan, pengajuan, tes kesehatan, dan cedera. Catatan psikologi tidak ditampilkan; setiap akses dicatat.'],
+    ['Rekap cedera', '<b>Rekap Cedera</b>: jumlah cedera aktif per fase, per cabor, bagian tubuh, jenis, dan treatment yang sudah diberikan.'],
+    ['Prestasi', '<b>Riwayat Prestasi</b>: lihat prestasi atlet & pelatih, lalu <b>Verifikasi</b> atau <b>Tolak</b> yang menunggu.'],
+    ['Hasil & analisis latihan', '<b>Program & Hasil Latihan</b> menampilkan unit dan hasil semua cabor; <b>Analisis Hasil Latihan</b> merangkum kepatuhan, beban, RPE, ACWR, dan atlet yang perlu perhatian.'],
+    ['Jam kerja & latihan', '<b>Jam Kerja & Latihan</b>: aktifkan pemeriksaan jam, pilih <b>Tandai</b> atau <b>Tolak</b> bila absen di luar jam, atur jam latihan default dan per cabor, serta jam kerja staf.']]);
+  tambah('KOORDINATOR', [['Prestasi, cedera, latihan', 'Menu <b>Riwayat Prestasi</b>, <b>Rekap Cedera</b>, dan <b>Analisis Hasil Latihan</b> tersedia untuk pemantauan.']]);
+  ['DOKTER', 'FISIOTERAPIS'].forEach(k => tambah(k, [['Cedera & rehabilitasi', '<b>Cedera & Rehabilitasi</b> → <b>Catat Cedera</b>. Tambahkan <b>Penanganan / fase</b> setiap treatment dan saat fase pemulihan berubah (akut → sub-akut → rehabilitasi → kembali latihan → kembali bertanding → sembuh).'],
+    ['Jadwal ulang dari atlet/pelatih', 'Di <b>Pengajuan dari Pelatih</b>, usulan jadwal ulang tampil di kartu: <b>Terima jadwal baru</b> (bisa disesuaikan) atau <b>Tolak</b> dengan alasan.']]));
+  tambah('MASSEUR', [['Penanganan cedera', '<b>Cedera & Penanganan</b> → <b>Penanganan</b>: catat massage/recovery yang diberikan. Perubahan fase dilakukan dokter atau fisioterapis.']]);
+  tambah('SUPERADMIN', [['Fitur v2.7', 'Status akun oleh monitoring, prestasi, program/unit/hasil latihan + analisis, jam kerja & latihan, rekam medis monitoring, rekap cedera, jadwal ulang layanan, dan logbook semua atlet cabor.']]);
+  tambah('ABSEN', [['Jam kerja & latihan', 'Bila Tim Monitoring mengaktifkan jam, halaman absen menampilkan peringatan saat Anda di luar jam latihan/kerja. Absen bisa ditandai untuk ditinjau atau ditolak sesuai pengaturan.']]);
+  tambah('PENDUKUNG', [['Logbook semua atlet cabor', 'Di <b>Logbook</b>, kosongkan pilihan atlet lalu pilih cabor: centang atlet yang dikunjungi atau tekan <b>Semua atlet cabor</b>.']]);
+  tambah('MONITORING', [['Logbook semua atlet cabor', 'Di <b>Logbook</b>, kosongkan pilihan atlet lalu pilih cabor: centang atlet yang dikunjungi atau tekan <b>Semua atlet cabor</b>.']]);
+})();
+const _refresh27 = refreshData;
+window.refreshData = function (manual) { App.k27.cache.lat = null; App.k27.cache.akun = null; return _refresh27(manual); };
+(function sibuk27() {
+  let t = 0;
+  if (window.SimpasApi) window.SimpasApi.onSibuk = function (ke) {
+    if (Date.now() - t < 8000) return; t = Date.now();
+    try { showToast('Server sedang ramai', 'Permintaan Anda diantrekan dan dikirim ulang otomatis (percobaan ' + ke + ').', 'info'); } catch (e) {}
+  };
+})();
+
+// ════════════════════════════════════════════════════════════════════════════
+// v2.7.1 — Mesin kecepatan (gas-scale-turbo2)
+//  · Login → beranda dalam 1 panggilan (login + data awal + dashboard di satu eksekusi server)
+//  · Simpan → layar terbarui dalam 1 panggilan (data awal segar ikut dalam respons simpan)
+//  · Menu yang butuh server diambil lebih dulu: saat perangkat senggang dan saat jari/kursor menyentuh menu
+//  · Panggilan latar hemat (logo ≤ 1×/6 jam, dashboard 3 menit saat pengguna diam, data publik hanya bila perlu)
+// Data yang diambil lebih dulu hanya disimpan di memori tab, dipakai sekali (≤ 60 dtk), dan hangus saat ada penyimpanan.
+// Rekam medis, berkas, foto, dan bukti TIDAK pernah diambil lebih dulu (pembukaannya dicatat di log audit).
+// ════════════════════════════════════════════════════════════════════════════
+const T27 = { sec: '', secAt: 0, dibuka: {}, butuh: {}, niatAt: {}, tulis: null, belajar: {}, rek: {}, peran: '' };
+const T27_SEED = {
+  kelolaAkun: [['getAkunKelola', ['@T']]],
+  jamKerja: [['getJamAturan', ['@T']]],
+  analisisLatihan: [['getDataLatihan', ['@T', '@D-27', '@D0', '']]],
+  monitor: [['getPresensiPantau', ['@T', '@D0']]],
+  logbook: [['getRiwayatSaya', ['@T', '@B0']]],
+  riwayat: [['getRiwayatSaya', ['@T', '@B0']]]
+};
+const T27_DASH = {};
+['SUPERADMIN', 'PIMPINAN', 'PENGAWAS', 'KOORDINATOR', 'MONITORING', 'DINAS'].forEach(p => { T27_DASH[p] = [['getDashboardV2', ['@T']]]; });
+const T27_RAHASIA = /^(getRiwayatMedisAtlet|getBerkas\w*|getFotoBukti|getBiodata\w*|getAksesAkun|getSystemInfo|prestasiBukti|fotoLatihan|psiGambar|getBootstrap|getPublicData|logoAktif|statusRahasia|supaStatus)$/;
+const T27_BELAJAR_AWAL = ["ajukanLayanan", "approveAccount", "batalPengajuanLayanan", "batalUsulJadwal", "bersihkanDataDemo", "hapusCedera", "hapusPrestasi", "hapusProgramLatihan", "hapusProgres", "hapusUnitLatihan", "kirimHasilLatihan", "psiAksiSesi", "psiTesDuplikat", "psiTesHapus", "psiTesStatus", "putuskanJadwalUlang", "selesaiPengajuanLayanan", "simpanCedera", "simpanJamAturan", "simpanPrestasi", "simpanProgramLatihan", "simpanProgres", "simpanUnitLatihan", "supaAturMode", "tambahPenangananCedera", "tinjauPengajuanLayanan", "ubahStatusAtlet", "updateAccount", "usulJadwalUlang", "verifikasiPrestasi"];
+const T27_JANGAN = /^(login|logout|logoutSemua|logClientEvent|kirimAntreanNotif|psiSimpanJawaban|psiLapor|uploadBerkas|daftarWajah|submitPresensi|submitLayanan|submitLogbook|backupNow|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|imporBiodata|imporTracer|migrasi\w+|supa\w+)$/;
+
+function t27Simpan(k, v) { try { localStorage.setItem('simpas_t27_' + k, JSON.stringify(v)); } catch (e) {} }
+function t27Baca(k, d) { try { const v = JSON.parse(localStorage.getItem('simpas_t27_' + k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+T27.belajar = t27Baca('belajar', {});
+T27_BELAJAR_AWAL.forEach(f => { if (!(f in T27.belajar)) T27.belajar[f] = 1; });
+
+// ── normalisasi argumen: token → @T, tanggal → @D<selisih hari>, bulan → @B<selisih bulan>
+function t27SelHari(t) { return Math.round((new Date(t + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 86400000); }
+function t27SelBln(b) { const a = todayISO(); return (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)); }
+function t27Norm(args) {
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (i === 0 && a === App.token) out.push('@T');
+    else if (a === '' || a === null || a === undefined || typeof a === 'number' || typeof a === 'boolean') out.push(a === undefined ? null : a);
+    else if (typeof a === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a)) out.push('@D' + t27SelHari(a));
+    else if (typeof a === 'string' && /^\d{4}-\d{2}$/.test(a)) out.push('@B' + t27SelBln(a));
+    else if (typeof a === 'string' && (App.data.cabor || []).indexOf(a) > -1) out.push(a);
+    else return null;                                   // ID orang / teks bebas: tidak direkam
+  }
+  return out;
+}
+function t27Denorm(args, tokenTetap) {
+  return (args || []).map(a => {
+    if (a === '@T') return tokenTetap ? '@T' : App.token;
+    if (typeof a === 'string' && /^@D-?\d+$/.test(a)) return k27Tgl(todayISO(), Number(a.slice(2)));
+    if (typeof a === 'string' && /^@B-?\d+$/.test(a)) { const d = new Date(todayISO() + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() + Number(a.slice(2))); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+    return a;
+  });
+}
+function t27Panggilan(sec, tokenTetap) {
+  const L = (T27.rek[sec] && T27.rek[sec].length ? T27.rek[sec] : sec === 'dashboard' ? T27_DASH[role()] : T27_SEED[sec]) || [];
+  return L.map(c => [c[0], t27Denorm(c[1], tokenTetap)]);
+}
+
+// ── rekam: panggilan baca yang dibuat halaman ≤ 3 dtk setelah dibuka (per peran, di perangkat ini)
+window.SimpasApi && (SimpasApi.rekam = function (fn, args) {
+  if (!App.user || !T27.sec || Date.now() - T27.secAt > 3000 || T27_RAHASIA.test(fn)) return;
+  T27.butuh[T27.sec] = (T27.butuh[T27.sec] || 0) + 1;
+  const n = t27Norm(args || []); if (!n) return;
+  const L = T27.rek[T27.sec] || (T27.rek[T27.sec] = []);
+  if (L.some(c => c[0] === fn && JSON.stringify(c[1]) === JSON.stringify(n))) return;
+  L.push([fn, n]); if (L.length > 4) L.shift();
+  t27Simpan('rek_' + T27.peran, T27.rek);
+});
+const _nav27 = navigateTo;
+window.navigateTo = function (sec, opts) {
+  T27.sec = sec; T27.secAt = Date.now();
+  if (!T27.dibuka[sec]) T27.butuh[sec] = 0;
+  T27.dibuka[sec] = Date.now();
+  return _nav27(sec, opts);
+};
+
+// ── ambil lebih dulu
+function t27Prefetch(secs) {
+  if (!App.token || !window.SimpasApi || !SimpasApi.prefetch) return;
+  const daftar = [];
+  secs.forEach(s => { if (canSee(s)) t27Panggilan(s).forEach(c => { if (daftar.length < 8) daftar.push(c); }); });
+  if (daftar.length) SimpasApi.prefetch(daftar);
+}
+function t27PrefetchSenggang() {
+  if (!App.user) return;
+  const urut = menuFor(role()).map(m => m[0]).filter(s => s && s !== '-' && s !== App.section && !T27.dibuka[s] && (T27.rek[s] || T27_SEED[s] || (s === 'dashboard' && T27_DASH[role()])));
+  t27Prefetch(urut.slice(0, 6));
+}
+function t27Niat(e) {
+  const a = e.target && e.target.closest && e.target.closest('[data-section]');
+  if (!a || !App.user) return;
+  const s = a.dataset.section;
+  if (!s || s === App.section || Date.now() - (T27.niatAt[s] || 0) < 20000) return;
+  if (T27.dibuka[s] && !T27.butuh[s]) return;            // kunjungan terakhir tidak butuh server (data sudah di memori)
+  T27.niatAt[s] = Date.now();
+  t27Prefetch([s]);
+}
+['pointerover', 'touchstart', 'focusin'].forEach(ev => document.addEventListener(ev, t27Niat, { passive: true, capture: true }));
+
+// ── login 1 panggilan & simpan 1 panggilan
+window.SimpasApi && (SimpasApi.sesudahUntuk = function (fn) {
+  if (fn === 'login') {
+    const peran = t27Baca('peranTerakhir', '');
+    const rek = peran ? t27Baca('rek_' + peran, {}) : {};
+    const dash = ((rek.dashboard && rek.dashboard.length ? rek.dashboard : peran ? T27_DASH[peran] : [['getDashboardV2', ['@T']]]) || []).map(c => [c[0], t27Denorm(c[1], true)]);
+    return [['getBootstrap', ['@T']]].concat(dash).slice(0, 4);
+  }
+  if (!App.token || T27_JANGAN.test(fn) || !T27.belajar[fn]) return null;
+  return [['getBootstrap', ['@T']]];
+});
+window.SimpasApi && (SimpasApi.setelahTulis = function (fn, j) { if (j && j.success) T27.tulis = { fn: fn, at: Date.now() }; });
+const _refresh27b = refreshData;
+window.refreshData = function (manual) {
+  if (!manual && T27.tulis && Date.now() - T27.tulis.at < 3000 && !T27_JANGAN.test(T27.tulis.fn) && !T27.belajar[T27.tulis.fn]) {
+    T27.belajar[T27.tulis.fn] = 1; t27Simpan('belajar', T27.belajar);   // berikutnya data awal ikut dalam respons simpan
+  }
+  return _refresh27b(manual);
+};
+
+// ── saat data awal diterapkan: muat rekaman peran ini, ambil lebih dulu saat senggang
+const _applyBoot27 = applyBootstrap;
+let t27SudahSenggang = false;
+window.applyBootstrap = function (d) {
+  _applyBoot27(d);
+  if (App.user && T27.peran !== role()) { T27.peran = role(); T27.rek = t27Baca('rek_' + T27.peran, {}); t27Simpan('peranTerakhir', T27.peran); }
+  if (!t27SudahSenggang && App.user && !App._dariSnapshot) {
+    t27SudahSenggang = true;
+    const jalan = () => t27PrefetchSenggang();
+    if (window.requestIdleCallback) requestIdleCallback(jalan, { timeout: 3000 }); else setTimeout(jalan, 2500);
+  }
+};
+// F5 dari salinan sesi: data awal & ambil-lebih-dulu dikirim pada tik yang sama → 1 panggilan gabungan
+const _latar27 = segarkanLatar;
+window.segarkanLatar = function () {
+  _latar27();
+  if (App.user && !t27SudahSenggang) { t27SudahSenggang = true; if (!T27.peran) { T27.peran = role(); T27.rek = t27Baca('rek_' + T27.peran, {}); } t27PrefetchSenggang(); }
+};
+const _tokenClear27 = tokenClear;
+window.tokenClear = function () { t27SudahSenggang = false; T27.dibuka = {}; T27.butuh = {}; T27.peran = ''; return _tokenClear27(); };
+
+// ── data publik hanya bila halaman publik/masuk ditampilkan
+const _showPublic27 = showPublic, _showAuth27 = showAuth;
+window.showPublic = function () { const r = _showPublic27.apply(this, arguments); if (!App.pub && typeof muatPublik_ === 'function') muatPublik_(); return r; };
+window.showAuth = function () { const r = _showAuth27.apply(this, arguments); if (!App.pub && typeof muatPublik_ === 'function') muatPublik_(); return r; };

@@ -1,4 +1,4 @@
-/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.6.1 · frontend (GitHub Pages) */
+/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.7.1 · frontend (GitHub Pages) */
 /**
  * ============================================================
  * SIMPAS Terpadu v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
@@ -216,10 +216,13 @@ function initAppAsli_() {
   const d = new Date();
   $('#todayLabel').textContent = HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN_PANJANG[d.getMonth()] + ' ' + d.getFullYear();
 
-  // Data publik (dari cache server) — dimuat paralel
+  // Data publik (dari cache server). v2.7.1: hanya dimuat bila halaman publik/masuk ditampilkan (bukan saat F5 dengan sesi aktif)
+  window.muatPublik_ = function () { if (window.__pubJalan) return; window.__pubJalan = true;
   api('getPublicData').then(res => { App.pub = res.data; renderPublic(); fillCaborSelect($('#regCabor'), res.data.cabor);
     const v = res.data.v2 || {}; if (v.perawatan && !App.token) showMaint(v.perawatan); else if (v.publik && v.publik !== 'AKTIF' && !App.token && !$('#view-public').hidden) showAuth('login'); })
-    .catch(err => { $('#pubLayanan').innerHTML = '<div class="col-12">' + emptyState('bi-wifi-off', 'Gagal memuat', err.message) + '</div>'; });
+    .catch(err => { window.__pubJalan = false; $('#pubLayanan').innerHTML = '<div class="col-12">' + emptyState('bi-wifi-off', 'Gagal memuat', err.message) + '</div>'; });
+  };
+  if (!tokenLoad()) muatPublik_();
 
   const token = tokenLoad();
   if (token) {
@@ -4466,7 +4469,7 @@ function renderDashPim(el) {
   mkChart('chKel', { type: 'doughnut', data: { labels: ['Fit', 'Fit dengan Restriksi', 'Unfit', 'Belum Diperiksa'], datasets: [{ data: [d.kelaikan.Fit, d.kelaikan['Fit with Restriction'], d.kelaikan.Unfit, d.kelaikan['Belum Diperiksa']],
     backgroundColor: ['#15803D', '#D97706', '#B91C1C', '#CBD5E1'], borderWidth: 0 }] }, options: { cutout: '68%' } });
   clearInterval(App._pollMon);
-  App._pollMon = setInterval(() => { if (App.section === 'dashboard' && !document.hidden && Date.now() - (App.c2.dashAt || 0) > 60000) { apiT('getDashboardV2').then(r => { App.c2.dash = r.data; App.c2.dashAt = Date.now(); if (App.section === 'dashboard') renderSection('dashboard'); }).catch(() => {}); } }, 20000);
+  App._pollMon = setInterval(() => { if (App.section === 'dashboard' && !document.hidden && Date.now() - (App.c2.dashAt || 0) > (Date.now() - (App.aktifAt || 0) > 120000 ? 180000 : 60000)) { apiT('getDashboardV2').then(r => { App.c2.dash = r.data; App.c2.dashAt = Date.now(); if (App.section === 'dashboard') renderSection('dashboard'); }).catch(() => {}); } }, 20000);
 }
 function dashTabs() {
   const t = App.ui.dashTab || 'pembinaan';
@@ -7394,7 +7397,7 @@ function initApp() {
   ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, () => { App.aktifAt = Date.now(); }, { passive: true }));
   terapkanLogoTersimpan();
   initAppAsli_();
-  setTimeout(segarkanLogo, 1500);
+  if (Date.now() - Number(store.get('logoCekAt', 0)) > 21600000) setTimeout(segarkanLogo, 1500);   // v2.7.1: logo jarang berubah → cek ≤ 1×/6 jam
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
@@ -7423,6 +7426,7 @@ function segarkanLogo() {
     const bawaan = { utama: window.LOGO_BAWAAN, dispora: window.LOGO_DISPORA_BAWAAN, dki: window.LOGO_DKI_BAWAAN };
     window.LOGO_SRC = L.utama || bawaan.utama; window.LOGO_DISPORA = L.dispora || bawaan.dispora; window.LOGO_DKI = L.dki || bawaan.dki;
     if (L.utama || L.dispora || L.dki) store.set('logoKustom', L); else store.del('logoKustom');
+    store.set('logoCekAt', Date.now());
     $$('[data-logo]').forEach(img => img.src = window.LOGO_SRC);
     $$('[data-logo-dispora]').forEach(img => img.src = window.LOGO_DISPORA);
     $$('[data-logo-dki]').forEach(img => img.src = window.LOGO_DKI);
