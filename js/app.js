@@ -1,4 +1,4 @@
-/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.8.0 · frontend (GitHub Pages) */
+/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.8.1 · frontend (GitHub Pages) */
 /**
  * ============================================================
  * SIMPAS Terpadu v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
@@ -909,7 +909,7 @@ function drawProfilTab(a) {
     return;
   }
   if (t === 'asesmen') {
-    if (!App.access.psiko) { box.innerHTML = lockedPanel('Data asesmen psikologi hanya dapat diakses oleh Admin Psikolog dan Super Admin.'); return; }
+    if (!App.access.psiko) { box.innerHTML = lockedPanel('Data asesmen psikologi hanya dapat diakses oleh Psikolog dan Super Admin.'); return; }
     const list = App.data.psikologi.filter(p => p.IDAtlet === a.ID);
     box.innerHTML = list.length ? '<div class="row g-4"><div class="col-lg-6"><h3 class="card-title-x mb-2">Profil Mental PPI</h3><div class="chart-box"><canvas id="chPpiProfil"></canvas></div></div>' +
       '<div class="col-lg-6"><h3 class="card-title-x mb-2">Riwayat Tes</h3>' + psikoTable(list) + '</div></div>'
@@ -1357,7 +1357,7 @@ function toggleKunci(id, lock) {
 function renderPsikologi(el) {
   const tabs = is('PSIKOLOG') ? [['hasil', 'bi-graph-up', 'Hasil & Grafik'], ['input', 'bi-pencil-square', 'Input Hasil'], ['sesi', 'bi-unlock', 'Sesi Tes'], ['item', 'bi-list-ol', 'Bank Item'], ['rekap', 'bi-download', 'Rekap & Unduh']] : [['hasil', 'bi-graph-up', 'Hasil & Grafik'], ['rekap', 'bi-download', 'Rekap & Unduh']];
   if (!tabs.some(t => t[0] === App.ui.psikoTab)) App.ui.psikoTab = 'hasil';
-  el.innerHTML = pageHead('Asesmen Mental', 'Asesmen Psikologi', 'Psychological Performance Inventory (PPI) dan RESTQ-52 Sport. Rincian nilai hanya untuk Admin Psikolog & Super Admin; hasil yang dikunci tampil sebagai grafik tanpa angka bagi atlet & pelatih.',
+  el.innerHTML = pageHead('Asesmen Mental', 'Asesmen Psikologi', 'Psychological Performance Inventory (PPI) dan RESTQ-52 Sport. Rincian nilai hanya untuk Psikolog & Super Admin; hasil yang dikunci tampil sebagai grafik tanpa angka bagi atlet & pelatih.',
     is('PSIKOLOG') ? '<button class="btn btn-red" onclick="App.ui.psikoTab=\'input\';renderSection(\'psikologi\')"><i class="bi bi-plus-lg"></i> Input Hasil</button>' : '') +
     '<div class="card-x"><div class="tabs-x px-3" role="tablist">' + tabs.map(t => '<button role="tab" class="' + (App.ui.psikoTab === t[0] ? 'active' : '') + '" onclick="App.ui.psikoTab=\'' + t[0] + '\';renderSection(\'psikologi\')"><i class="bi ' + t[1] + '"></i>' + t[2] +
       (t[0] === 'hasil' && navBadge('psikologi') ? ' <span class="badge-x b-red no-dot">' + navBadge('psikologi') + '</span>' : '') + '</button>').join('') + '</div><div class="card-pad" id="psikoBody"></div></div>';
@@ -1498,11 +1498,11 @@ function renderTes(el) {
   const list = App.data.sesiTes;
   const s = App.ui.tesSesi ? list.find(x => x.ID === App.ui.tesSesi && !x.SudahDiisi) : null;
   if (!s) {
-    el.innerHTML = pageHead('Asesmen Mental', 'Tes Psikologi', 'Tes dibuka oleh Admin Psikolog. Jawablah dengan jujur sesuai kondisi Anda — tidak ada jawaban benar atau salah.') +
+    el.innerHTML = pageHead('Asesmen Mental', 'Tes Psikologi', 'Tes dibuka oleh Psikolog. Jawablah dengan jujur sesuai kondisi Anda — tidak ada jawaban benar atau salah.') +
       (list.length ? '<div class="row g-3">' + list.map(x => '<div class="col-md-6"><div class="card-x card-pad h-100 d-flex flex-column"><span class="badge-x ' + (x.JenisTes === 'PPI' ? 'b-navy' : 'b-info') + ' no-dot align-self-start">' + esc(x.JenisTes) + '</span>' +
         '<h2 class="card-title-x mt-2">' + esc(x.Judul) + '</h2><p class="small text-muted">' + (x.JenisTes === 'PPI' ? 'Psychological Performance Inventory — 42 pernyataan' : 'RESTQ-52 Sport — kondisi 3 hari terakhir') + (x.TanggalTutup ? ' · batas ' + fmtDate(x.TanggalTutup, true) : '') + '</p>' +
         '<div class="mt-auto">' + (x.SudahDiisi ? '<span class="badge-x b-fit">Sudah diisi</span>' : '<button class="btn btn-red" onclick="openTes(\'' + x.ID + '\')"><i class="bi bi-pencil-square"></i> Mulai Tes</button>') + '</div></div></div>').join('') + '</div>'
-        : emptyState('bi-ui-checks', 'Tidak ada tes terbuka', 'Anda akan melihat tes di sini saat Admin Psikolog membuka sesi.'));
+        : emptyState('bi-ui-checks', 'Tidak ada tes terbuka', 'Anda akan melihat tes di sini saat Psikolog membuka sesi.'));
     return;
   }
   const items = App.data.itemTes.filter(i => i.JenisTes === s.JenisTes).sort((a, b) => a.NoItem - b.NoItem);
@@ -2744,26 +2744,26 @@ const PANDUAN = {
     ['Barang masuk/keluar', 'Klik <b>Mutasi</b> pada barang → pilih <b>Barang Masuk</b>, <b>Barang Keluar</b>, atau <b>Stok Opname</b>, isi jumlah dan keterangan. Riwayat di tab <b>Riwayat Mutasi</b>.'],
     ['Tambah barang baru', '<b>Tambah Barang</b>: nama, jenis, jumlah awal, satuan, stok minimum, tanggal kadaluarsa, lokasi.'],
     ['Laporan', '<b>Laporan & Rekap</b>: rekap absensi terapi per periode/cabor/tindakan, ekspor CSV atau cetak PDF.']] },
-  PSIKOLOG: { title: 'Admin Psikolog', icon: 'bi-clipboard2-pulse', steps: [
+  PSIKOLOG: { title: 'Psikolog', icon: 'bi-clipboard2-pulse', steps: [
     ['Siapkan bank item', '<b>Asesmen → Bank Item</b>: untuk PPI lengkapi 42 teks pernyataan dari lembar tes resmi; untuk RESTQ-52 lengkapi pemetaan item ke 19 skala sesuai kunci skoring. Klik <b>Simpan Bank Item</b>.'],
     ['Buka sesi tes online', '<b>Sesi Tes → Sesi Baru</b>: judul, jenis tes, target cabor, batas pengisian, instruksi, aktifkan <b>Buka sesi sekarang</b>. Atlet cabor tersebut langsung melihat tes di akunnya. <b>Kunci</b> sesi untuk menghentikan pengisian.'],
     ['Input hasil manual', '<b>Input Hasil</b>: pilih atlet, jenis tes, tanggal. Mode <b>Skor skala langsung</b> atau <b>Jawaban per item</b> (1–5; item terbalik dihitung otomatis).'],
     ['Analisis & kunci', '<b>Hasil & Grafik</b>: radar PPI (atlet vs rata-rata PPLM), grafik RESTQ 19 skala dengan dimensi I–IV, tren stres vs pemulihan. Kunci hasil final dengan ikon gembok.'],
-    ['Rilis grafik ke atlet & pelatih', 'Hasil yang <b>dikunci</b> otomatis tampil sebagai <b>grafik tanpa angka</b> di akun atlet bersangkutan dan pelatih cabornya. Rincian nilai per komponen, interpretasi, dan catatan tetap hanya untuk Admin Psikolog & Super Admin. Buka kunci untuk menarik kembali grafik.'],
+    ['Rilis grafik ke atlet & pelatih', 'Hasil yang <b>dikunci</b> otomatis tampil sebagai <b>grafik tanpa angka</b> di akun atlet bersangkutan dan pelatih cabornya. Rincian nilai per komponen, interpretasi, dan catatan tetap hanya untuk Psikolog & Super Admin. Buka kunci untuk menarik kembali grafik.'],
     ['Unduh & laporan', '<b>Rekap & Unduh</b>: CSV per cabor, rekap tabel, dan <b>Laporan Individu</b> (format laporan PPLM) untuk satu atlet atau seluruh atlet satu cabor.']] },
   PELATIH: { title: 'Pelatih / Admin Cabor', icon: 'bi-trophy', steps: [
     ['Dashboard cabor', 'Lihat jumlah atlet Fit / Restriksi / Unfit / belum diperiksa di cabor Anda serta pembaruan terbaru.'],
     ['Notifikasi email', 'Setiap atlet diperiksa dokter atau menjalani terapi, ringkasan otomatis terkirim ke email Anda (status, restriksi, rekomendasi). Pastikan atlet mengisi email Anda saat mendaftar.'],
     ['Data atlet cabor', '<b>Atlet Cabor Saya → Tambah Atlet</b> untuk mendaftarkan atlet baru (cabor otomatis cabor Anda) dan memperbarui status pembinaan (Promosi/Degradasi).'],
     ['Rekap kesehatan', '<b>Rekap Kesehatan</b>: ringkasan pemeriksaan & terapi atlet Anda per periode, ekspor CSV/PDF. Diagnosis dan resep tidak ditampilkan (rahasia medis).'],
-    ['Grafik psikologi', 'Menu <b>Grafik Psikologi</b>: pilih atlet untuk melihat radar PPI dan grafik RESTQ dibanding rata-rata cabor, serta tren stres vs pemulihan. Grafik tanpa angka; rincian nilai hanya untuk Admin Psikolog.'],
+    ['Grafik psikologi', 'Menu <b>Grafik Psikologi</b>: pilih atlet untuk melihat radar PPI dan grafik RESTQ dibanding rata-rata cabor, serta tren stres vs pemulihan. Grafik tanpa angka; rincian nilai hanya untuk Psikolog.'],
     ['Jadwal fisioterapi', 'Menu <b>Jadwal Fisioterapi</b> dan email mingguan berisi jam layanan fisioterapi untuk cabor Anda. Atur agar atlet yang perlu terapi datang sesuai jadwal.']] },
   ATLET: { title: 'Atlet', icon: 'bi-person-arms-up', steps: [
     ['Daftar', 'Klik <b>Daftar</b>, pilih <b>Atlet</b>, pilih cabor, dan <b>wajib</b> isi <b>email pelatih</b> Anda. Tunggu persetujuan Super Admin.'],
     ['Beranda', 'Lihat status kelaikan latihan Anda (Fit / Fit – Restriksi / Unfit), catatan dokter, dan tes psikologi yang harus diisi.'],
     ['Rekam medis saya', 'Menu <b>Rekam Medis Saya</b>: seluruh catatan pemeriksaan dokter dan dokumen medis Anda (hanya baca).'],
     ['Isi tes psikologi', 'Menu <b>Tes Psikologi → Mulai Tes</b>. Jawab setiap pernyataan (1 Tidak Pernah – 5 Selalu) dengan jujur. Jawaban tersimpan otomatis di perangkat; klik <b>Kirim Jawaban</b> setelah semua terjawab.'],
-    ['Grafik psikologi saya', 'Menu <b>Grafik Psikologi</b>: grafik profil mental (PPI) dan keseimbangan stres–pemulihan (RESTQ) dari tes yang sudah divalidasi psikolog. Untuk penjelasan hasil, temui Admin Psikolog.'],
+    ['Grafik psikologi saya', 'Menu <b>Grafik Psikologi</b>: grafik profil mental (PPI) dan keseimbangan stres–pemulihan (RESTQ) dari tes yang sudah divalidasi psikolog. Untuk penjelasan hasil, temui Psikolog.'],
     ['Jadwal fisioterapi', 'Menu <b>Jadwal Fisioterapi</b> (atau kartu di Beranda) menampilkan jam layanan minggu ini. Jadwal juga dikirim ke email Anda setiap minggu.']] }
 };
 
@@ -2956,11 +2956,11 @@ function renderGrafik(el) {
   const ppi = id && gpLatest(id, 'PPI'), rq = id && gpLatest(id, 'RESTQ'), rqAll = id ? gpList(id, 'RESTQ') : [];
   const cmp = pel ? 'Rata-rata cabor ' + (App.user.Cabor || '') : 'Rata-rata PPLM';
   const tests = id ? gpData().hasil.filter(p => p.IDAtlet === id).slice().reverse() : [];
-  el.innerHTML = pageHead('Asesmen Mental', 'Grafik Psikologi', pel ? 'Gambaran profil mental atlet cabor Anda dalam bentuk grafik.' : 'Gambaran profil mental Anda dari tes psikologi yang sudah divalidasi Admin Psikolog.') +
-    '<div class="notice notice-lock mb-3"><i class="bi bi-shield-lock"></i><div>Rincian nilai setiap komponen hanya dapat dilihat oleh <b>Admin Psikolog</b> dan <b>Super Admin</b>. Grafik ditampilkan tanpa angka; untuk penjelasan hasil, hubungi Admin Psikolog.</div></div>' +
+  el.innerHTML = pageHead('Asesmen Mental', 'Grafik Psikologi', pel ? 'Gambaran profil mental atlet cabor Anda dalam bentuk grafik.' : 'Gambaran profil mental Anda dari tes psikologi yang sudah divalidasi Psikolog.') +
+    '<div class="notice notice-lock mb-3"><i class="bi bi-shield-lock"></i><div>Rincian nilai setiap komponen hanya dapat dilihat oleh <b>Psikolog</b> dan <b>Super Admin</b>. Grafik ditampilkan tanpa angka; untuk penjelasan hasil, hubungi Psikolog.</div></div>' +
     (pel ? '<div class="row g-2 mb-3"><div class="col-md-6"><label class="form-label" for="gpSel">Atlet</label>' + atletPicker('gpSel', id, 'App.ui.gpAtlet=this.value;renderSection(\'grafik\')') + '</div></div>' : '') +
     (!id ? emptyState('bi-link-45deg', 'Akun belum terhubung', 'Hubungi Super Admin PPLM.') :
-      (!ppi && !rq ? emptyState('bi-graph-up', 'Belum ada grafik', (pel ? nama + ' belum' : 'Anda belum') + ' memiliki hasil tes yang dirilis. Grafik tampil setelah Admin Psikolog memvalidasi hasil tes.') :
+      (!ppi && !rq ? emptyState('bi-graph-up', 'Belum ada grafik', (pel ? nama + ' belum' : 'Anda belum') + ' memiliki hasil tes yang dirilis. Grafik tampil setelah Psikolog memvalidasi hasil tes.') :
       '<div class="row g-3"><div class="col-lg-5"><div class="card-x card-pad h-100"><h3 class="card-title-x">Profil Mental (PPI)</h3><div class="small text-muted mb-2">' + (ppi ? 'Tes ' + fmtDate(ppi.TanggalTes, true) + ' · semakin ke luar semakin baik' : 'Belum ada hasil PPI') + '</div>' +
       '<div class="chart-box"><canvas id="gpPpi" role="img" aria-label="Grafik radar profil mental PPI ' + esc(nama) + '"></canvas></div></div></div>' +
       '<div class="col-lg-7"><div class="card-x card-pad h-100"><h3 class="card-title-x">Keseimbangan Stres & Pemulihan (RESTQ-52)</h3><div class="small text-muted mb-2">' + (rq ? 'Tes ' + fmtDate(rq.TanggalTes, true) + ' · ' : '') + 'Dimensi I & III: makin tinggi makin <b>perlu perhatian</b>. Dimensi II & IV: makin tinggi makin <b>baik</b>.</div>' +

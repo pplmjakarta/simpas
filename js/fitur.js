@@ -8,6 +8,7 @@ const F26 = { gbr: {}, audio: null, suaraAktif: false };
 // ════════════════════════════════════════════════════════════
 // MENU, RENDERER, LENCANA
 // ════════════════════════════════════════════════════════════
+const FA_MENU_PERAN = ['SUPERADMIN', 'MONITORING', 'KOORDINATOR'];   // v2.8.1: menu Fitur Setiap Akun
 (function pasangMenu26() {
   const T = M('psiTes', 'bi-ui-checks-grid', 'Tes Psikologi Dinamis');
   sisipMenu('PSIKOLOG', 'psikologi', [T]); sisipMenu('SUPERADMIN', 'psikologi', [T]);
@@ -24,6 +25,7 @@ const F26 = { gbr: {}, audio: null, suaraAktif: false };
   sisipMenu('ATLET', 'rekam', [M('progres', 'bi-graph-up', 'Progres Saya')]);
   Object.keys(MENU2).forEach(r => {
     const l = MENU2[r];
+    if (FA_MENU_PERAN.indexOf(r) < 0) return;            // v2.8.1: hanya Super Admin, Tim Monitoring, Koordinator
     if (l.some(m => m[0] === 'fiturAkun')) return;
     const i = l.findIndex(m => m[0] === 'panduan');
     l.splice(i > -1 ? i : l.length, 0, M('fiturAkun', 'bi-grid-3x3-gap', 'Fitur Setiap Akun'));
@@ -1081,7 +1083,7 @@ window.onRegPeranChange = function () {
 (function panduan26() {
   const tambah = (k, langkah) => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(langkah); };
   tambah('AKUN', [
-    ['Lihat fitur sebelum mendaftar', 'Di formulir <b>Daftar</b>, setelah memilih <b>Daftar Sebagai</b>, kotak <b>Fitur akun</b> menampilkan menu yang akan Anda dapatkan. Daftar lengkap ada di menu <b>Fitur Setiap Akun</b>.'],
+    ['Lihat fitur sebelum mendaftar', 'Di formulir <b>Daftar</b>, setelah memilih <b>Daftar Sebagai</b>, kotak <b>Fitur akun</b> menampilkan menu yang akan Anda dapatkan.'],
     ['Akun dibuatkan pengelola', 'Koordinator, pimpinan, dinas, pengawas, dan keuangan dibuatkan akunnya oleh pengelola. Kata sandi sementara dikirim ke email; ganti saat masuk pertama.']]);
   tambah('ATLET', [
     ['Tes Diawasi Psikolog', '<b>Tes Diawasi Psikolog</b> → pilih tes → baca aturan → centang → <b>Mulai sekarang</b>. Kerjakan di layar penuh sampai <b>Kirim jawaban</b>. Keluar halaman, pindah aplikasi, atau tangkapan layar membunyikan alarm dan tercatat.'],
