@@ -1,5 +1,5 @@
 /**
- * SIMPAS Terpadu — js/api.js (v2.7.1)
+ * SIMPAS Terpadu — js/api.js (v2.8.0)
  * Lapisan komunikasi frontend → backend GAS (REST JSON, pola gas-pro-api + gas-scale-turbo).
  *  - POST text/plain (tanpa preflight CORS), token sesi di BODY (bukan URL)
  *  - Permintaan baca kembar → satu promise (dedupe in-flight)
@@ -19,7 +19,7 @@
   var URL_API = String(C.GAS_URL || '').trim();
   var VALID = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(URL_API) && !/GANTI|XXXX/i.test(URL_API);
   var BACA = /^get[A-Z]|^daftarAlumniBantu$|^logoAktif$|^statusRahasia$|^supaStatus$|^prestasiBukti$|^fotoLatihan$/;
-  var LAMA = /^(uploadBerkas|daftarWajah|submitPresensi|submitLogbook|saveBiodata|saveKeuangan|imporBiodata|imporTracer|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|buatSuratSehat|backupNow|migrasi\w+|supa\w+|kirimHasilLatihan|simpanPrestasi)$/;
+  var LAMA = /^(unduhRekapPresensiOrangPdf|uploadBerkas|daftarWajah|submitPresensi|submitLogbook|saveBiodata|saveKeuangan|imporBiodata|imporTracer|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|buatSuratSehat|backupNow|migrasi\w+|supa\w+|kirimHasilLatihan|simpanPrestasi)$/;
   var BATCH_MAKS = 8;
   var SIBUK_RE = /sedang sibuk|too many simultaneous|invoked too many times|Service invoked too many|Terlalu banyak|Lock timeout|kunci.*tidak tersedia|Rate Limit|rateLimitExceeded|ramai/i;
   var JEDA_SIBUK = [700, 1500, 2800, 4500, 6500];   // ±16 detik total sebelum menyerah

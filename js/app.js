@@ -1,4 +1,4 @@
-/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.7.1 · frontend (GitHub Pages) */
+/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.8.0 · frontend (GitHub Pages) */
 /**
  * ============================================================
  * SIMPAS Terpadu v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
@@ -3984,7 +3984,9 @@ function kirimLogbook(btn) {
 function renderRiwayat(el) {
   const ym = App.ui.ymSel || ymNow(), tab = App.ui.rwTab || 'presensi';
   const d = App.c2.riwayat[ym];
-  const head = pageHead('Riwayat', 'Riwayat Saya', '', '<select class="form-select" style="min-width:190px" onchange="App.ui.ymSel=this.value;renderSection(\'riwayat\')">' + ymOptions(ym) + '</select>');
+  const head = pageHead('Riwayat', 'Riwayat Saya', '', '<select class="form-select" style="min-width:190px" onchange="App.ui.ymSel=this.value;renderSection(\'riwayat\')">' + ymOptions(ym) + '</select>' +
+    '<button class="btn btn-outline-x" onclick="rpSayaUnduh(\'pdf\',this)" title="Unduh rekap absen bulan ini (PDF)"><i class="bi bi-file-earmark-pdf"></i> PDF</button>' +
+    '<button class="btn btn-outline-x" onclick="rpSayaUnduh(\'xlsx\',this)" title="Unduh rekap absen bulan ini (Excel)"><i class="bi bi-file-earmark-excel"></i> Excel</button>');
   if (!d) {
     el.innerHTML = head + skeleton(3);
     apiT('getRiwayatSaya', ym).then(r => { App.c2.riwayat[ym] = r.data; if (App.section === 'riwayat') renderSection('riwayat'); })
@@ -5800,8 +5802,10 @@ function renderRekapPres(el) {
     '<div class="col-12 d-flex flex-wrap gap-2"><button class="btn btn-navy" onclick="rpTampil(this)"><i class="bi bi-search"></i> Tampilkan</button>' +
     '<button class="btn btn-success-x" onclick="rpExcel(this)"><i class="bi bi-file-earmark-excel"></i> Unduh Excel</button>' +
     '<button class="btn btn-red" onclick="rpPdf(this)"><i class="bi bi-file-earmark-pdf"></i> Unduh PDF</button>' +
+    '<button class="btn btn-outline-x" onclick="rpOrangPdf(null,this)" title="Satu halaman PDF per nama, sesuai filter"><i class="bi bi-person-lines-fill"></i> PDF per nama</button>' +
+    '<button class="btn btn-outline-x" onclick="rpOrangExcel(null,this)" title="Satu lembar Excel per nama, sesuai filter"><i class="bi bi-person-lines-fill"></i> Excel per nama</button>' +
     '<span class="small text-muted align-self-center ms-lg-auto"><i class="bi bi-calendar-range"></i> ' + fmtDate(p.dari, true) + ' – ' + fmtDate(p.sampai, true) + ' · maks. 12 bulan</span></div></div></div>' +
-    '<div id="rpHasil">' + (d ? rpHasilHTML(d) : emptyState('bi-file-earmark-bar-graph', 'Pilih periode', 'Tekan Tampilkan untuk pratinjau, atau langsung unduh Excel/PDF.')) + '</div>';
+    '<div id="rpHasil">' + (d ? rpHasilHTML(d) : emptyState('bi-file-earmark-bar-graph', 'Pilih periode', 'Tekan Tampilkan untuk pratinjau dan unduh rekap per nama (ikon PDF/Excel di setiap baris), atau langsung unduh Excel/PDF.')) + '</div>';
   if (d) rpGrafik(d);
 }
 function rpTogglePeran(r) { const f = rpFilter(), i = f.peran.indexOf(r); if (i > -1) f.peran.splice(i, 1); else f.peran.push(r); App.c2.rekap = null; renderSection('rekapPres'); }
@@ -5822,10 +5826,10 @@ function rpHasilHTML(d) {
       '</td><td class="mono">' + g.TanpaKeterangan + '</td><td><b class="mono" style="color:' + warna(g.RataPersen) + '">' + g.RataPersen + '%</b></td></tr>').join('') + '</tbody></table></div></div>' +
     '<div class="card-x"><div class="card-head"><b>Kehadiran per hari</b></div><div class="card-pad"><div class="chart-box"><canvas id="rpChart"></canvas></div></div></div></div>' +
     '<div class="card-x"><div class="card-head flex-wrap gap-2"><b>Rekap per orang</b><input class="form-control ms-auto" style="max-width:260px" placeholder="Cari nama / cabor / peran…" value="' + esc(f.q) + '" oninput="App.ui.rpF.q=this.value;clearTimeout(App._rpq);App._rpq=setTimeout(()=>{$(\'#rpHasil\').innerHTML=rpHasilHTML(App.c2.rekap);rpGrafik(App.c2.rekap)},250)"></div>' +
-    '<div class="table-wrap"><table class="table-x"><thead><tr><th>Nama</th><th>Peran</th><th>Cabor</th><th>Hadir</th><th>Sesi</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Tanpa ket.</th><th style="min-width:140px">Kehadiran</th></tr></thead><tbody>' +
+    '<div class="table-wrap"><table class="table-x"><thead><tr><th>Nama</th><th>Peran</th><th>Cabor</th><th>Hadir</th><th>Sesi</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Tanpa ket.</th><th style="min-width:140px">Kehadiran</th><th class="text-end">Unduh</th></tr></thead><tbody>' +
     list.slice(0, 500).map(o => '<tr><td><b>' + esc(o.Nama) + '</b></td><td class="small">' + esc(o.PeranLabel) + '</td><td class="small">' + esc(o.Cabor || '—') + '</td><td class="mono">' + o.HariHadir + '</td><td class="mono">' + o.Sesi +
       '</td><td class="mono">' + o.Terlambat + '</td><td class="mono">' + o.HariIzin + '</td><td class="mono">' + o.HariSakit + '</td><td class="mono">' + o.TanpaKeterangan + '</td>' +
-      '<td><div class="d-flex align-items-center gap-2"><div class="prog grow"><span style="width:' + o.Persen + '%;background:' + warna(o.Persen) + '"></span></div><b class="mono small">' + o.Persen + '%</b></div></td></tr>').join('') +
+      '<td><div class="d-flex align-items-center gap-2"><div class="prog grow"><span style="width:' + o.Persen + '%;background:' + warna(o.Persen) + '"></span></div><b class="mono small">' + o.Persen + '%</b></div></td><td class="text-end text-nowrap">' + rpUnduhBtn(o) + '</td></tr>').join('') +
     '</tbody></table></div>' + (list.length > 500 ? '<div class="table-foot small text-muted">Menampilkan 500 dari ' + list.length + ' orang — unduh Excel untuk data lengkap.</div>' : '') + '</div>';
 }
 function rpGrafik(d) {

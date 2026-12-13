@@ -2686,3 +2686,79 @@ window.tokenClear = function () { t27SudahSenggang = false; T27.dibuka = {}; T27
 const _showPublic27 = showPublic, _showAuth27 = showAuth;
 window.showPublic = function () { const r = _showPublic27.apply(this, arguments); if (!App.pub && typeof muatPublik_ === 'function') muatPublik_(); return r; };
 window.showAuth = function () { const r = _showAuth27.apply(this, arguments); if (!App.pub && typeof muatPublik_ === 'function') muatPublik_(); return r; };
+
+// ════════════════════════════════════════════════════════════════════════════
+// v2.8.0 — Rekap presensi PER NAMA: unduh PDF/Excel untuk satu orang, semua orang (satu halaman/lembar per nama),
+//          dan "Rekap saya" di Riwayat Saya.
+// ════════════════════════════════════════════════════════════════════════════
+const RPO_KOLOM = ['No', 'Tanggal', 'Hari', 'Pagi masuk', 'Pagi pulang', 'Pagi status', 'Sore masuk', 'Sore pulang', 'Sore status', 'Terlambat', 'Keterangan', 'Catatan izin/sakit'];
+function rpUnduhBtn(o) {
+  const n = esc(o.Nama);
+  return '<button class="btn btn-sm btn-outline-x" title="Unduh PDF rekap ' + n + '" aria-label="Unduh PDF rekap ' + n + '" onclick="rpOrangPdf(\'' + o.IDAkun + '\',this)"><i class="bi bi-file-earmark-pdf"></i> PDF</button> ' +
+    '<button class="btn btn-sm btn-outline-x" title="Unduh Excel rekap ' + n + '" aria-label="Unduh Excel rekap ' + n + '" onclick="rpOrangExcel(\'' + o.IDAkun + '\',this)"><i class="bi bi-file-earmark-excel"></i> Excel</button>';
+}
+function rpOrangOpsi(idAkun) { const o = rpOpsi(false); delete o.detail; if (idAkun) o.idAkun = idAkun; return o; }
+function rpOrangPdf(idAkun, btn, opsi) {
+  btnBusy(btn, true, idAkun ? '' : 'Membuat PDF…');
+  apiT('unduhRekapPresensiOrangPdf', opsi || rpOrangOpsi(idAkun)).then(r => { btnBusy(btn, false); showPreview({ title: r.data.nama, name: r.data.nama, mime: 'application/pdf', base64: r.data.data }); })
+    .catch(e => { btnBusy(btn, false); showToast('Gagal', e.message, 'danger'); });
+}
+function rpoBaris(p) {
+  return p.hari.map((h, i) => [i + 1, h.Tanggal, h.Hari, h.Pagi ? h.Pagi.Masuk : '', h.Pagi ? h.Pagi.Pulang : '', h.Pagi ? h.Pagi.Status : '',
+    h.Sore ? h.Sore.Masuk : '', h.Sore ? h.Sore.Pulang : '', h.Sore ? h.Sore.Status : '', (h.Pagi && h.Pagi.Terlambat) || (h.Sore && h.Sore.Terlambat) ? 'Ya' : '', h.Ket, h.Catatan || '']);
+}
+function rpoAoa(p, d) {
+  const r = p.ringkas;
+  return [['REKAP PRESENSI PERORANGAN — PPLM DKI Jakarta'], ['Nama', p.Nama], ['Peran', p.PeranLabel], ['Cabor', p.Cabor || '—'], ['Periode', d.dari + ' s.d. ' + d.sampai],
+    ['Hari latihan efektif (Senin–Sabtu)', d.hariEfektif], ['Hari hadir', r.HariHadir], ['Sesi presensi', r.Sesi], ['Terlambat', r.Terlambat], ['Izin (hari)', r.HariIzin],
+    ['Sakit (hari)', r.HariSakit], ['Tanpa keterangan (hari)', r.TanpaKeterangan], ['Perlu tinjau', r.PerluTinjau], ['Kehadiran (%)', r.Persen], [], RPO_KOLOM].concat(rpoBaris(p));
+}
+function rpoCsv(nama, d) {
+  const rows = []; d.orang.forEach(p => rpoBaris(p).forEach(r => rows.push([p.Nama, p.PeranLabel, p.Cabor].concat(r))));
+  downloadCSV(nama.replace(/\.xlsx$/, '.csv'), ['Nama', 'Peran', 'Cabor'].concat(RPO_KOLOM), rows);
+}
+async function rpoTulisXlsx(nama, lembar, d) {
+  if (!subOk('sub.xlsx')) return rpoCsv(nama, d);
+  try { await loadScript(CDN.xlsx); } catch (e) { return rpoCsv(nama, d); }      // pustaka Excel tak termuat → CSV (tetap per nama)
+  const wb = XLSX.utils.book_new(), dipakai = {};
+  lembar.forEach(l => {
+    const dasar = String(l.name).replace(/[\[\]:*?\/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) || 'Lembar';
+    let k = dasar, i = 2;
+    while (dipakai[k.toLowerCase()]) k = dasar.slice(0, 24) + ' (' + (i++) + ')';
+    dipakai[k.toLowerCase()] = 1;
+    const ws = XLSX.utils.aoa_to_sheet(l.aoa);
+    ws['!cols'] = (l.lebar || [6, 12, 9, 10, 10, 12, 10, 10, 12, 10, 18, 30]).map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, k);
+  });
+  XLSX.writeFile(wb, nama);
+  showToast('Ekspor selesai', nama, 'success');
+}
+function rpoNamaBerkas(d, satu) {
+  return 'Rekap_Presensi_' + (satu ? satu.Nama.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '') : 'Per_Nama' + (d.cabor ? '_' + d.cabor.replace(/\W+/g, '_') : '')) + '_' + d.dari + '_sd_' + d.sampai + '.xlsx';
+}
+async function rpOrangExcel(idAkun, btn, opsi) {
+  btnBusy(btn, true, idAkun ? '' : 'Menyiapkan Excel…');
+  try {
+    const d = (await apiT('getRekapPresensiOrang', opsi || rpOrangOpsi(idAkun))).data;
+    if (!d.orang.length) throw new Error('Tidak ada orang pada filter ini.');
+    const lembar = [];
+    if (d.orang.length > 1) lembar.push({ name: 'Ringkasan', lebar: [5, 28, 18, 16, 9, 7, 10, 7, 7, 12, 12],
+      aoa: [['No', 'Nama', 'Peran', 'Cabor', 'Hadir (hari)', 'Sesi', 'Terlambat', 'Izin', 'Sakit', 'Tanpa ket.', 'Kehadiran (%)']].concat(d.orang.map((p, i) =>
+        [i + 1, p.Nama, p.PeranLabel, p.Cabor, p.ringkas.HariHadir, p.ringkas.Sesi, p.ringkas.Terlambat, p.ringkas.HariIzin, p.ringkas.HariSakit, p.ringkas.TanpaKeterangan, p.ringkas.Persen])) });
+    d.orang.forEach(p => lembar.push({ name: p.Nama, aoa: rpoAoa(p, d) }));
+    await rpoTulisXlsx(rpoNamaBerkas(d, d.orang.length === 1 ? d.orang[0] : null), lembar, d);
+  } catch (e) { showToast('Gagal', e.message, 'danger'); }
+  btnBusy(btn, false);
+}
+// Rekap saya (Riwayat Saya) — bulan yang dipilih
+function rpSayaOpsi() {
+  const ym = App.ui.ymSel || ymNow(), akhir = akhirBulan(ym);
+  return { idAkun: App.user.ID, dari: ym + '-01', sampai: akhir > todayISO() ? todayISO() : akhir };
+}
+function rpSayaUnduh(jenis, btn) { if (jenis === 'pdf') rpOrangPdf(null, btn, rpSayaOpsi()); else rpOrangExcel(null, btn, rpSayaOpsi()); }
+
+(function panduan28() {
+  const L = [['Rekap presensi per nama', 'Menu <b>Rekap Presensi</b> → pilih periode/cabor/peran → <b>Tampilkan</b>. Di tabel <b>Rekap per orang</b>, tekan ikon <b>PDF</b> atau <b>Excel</b> di baris nama untuk mengunduh rekap orang itu (ringkasan + kehadiran setiap hari). Tombol <b>PDF per nama</b> / <b>Excel per nama</b> mengunduh semua orang pada filter sekaligus: satu halaman (PDF) atau satu lembar (Excel) per nama.']];
+  ['MONITORING', 'SUPERADMIN', 'KOORDINATOR', 'PELATIH'].forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(L); });
+  if (PANDUAN23.ABSEN) PANDUAN23.ABSEN.s = PANDUAN23.ABSEN.s.concat([['Unduh rekap absen saya', 'Menu <b>Riwayat Saya</b> → pilih bulan → <b>PDF</b> atau <b>Excel</b> untuk mengunduh rekap kehadiran Anda bulan itu.']]);
+})();
