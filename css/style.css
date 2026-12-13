@@ -1293,3 +1293,29 @@ body.psi-ujian-aktif > *:not(#psiExam):not(.toast-zone) { visibility: hidden; }
   .im29-kartu > .d-flex { justify-content: flex-start !important; }
   .im29-langkah { gap: 10px; }
 }
+/* v2.10.0 — Pusat Unduhan Data & unduh Kondisi/Progres */
+.und-bar { position: sticky; top: calc(var(--topbar-h, 60px) + 8px); z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.und-bar-info { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; flex: 1 1 auto; min-width: 0; }
+.und-bar-info b { margin-right: 6px; }
+.und-bar-aksi { display: flex; gap: 8px; flex: 0 0 auto; }
+.und-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 16px; align-items: start; }
+.und-item { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--border); }
+.und-item:first-of-type { border-top: 0; }
+.und-cek { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; min-width: 0; flex: 1; margin: 0; }
+.und-cek input { width: 18px; height: 18px; margin-top: 3px; flex: 0 0 auto; accent-color: var(--navy); }
+.und-cek small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.und-aksi { display: flex; gap: 6px; flex: 0 0 auto; }
+.und-pil { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; margin: 0; }
+.und-pil input { margin-top: 4px; accent-color: var(--navy); }
+.und-pil small { display: block; color: var(--muted); font-size: 12.5px; }
+.und-pil:has(input:checked) { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 6%, var(--surface)); }
+@media (max-width: 575.98px) {
+  .und-item { flex-direction: column; align-items: stretch; }
+  .und-aksi { justify-content: flex-end; }
+  .und-bar { top: calc(var(--topbar-h, 56px) + 4px); }
+  .und-bar { gap: 8px; padding: 12px 14px !important; }
+  .und-bar-info { justify-content: space-between; }
+  .und-bar-info b { flex: 1 0 100%; margin: 0; }
+  .und-bar-aksi { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1.4fr; }
+  .und-bar-aksi .btn { justify-content: center; }
+}

@@ -915,7 +915,10 @@ function prgGrafik(r) {
 function renderProgres(el) {
   const v = V26(), kap = v.kap || {}, tulis = kap.progresTulis || [];
   if (!kap.progresLihat) { el.innerHTML = lockedPanel('Peran Anda tidak memantau progres atlet.'); return; }
-  const S = App.prg26, semua = v.progres || [], atlet = is('ATLET') ? [] : prgAtletList();
+  const S = App.prg26, semua = v.progres || [], atletSemua = is('ATLET') ? [] : prgAtletList();
+  if (S.cabor && !atletSemua.some(a => a.Cabor === S.cabor)) S.cabor = '';
+  const atlet = atletSemua.filter(a => !S.cabor || a.Cabor === S.cabor);                       // v2.10: saring per cabor
+  if (!is('ATLET') && S.mode === 'rekap' && typeof prgRekap === 'function' && undBoleh()) { prgRekap(el, v); return; }
   if (is('ATLET')) S.atlet = App.user.IDAtlet;
   else if (!S.atlet || !atlet.some(a => a.ID === S.atlet)) S.atlet = (atlet.find(a => semua.some(r => r.IDAtlet === a.ID)) || atlet[0] || {}).ID || '';
   const rows = semua.filter(r => r.IDAtlet === S.atlet);
@@ -930,9 +933,11 @@ function renderProgres(el) {
   const daftarEntri = Object.keys(entri).map(k => entri[k]).sort((a, b) => String(b[0].Tanggal).localeCompare(String(a[0].Tanggal)) || String(b[0].CreatedAt).localeCompare(String(a[0].CreatedAt)));
   el.innerHTML = pageHead('Pembinaan', is('ATLET') ? 'Progres Saya' : 'Kondisi & Progres Atlet',
     is('ATLET') ? 'Kondisi awal dan perkembangan fisik, teknik, taktik, dan mental Anda yang dicatat pelatih, S&C, dan psikolog.' : 'Catat kondisi awal, lalu pantau perkembangan fisik, teknik, taktik, dan mental setiap atlet dari waktu ke waktu.',
-    tulis.length && S.atlet ? '<button class="btn btn-outline-x" onclick="prgForm(\'AWAL\')"><i class="bi bi-flag"></i> Isi Kondisi Awal</button><button class="btn btn-orange" onclick="prgForm(\'PROGRES\')"><i class="bi bi-plus-lg"></i> Isi Progres</button>' : '') +
-    (is('ATLET') ? '' : '<div class="filter-bar mb-3"><select class="form-select" style="max-width:360px" onchange="App.prg26.atlet=this.value;App.prg26.ind=\'\';renderSection(\'progres\')" aria-label="Pilih atlet">' +
-      atlet.map(a => '<option value="' + a.ID + '"' + (a.ID === S.atlet ? ' selected' : '') + '>' + esc(a.Nama) + ' — ' + esc(a.Cabor) + (semua.some(r => r.IDAtlet === a.ID) ? '' : ' (belum ada data)') + '</option>').join('') + '</select>' +
+    (typeof prgUnduhTombol === 'function' ? prgUnduhTombol() : '') +
+    (tulis.length && S.atlet ? '<button class="btn btn-outline-x" onclick="prgForm(\'AWAL\')"><i class="bi bi-flag"></i> Isi Kondisi Awal</button><button class="btn btn-orange" onclick="prgForm(\'PROGRES\')"><i class="bi bi-plus-lg"></i> Isi Progres</button>' : '')) +
+    (is('ATLET') ? '' : '<div class="filter-bar mb-3">' + (typeof prgModeTombol === 'function' ? prgModeTombol() + prgCaborFilter(atletSemua) : '') +
+      '<select class="form-select" style="max-width:360px" onchange="App.prg26.atlet=this.value;App.prg26.ind=\'\';renderSection(\'progres\')" aria-label="Pilih atlet">' +
+      (typeof prgAtletOpsi === 'function' ? prgAtletOpsi(atlet, semua, S.atlet) : atlet.map(a => '<option value="' + a.ID + '"' + (a.ID === S.atlet ? ' selected' : '') + '>' + esc(a.Nama) + ' — ' + esc(a.Cabor) + '</option>').join('')) + '</select>' +
       (tulis.length ? '<span class="small text-muted">Peran Anda mengisi: ' + tulis.map(t => esc(A[t] || t)).join(', ') + '</span>' : '') + '</div>') +
     (!S.atlet ? emptyState('bi-people', 'Belum ada atlet', 'Atlet dalam cakupan Anda akan tampil di sini.') : !rows.length ? emptyState('bi-graph-up', 'Belum ada data untuk ' + (at.Nama || 'atlet ini'),
       tulis.length ? 'Mulai dengan "Isi Kondisi Awal" — hasil tes/penilaian pertama yang menjadi pembanding perkembangan.' : 'Data akan tampil setelah pelatih, S&C, atau psikolog mengisinya.') :
@@ -2566,7 +2571,7 @@ const T27_DASH = {};
 ['SUPERADMIN', 'PIMPINAN', 'PENGAWAS', 'KOORDINATOR', 'MONITORING', 'DINAS'].forEach(p => { T27_DASH[p] = [['getDashboardV2', ['@T']]]; });
 const T27_RAHASIA = /^(getImporMedis\w*|getRiwayatMedisAtlet|getBerkas\w*|getFotoBukti|getBiodata\w*|getAksesAkun|getSystemInfo|prestasiBukti|fotoLatihan|psiGambar|getBootstrap|getPublicData|logoAktif|statusRahasia|supaStatus)$/;
 const T27_BELAJAR_AWAL = ["ajukanLayanan", "approveAccount", "batalPengajuanLayanan", "batalUsulJadwal", "bersihkanDataDemo", "hapusCedera", "hapusPrestasi", "hapusProgramLatihan", "hapusProgres", "hapusUnitLatihan", "kirimHasilLatihan", "psiAksiSesi", "psiTesDuplikat", "psiTesHapus", "psiTesStatus", "putuskanJadwalUlang", "selesaiPengajuanLayanan", "simpanCedera", "simpanJamAturan", "simpanPrestasi", "simpanProgramLatihan", "simpanProgres", "simpanUnitLatihan", "supaAturMode", "tambahPenangananCedera", "tinjauPengajuanLayanan", "ubahStatusAtlet", "updateAccount", "usulJadwalUlang", "verifikasiPrestasi"];
-const T27_JANGAN = /^(imporMedis\w*|tautImporMedis|login|logout|logoutSemua|logClientEvent|kirimAntreanNotif|psiSimpanJawaban|psiLapor|uploadBerkas|daftarWajah|submitPresensi|submitLayanan|submitLogbook|backupNow|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|imporBiodata|imporTracer|migrasi\w+|supa\w+)$/;
+const T27_JANGAN = /^(unduhData|imporMedis\w*|tautImporMedis|login|logout|logoutSemua|logClientEvent|kirimAntreanNotif|psiSimpanJawaban|psiLapor|uploadBerkas|daftarWajah|submitPresensi|submitLayanan|submitLogbook|backupNow|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|imporBiodata|imporTracer|migrasi\w+|supa\w+)$/;
 
 function t27Simpan(k, v) { try { localStorage.setItem('simpas_t27_' + k, JSON.stringify(v)); } catch (e) {} }
 function t27Baca(k, d) { try { const v = JSON.parse(localStorage.getItem('simpas_t27_' + k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
@@ -3080,4 +3085,267 @@ async function im29Jalankan(btn) {
   ['DOKTER', 'SUPERADMIN'].forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(L); });
   if (PANDUAN23.FISIOTERAPIS) PANDUAN23.FISIOTERAPIS.s = PANDUAN23.FISIOTERAPIS.s.concat([['Lanjutkan sesi dari aplikasi lama', 'Rujukan dari aplikasi lama bertanda <b>Data aplikasi lama</b> di menu <b>Instruksi Dokter</b>, lengkap dengan sesi yang sudah dijalani. ' +
     'Buka tab <b>Sedang dikerjakan</b> (atau <b>Masuk</b> → <b>Terima</b>) lalu <b>Catat Sesi</b> untuk sesi berikutnya; setelah selesai, <b>Lapor ke Dokter</b>.']]);
+})();
+// ════════════════════════════════════════════════════════════════════════════
+// v2.10.0 — PUSAT UNDUHAN DATA (Super Admin & Tim Monitoring) + unduh Kondisi & Progres per cabor
+//   Server menyiapkan data (aksi unduhData, aturan akses & log di server). Browser menyusun:
+//   • Excel: satu berkas, satu sheet per jenis data + sheet Keterangan (SheetJS)
+//   • PDF  : A4 mendatar, kop institusi, nomor halaman (jsPDF + AutoTable)
+// ════════════════════════════════════════════════════════════════════════════
+const UND_PERAN = ['SUPERADMIN', 'MONITORING'];
+CDN.jspdf = ['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'];
+CDN.autotable = ['https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js', 'https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'];
+const UND_PDF_MAKS = 6000;
+function undBoleh() { return UND_PERAN.indexOf(role()) > -1; }
+
+(function pasangMenu210() {
+  const MU = M('unduhData', 'bi-cloud-download', 'Pusat Unduhan Data');
+  UND_PERAN.forEach(r => sisipMenu(r, 'laporan', [MU]));
+  SEC_MOD.unduhData = 'mod.laporan';
+  RENDERERS.unduhData = renderUnduhData;
+  if (typeof FA_DESK !== 'undefined') FA_DESK.unduhData = 'Unduh semua data input ke Excel atau PDF, disaring per periode & cabor';
+  const lap = RENDERERS.laporan;
+  RENDERERS.laporan = function (el) {
+    lap(el);
+    if (!undBoleh()) return;
+    el.insertAdjacentHTML('afterbegin', '<button class="card-x card-pad mb-3 d-flex align-items-center gap-3 text-start w-100 border-0 und-cta" onclick="navigateTo(\'unduhData\')">' +
+      '<span class="lay-ic" style="--c:#0B2545"><i class="bi bi-cloud-download"></i></span><div class="grow"><b>Pusat Unduhan Data</b>' +
+      '<div class="small text-muted">Semua data yang diinput — atlet, presensi, medis, latihan, prestasi, kondisi & progres — ke Excel atau PDF.</div></div><i class="bi bi-chevron-right text-muted"></i></button>');
+  };
+})();
+
+// ─────────────────────────────────────────────── ambil & susun berkas
+const UND = { katalog: null, cabor: [], pilih: null, f: null, gagal: '' };
+function undNamaBerkas(dasar, s) {
+  const bagian = [dasar, s.cabor || '', s.atlet || '', s.dari && s.sampai ? s.dari + '_sd_' + s.sampai : s.dari ? 'sejak_' + s.dari : s.sampai ? 'sd_' + s.sampai : 'semua_waktu'];
+  return bagian.filter(x => x).join('_').replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').substring(0, 120);
+}
+function undKetSaring(s) {
+  return 'Periode: ' + (s.dari || s.sampai ? (s.dari ? fmtDate(s.dari, true) : 'awal') + ' – ' + (s.sampai ? fmtDate(s.sampai, true) : 'sekarang') : 'semua waktu') +
+    ' · Cabor: ' + (s.cabor || 'semua') + (s.atlet ? ' · Atlet: ' + s.atlet : '');
+}
+/** Unduh jenis data tertentu. format: 'xlsx' | 'pdf'. */
+async function undUnduh(opsi, format, judul, btn) {
+  if (btn) btnBusy(btn, true, format === 'pdf' ? 'Menyusun PDF…' : 'Menyiapkan…');
+  try {
+    const r = await apiT('unduhData', opsi), d = r.data;
+    if (!d.total) { showToast('Tidak ada data', 'Tidak ada baris pada saringan ini. Ubah periode atau cabor.', 'warning'); return; }
+    const nama = undNamaBerkas(judul || (d.lembar.length === 1 ? d.lembar[0].judul : 'Data_SIMPAS'), d.saring);
+    if (format === 'pdf') await undPdf(d, judul || (d.lembar.length === 1 ? d.lembar[0].judul : 'Data SIMPAS'), nama + '.pdf');
+    else await exportXlsx(nama + '.xlsx', d.lembar.map(l => ({ name: l.judul.replace(/[\\\/\?\*\[\]:]/g, ' '), cols: l.kolom, rows: l.baris })).concat([{ name: 'Keterangan',
+      cols: ['Keterangan', 'Isi'], rows: [['Institusi', (App.data.config || {}).institusi || 'PPLM DKI Jakarta'], ['Saringan', undKetSaring(d.saring)], ['Dibuat', fmtDateTime(d.dibuat)], ['Oleh', d.oleh],
+        ['Isi'].concat([d.lembar.map(l => l.judul + ' (' + l.baris.length + ' baris)').join('; ')]), ['Catatan', 'Dokumen rahasia. Rekening & NPWP disamarkan; catatan psikologi hanya untuk Super Admin.']] }]));
+  } catch (e) { showToast('Unduhan gagal', e.message, 'danger'); }
+  finally { if (btn) btnBusy(btn, false); }
+}
+/** Teks aman untuk font standar PDF (WinAnsi). */
+function undPdfTeks(v, maks) {
+  let s = v === null || v === undefined ? '' : String(v);
+  s = s.replace(/→/g, '->').replace(/←/g, '<-').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/×/g, 'x').replace(/✓|✔/g, 'v').replace(/[‐-‒]/g, '-')
+    .replace(/[^\u0009\u000A\u000D -~ -ÿ–—‘’“”•…€]/g, '');
+  return maks && s.length > maks ? s.substring(0, maks - 1) + '…' : s;
+}
+function undLogoData() {
+  return new Promise(res => {
+    const src = window.LOGO_SRC;
+    if (!src) return res(null);
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement('canvas'), k = 160 / Math.max(img.width, img.height); c.width = Math.max(1, img.width * k); c.height = Math.max(1, img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res({ data: c.toDataURL('image/png'), w: c.width, h: c.height }); } catch (e) { res(null); } };
+    img.onerror = () => res(null);
+    setTimeout(() => res(null), 2500);
+    if (!/^data:/.test(src)) img.crossOrigin = 'anonymous';
+    img.src = src;
+  });
+}
+async function undPdf(d, judul, nama) {
+  const n = d.lembar.reduce((s, l) => s + l.baris.length, 0);
+  if (n > UND_PDF_MAKS) throw new Error(n + ' baris terlalu banyak untuk PDF (maks. ' + UND_PDF_MAKS + '). Gunakan Excel, atau persempit periode/cabor.');
+  await loadScript(CDN.jspdf);
+  await loadScript(CDN.autotable);
+  const jsPDF = window.jspdf && window.jspdf.jsPDF;
+  if (!jsPDF) throw new Error('Pustaka PDF belum termuat. Periksa koneksi lalu coba lagi.');
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true }), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const logo = await undLogoData(), inst = undPdfTeks(((App.data.config || {}).institusi || 'PPLM DKI Jakarta').toUpperCase()), alamat = undPdfTeks((App.data.config || {}).alamat || '');
+  const kaki = 'Dokumen rahasia — SIMPAS ' + inst + ' · Dicetak oleh ' + undPdfTeks(d.oleh) + ', ' + undPdfTeks(fmtDateTime(d.dibuat));
+  const kop = () => {
+    let x = 12;
+    if (logo) { const h = 13, w = h * logo.w / logo.h; try { doc.addImage(logo.data, 'PNG', 12, 8, w, h, 'kopLogo', 'FAST'); x = 14 + w; } catch (e) {} }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(11, 37, 69); doc.text('LAYANAN MEDIS & PEMBINAAN ' + inst, x, 13);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90, 99, 112); if (alamat) doc.text(alamat.substring(0, 160), x, 18);
+    doc.setDrawColor(11, 37, 69); doc.setLineWidth(0.8); doc.line(12, 23, W - 12, 23); doc.setDrawColor(200, 16, 46); doc.setLineWidth(0.5); doc.line(12, 24.3, W - 12, 24.3);
+  };
+  d.lembar.forEach((l, i) => {
+    if (i) doc.addPage();
+    kop();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(17, 24, 39); doc.text(undPdfTeks(l.judul.toUpperCase()), 12, 31);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 99, 112);
+    doc.text(undPdfTeks(undKetSaring(d.saring) + ' · ' + l.baris.length + ' baris'), 12, 36);
+    const nk = l.kolom.length, fs = nk > 16 ? 5.6 : nk > 12 ? 6.3 : nk > 8 ? 7.2 : 8.2;
+    doc.autoTable({
+      head: [l.kolom.map(c => undPdfTeks(c))], body: l.baris.length ? l.baris.map(r => r.map(v => undPdfTeks(v, 700))) : [[{ content: 'Tidak ada data pada saringan ini.', colSpan: nk }]],
+      startY: 39, margin: { top: 28, left: 12, right: 12, bottom: 14 }, theme: 'grid', tableWidth: 'auto', rowPageBreak: 'auto',
+      styles: { fontSize: fs, cellPadding: 1.1, overflow: 'linebreak', valign: 'top', lineColor: [226, 232, 240], lineWidth: 0.1, textColor: [17, 24, 39] },
+      headStyles: { fillColor: [11, 37, 69], textColor: 255, fontStyle: 'bold', fontSize: fs },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      didDrawPage: dt => {                                         // halaman lanjutan tabel: kop + judul kecil
+        if (dt.pageNumber < 2) return;
+        kop(); doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(90, 99, 112); doc.text(undPdfTeks(l.judul + ' (lanjutan)'), W - 12, 19, { align: 'right' });
+      }
+    });
+  });
+  const total = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(120, 128, 140);
+    doc.text(kaki, 12, H - 7);
+    doc.text('Halaman ' + p + ' dari ' + total, W - 12, H - 7, { align: 'right' });
+  }
+  doc.setProperties({ title: undPdfTeks(judul), subject: 'SIMPAS', creator: 'SIMPAS PPLM DKI Jakarta' });
+  doc.save(nama);
+  showToast('PDF siap', nama + ' (' + total + ' halaman)', 'success');
+}
+
+// ─────────────────────────────────────────────── halaman Pusat Unduhan Data
+function undBulanIni() { return todayISO().substring(0, 8) + '01'; }
+function undPreset(k) {
+  const f = UND.f, t = todayISO(), d = new Date();
+  if (k === 'bulan') { f.dari = undBulanIni(); f.sampai = t; }
+  else if (k === '3bulan') { d.setMonth(d.getMonth() - 2); f.dari = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01'; f.sampai = t; }
+  else if (k === 'tahun') { f.dari = t.substring(0, 4) + '-01-01'; f.sampai = t; }
+  else { f.dari = ''; f.sampai = ''; }
+  f.preset = k;
+  renderSection('unduhData');
+}
+function renderUnduhData(el) {
+  if (!undBoleh()) { el.innerHTML = lockedPanel('Pusat Unduhan Data hanya untuk Super Admin dan Tim Monitoring.'); return; }
+  const head = pageHead('Analitik', 'Pusat Unduhan Data', 'Unduh semua data yang diinput di SIMPAS ke Excel atau PDF. Saring per periode dan cabor, lalu pilih satu atau beberapa jenis data.');
+  if (!UND.katalog && !UND.gagal) {
+    el.innerHTML = head + skeleton(3);
+    apiT('unduhData', { katalog: true }).then(r => { UND.katalog = r.data.katalog; UND.cabor = r.data.cabor || []; if (App.section === 'unduhData') renderSection('unduhData'); })
+      .catch(e => { UND.gagal = e.message; if (App.section === 'unduhData') renderSection('unduhData'); });
+    return;
+  }
+  if (UND.gagal) { el.innerHTML = head + emptyState('bi-wifi-off', 'Daftar data belum bisa dimuat', UND.gagal, '<button class="btn btn-navy" onclick="UND.gagal=\'\';renderSection(\'unduhData\')">Coba lagi</button>'); return; }
+  const f = UND.f || (UND.f = { dari: undBulanIni(), sampai: todayISO(), cabor: '', preset: 'bulan' });
+  const pilih = UND.pilih || (UND.pilih = {});
+  const grup = [];
+  UND.katalog.forEach(k => { let g = grup.find(x => x.n === k.grup); if (!g) grup.push(g = { n: k.grup, d: [] }); g.d.push(k); });
+  const ikon = { 'Atlet & Akun': 'bi-people', 'Presensi & Kegiatan': 'bi-calendar2-check', 'Medis': 'bi-heart-pulse', 'Pembinaan': 'bi-graph-up', 'Psikologi': 'bi-chat-heart', 'Sistem': 'bi-shield-lock' };
+  const n = Object.keys(pilih).filter(k => pilih[k] && UND.katalog.some(x => x.k === k)).length;
+  const cabor = (UND.cabor.length ? UND.cabor : App.data.cabor || []);
+  el.innerHTML = head +
+    '<div class="card-x card-pad mb-3"><div class="d-flex flex-wrap gap-2 align-items-end">' +
+    '<div><label class="form-label small mb-1">Periode</label><div class="chips">' + [['bulan', 'Bulan ini'], ['3bulan', '3 bulan'], ['tahun', 'Tahun ini'], ['semua', 'Semua waktu']]
+      .map(p => '<button class="chip-btn' + (f.preset === p[0] ? ' active' : '') + '" onclick="undPreset(\'' + p[0] + '\')">' + p[1] + '</button>').join('') + '</div></div>' +
+    '<div><label class="form-label small mb-1" for="undDari">Dari</label><input type="date" class="form-control" id="undDari" value="' + esc(f.dari) + '" onchange="UND.f.dari=this.value;UND.f.preset=\'\';renderSection(\'unduhData\')"></div>' +
+    '<div><label class="form-label small mb-1" for="undSampai">Sampai</label><input type="date" class="form-control" id="undSampai" value="' + esc(f.sampai) + '" onchange="UND.f.sampai=this.value;UND.f.preset=\'\';renderSection(\'unduhData\')"></div>' +
+    '<div style="min-width:200px"><label class="form-label small mb-1" for="undCabor">Cabor</label><select class="form-select" id="undCabor" onchange="UND.f.cabor=this.value"><option value="">Semua cabor</option>' +
+      cabor.map(c => '<option' + (f.cabor === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div></div>' +
+    '<div class="form-text mt-2"><i class="bi bi-info-circle"></i> Periode berlaku untuk data bertanggal. Data induk (atlet, akun, biodata, inventaris) selalu diunduh lengkap sesuai cabor.' +
+      ' Presensi, logbook & layanan medis dibaca per bulan (maks. 36 bulan).</div></div>' +
+    '<div class="und-bar card-x card-pad mb-3"><div class="und-bar-info"><b id="undN">' + n + ' jenis data dipilih</b>' +
+    '<button class="btn btn-sm btn-ghost" onclick="undPilihSemua(true)">Pilih semua</button><button class="btn btn-sm btn-ghost" onclick="undPilihSemua(false)">Kosongkan</button></div>' +
+    '<div class="und-bar-aksi"><button class="btn btn-outline-x" ' + (n ? '' : 'disabled') + ' onclick="undTerpilih(\'pdf\',this)"><i class="bi bi-filetype-pdf"></i> PDF</button>' +
+    '<button class="btn btn-red" ' + (n ? '' : 'disabled') + ' onclick="undTerpilih(\'xlsx\',this)"><i class="bi bi-file-earmark-spreadsheet"></i> Excel (1 berkas)</button></div></div>' +
+    '<div class="und-grid">' + grup.map(g => '<div class="card-x"><div class="card-head"><i class="bi ' + (ikon[g.n] || 'bi-folder2') + ' text-danger"></i><h2 class="card-title-x">' + esc(g.n) + '</h2>' +
+      '<button class="btn btn-sm btn-ghost ms-auto" onclick="undPilihGrup(\'' + esc(g.n) + '\')">Pilih grup</button></div>' +
+      g.d.map(k => '<div class="und-item"><label class="und-cek"><input type="checkbox" ' + (pilih[k.k] ? 'checked' : '') + ' onchange="UND.pilih[\'' + k.k + '\']=this.checked;undHitung()" aria-label="Pilih ' + esc(k.judul) + '">' +
+        '<span><b>' + esc(k.judul) + '</b>' + (k.periode ? '' : ' <span class="pill p-mute">tanpa periode</span>') + '<small>' + esc(k.ket) + '</small></span></label>' +
+        '<span class="und-aksi"><button class="btn btn-sm btn-outline-x" onclick="undSatu(\'' + k.k + '\',\'xlsx\',this)" title="Unduh Excel"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</button>' +
+        '<button class="btn btn-sm btn-outline-x" onclick="undSatu(\'' + k.k + '\',\'pdf\',this)" title="Unduh PDF"><i class="bi bi-filetype-pdf"></i> PDF</button></span></div>').join('') + '</div>').join('') + '</div>' +
+    '<div class="notice notice-info mt-3"><i class="bi bi-shield-lock"></i><div><b>Data rahasia.</b> Setiap unduhan tercatat di Log Aktivitas. Rekening & NPWP selalu disamarkan; foto, berkas, sandi, dan data wajah tidak pernah ikut.' +
+      (is('SUPERADMIN') ? '' : ' Data psikologi, inventaris, dan log sistem hanya tersedia untuk Super Admin.') + ' Simpan berkas di tempat aman dan jangan dibagikan ke pihak yang tidak berwenang.</div></div>';
+}
+function undHitung() {
+  const n = Object.keys(UND.pilih).filter(k => UND.pilih[k]).length, b = $('#undN');
+  if (b) b.textContent = n + ' jenis data dipilih';
+  $$('.und-bar button.btn-red, .und-bar button.btn-outline-x').forEach(x => x.disabled = !n);
+}
+function undPilihSemua(on) { UND.pilih = {}; if (on) UND.katalog.forEach(k => UND.pilih[k.k] = true); renderSection('unduhData'); }
+function undPilihGrup(g) { UND.katalog.filter(k => k.grup === g).forEach(k => UND.pilih[k.k] = true); renderSection('unduhData'); }
+function undOpsi(jenis) { const f = UND.f || {}; return { jenis: jenis, dari: f.dari || '', sampai: f.sampai || '', cabor: ($('#undCabor') || {}).value || f.cabor || '' }; }
+function undSatu(k, format, btn) { const kat = UND.katalog.find(x => x.k === k); undUnduh(undOpsi([k]), format, kat ? kat.judul : k, btn); }
+function undTerpilih(format, btn) {
+  const jenis = UND.katalog.filter(k => UND.pilih[k.k]).map(k => k.k);
+  if (!jenis.length) return;
+  undUnduh(undOpsi(jenis), format, jenis.length === 1 ? UND.katalog.find(k => k.k === jenis[0]).judul : 'Data SIMPAS', btn);
+}
+
+// ─────────────────────────────────────────────── Kondisi & Progres: rekap per cabor + unduh
+function prgCaborFilter(atlet) {
+  const S = App.prg26, cab = [...new Set(atlet.map(a => a.Cabor).filter(x => x))].sort();
+  if (cab.length < 2) return '';
+  return '<select class="form-select" style="max-width:220px" aria-label="Saring cabor" onchange="App.prg26.cabor=this.value;App.prg26.atlet=\'\';App.prg26.ind=\'\';renderSection(\'progres\')">' +
+    '<option value="">Semua cabor</option>' + cab.map(c => '<option' + (S.cabor === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>';
+}
+function prgAtletOpsi(atlet, semua, pilih) {
+  const per = {};
+  atlet.forEach(a => (per[a.Cabor || '-'] = per[a.Cabor || '-'] || []).push(a));
+  return Object.keys(per).sort().map(c => '<optgroup label="' + esc(c) + '">' + per[c].sort((a, b) => a.Nama.localeCompare(b.Nama)).map(a => '<option value="' + a.ID + '"' + (a.ID === pilih ? ' selected' : '') + '>' +
+    esc(a.Nama) + (semua.some(r => r.IDAtlet === a.ID) ? '' : ' (belum ada data)') + '</option>').join('') + '</optgroup>').join('');
+}
+function prgModeTombol() {
+  if (!undBoleh()) return '';
+  const S = App.prg26;
+  return '<div class="seg2" style="max-width:320px"><button class="' + (S.mode !== 'rekap' ? 'active' : '') + '" onclick="App.prg26.mode=\'\';renderSection(\'progres\')"><i class="bi bi-person"></i> Per atlet</button>' +
+    '<button class="' + (S.mode === 'rekap' ? 'active' : '') + '" onclick="App.prg26.mode=\'rekap\';renderSection(\'progres\')"><i class="bi bi-table"></i> Rekap per cabor</button></div>';
+}
+function prgUnduhTombol() {
+  if (!undBoleh()) return '';
+  return '<button class="btn btn-outline-x" onclick="prgUnduh(\'xlsx\')"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</button><button class="btn btn-outline-x" onclick="prgUnduh(\'pdf\')"><i class="bi bi-filetype-pdf"></i> PDF</button>';
+}
+function prgUnduh(format) {
+  const S = App.prg26, at = byId('atlet', S.atlet) || {}, rekap = S.mode === 'rekap';
+  openModal('Unduh Kondisi & Progres — ' + (format === 'pdf' ? 'PDF' : 'Excel'),
+    '<label class="form-label">Cakupan</label><div class="d-grid gap-2 mb-3" id="prgCak">' +
+    (at.ID && !rekap ? '<label class="und-pil"><input type="radio" name="prgCak" value="atlet" checked> <span><b>' + esc(at.Nama) + '</b><small>' + esc(at.Cabor || '') + ' · atlet yang sedang dibuka</small></span></label>' : '') +
+    '<label class="und-pil"><input type="radio" name="prgCak" value="cabor"' + (rekap || !at.ID ? ' checked' : '') + '> <span><b>' + (S.cabor ? 'Semua atlet cabor ' + esc(S.cabor) : 'Semua atlet, semua cabor') + '</b><small>diurutkan per cabor lalu nama</small></span></label></div>' +
+    '<label class="form-label">Isi</label><div class="d-grid gap-1"><label class="und-pil"><input type="checkbox" id="prgIsiR" checked> <span><b>Ringkasan per indikator</b><small>awal, terakhir, perubahan, target & capaian</small></span></label>' +
+    '<label class="und-pil"><input type="checkbox" id="prgIsiC"' + (format === 'pdf' ? '' : ' checked') + '> <span><b>Semua catatan</b><small>setiap kondisi awal & progres yang diisi</small></span></label></div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-red" id="prgUnduhOk"><i class="bi bi-download"></i> Unduh</button>');
+  $('#prgUnduhOk').onclick = () => {
+    const cak = ($('input[name=prgCak]:checked') || {}).value, jenis = [];
+    if ($('#prgIsiR').checked) jenis.push('progresRingkas');
+    if ($('#prgIsiC').checked) jenis.push('progres');
+    if (!jenis.length) return showToast('Pilih isi', 'Centang minimal satu isi.', 'warning');
+    const o = { jenis: jenis, cabor: cak === 'atlet' ? '' : (S.cabor || ''), idAtlet: cak === 'atlet' ? at.ID : '', dari: '', sampai: '' };
+    const btn = $('#prgUnduhOk');
+    undUnduh(o, format, 'Kondisi & Progres Atlet', btn).then(() => closeModal());
+  };
+}
+/** Rekap semua atlet (Super Admin & Tim Monitoring) — urut per cabor, bisa diurutkan per kolom. */
+function prgRekap(el, v) {
+  const S = App.prg26, semua = v.progres || [], atlet = prgAtletList().filter(a => !S.cabor || a.Cabor === S.cabor);
+  const per = {};
+  semua.forEach(r => (per[r.IDAtlet] = per[r.IDAtlet] || []).push(r));
+  const baris = atlet.map(a => {
+    const L = per[a.ID] || [], ring = prgRingkas(L);
+    let naik = 0, turun = 0;
+    ring.forEach(r => { const x = Number(r.awal.Nilai), y = Number(r.akhir.Nilai); if (r.n < 2 || r.awal.Nilai === '' || r.akhir.Nilai === '' || isNaN(x) || isNaN(y) || x === y) return; ((r.arah === 'TURUN' ? y < x : y > x) ? naik++ : turun++); });
+    const awal = L.filter(r => r.Jenis === 'AWAL').map(r => r.Tanggal).sort()[0] || '', akhir = L.map(r => r.Tanggal).sort().pop() || '';
+    return { a: a, n: L.length, ind: ring.length, naik: naik, turun: turun, awal: awal, akhir: akhir, aspek: [...new Set(L.map(r => r.Aspek))].map(x => (v.aspek || {})[x] || x).join(', ') };
+  });
+  const urut = S.urut || ['cabor', 1], kunci = { atlet: x => x.a.Nama, cabor: x => (x.a.Cabor || '') + ' ' + x.a.Nama, n: x => x.n, akhir: x => x.akhir || '', naik: x => x.naik };
+  baris.sort((x, y) => { const f = kunci[urut[0]] || kunci.cabor, p = f(x), q = f(y); return (typeof p === 'number' ? p - q : String(p).localeCompare(String(q))) * urut[1]; });
+  const th = (k, l) => '<th class="sortable" onclick="App.prg26.urut=[\'' + k + '\',' + (urut[0] === k ? -urut[1] : 1) + '];renderSection(\'progres\')">' + l + (urut[0] === k ? (urut[1] > 0 ? ' ▲' : ' ▼') : '') + '</th>';
+  const ada = baris.filter(x => x.n).length;
+  el.innerHTML = pageHead('Pembinaan', 'Kondisi & Progres Atlet', 'Rekap semua atlet per cabor: kapan kondisi awal dicatat, progres terakhir, dan berapa indikator membaik.', prgUnduhTombol()) +
+    '<div class="filter-bar mb-3">' + prgModeTombol() + prgCaborFilter(prgAtletList()) + '<span class="small text-muted ms-md-auto">' + baris.length + ' atlet · ' + ada + ' sudah ada data</span></div>' +
+    (baris.length ? '<div class="card-x"><div class="table-wrap"><table class="table-x responsive"><thead><tr>' + th('atlet', 'Atlet') + th('cabor', 'Cabor') + '<th>Kondisi awal</th>' + th('akhir', 'Catatan terakhir') +
+      th('n', 'Catatan') + '<th>Indikator</th>' + th('naik', 'Membaik') + '<th>Menurun</th><th>Aspek</th></tr></thead><tbody>' +
+      baris.map(x => '<tr class="clickable" onclick="App.prg26.atlet=\'' + x.a.ID + '\';App.prg26.mode=\'\';App.prg26.ind=\'\';renderSection(\'progres\')"><td data-label="Atlet"><b>' + esc(x.a.Nama) + '</b></td>' +
+        '<td data-label="Cabor">' + esc(x.a.Cabor || '-') + '</td><td data-label="Kondisi awal">' + (x.awal ? fmtDate(x.awal) : '<span class="text-muted small">belum</span>') + '</td>' +
+        '<td data-label="Catatan terakhir">' + (x.akhir ? fmtDate(x.akhir) : '-') + '</td><td data-label="Catatan" class="mono">' + x.n + '</td><td data-label="Indikator" class="mono">' + x.ind + '</td>' +
+        '<td data-label="Membaik">' + (x.naik ? '<b class="text-success"><i class="bi bi-arrow-up-right"></i> ' + x.naik + '</b>' : '<span class="text-muted">0</span>') + '</td>' +
+        '<td data-label="Menurun">' + (x.turun ? '<b class="text-danger"><i class="bi bi-arrow-down-right"></i> ' + x.turun + '</b>' : '<span class="text-muted">0</span>') + '</td>' +
+        '<td data-label="Aspek" class="small">' + esc(x.aspek || '-') + '</td></tr>').join('') + '</tbody></table></div></div>'
+      : emptyState('bi-people', 'Belum ada atlet', 'Tidak ada atlet pada cabor ini.'));
+}
+
+(function panduan210() {
+  if (typeof PANDUAN23 === 'undefined') return;
+  const L = [['Pusat Unduhan Data', 'Menu <b>Pusat Unduhan Data</b> (atau kartu di <b>Laporan</b>) → pilih periode & cabor → centang jenis data → <b>Excel (1 berkas)</b> atau <b>PDF</b>. Bisa juga per jenis dengan tombol Excel/PDF di sampingnya.'],
+    ['Kondisi & Progres per cabor', '<b>Kondisi & Progres Atlet</b> → saring <b>cabor</b> → <b>Rekap per cabor</b> untuk melihat semua atlet; tombol <b>Excel</b>/<b>PDF</b> mengunduh atlet yang dibuka atau semua atlet di cabor itu.']];
+  UND_PERAN.forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(L); });
 })();
