@@ -2564,9 +2564,9 @@ const T27_SEED = {
 };
 const T27_DASH = {};
 ['SUPERADMIN', 'PIMPINAN', 'PENGAWAS', 'KOORDINATOR', 'MONITORING', 'DINAS'].forEach(p => { T27_DASH[p] = [['getDashboardV2', ['@T']]]; });
-const T27_RAHASIA = /^(getRiwayatMedisAtlet|getBerkas\w*|getFotoBukti|getBiodata\w*|getAksesAkun|getSystemInfo|prestasiBukti|fotoLatihan|psiGambar|getBootstrap|getPublicData|logoAktif|statusRahasia|supaStatus)$/;
+const T27_RAHASIA = /^(getImporMedis\w*|getRiwayatMedisAtlet|getBerkas\w*|getFotoBukti|getBiodata\w*|getAksesAkun|getSystemInfo|prestasiBukti|fotoLatihan|psiGambar|getBootstrap|getPublicData|logoAktif|statusRahasia|supaStatus)$/;
 const T27_BELAJAR_AWAL = ["ajukanLayanan", "approveAccount", "batalPengajuanLayanan", "batalUsulJadwal", "bersihkanDataDemo", "hapusCedera", "hapusPrestasi", "hapusProgramLatihan", "hapusProgres", "hapusUnitLatihan", "kirimHasilLatihan", "psiAksiSesi", "psiTesDuplikat", "psiTesHapus", "psiTesStatus", "putuskanJadwalUlang", "selesaiPengajuanLayanan", "simpanCedera", "simpanJamAturan", "simpanPrestasi", "simpanProgramLatihan", "simpanProgres", "simpanUnitLatihan", "supaAturMode", "tambahPenangananCedera", "tinjauPengajuanLayanan", "ubahStatusAtlet", "updateAccount", "usulJadwalUlang", "verifikasiPrestasi"];
-const T27_JANGAN = /^(login|logout|logoutSemua|logClientEvent|kirimAntreanNotif|psiSimpanJawaban|psiLapor|uploadBerkas|daftarWajah|submitPresensi|submitLayanan|submitLogbook|backupNow|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|imporBiodata|imporTracer|migrasi\w+|supa\w+)$/;
+const T27_JANGAN = /^(imporMedis\w*|tautImporMedis|login|logout|logoutSemua|logClientEvent|kirimAntreanNotif|psiSimpanJawaban|psiLapor|uploadBerkas|daftarWajah|submitPresensi|submitLayanan|submitLogbook|backupNow|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|imporBiodata|imporTracer|migrasi\w+|supa\w+)$/;
 
 function t27Simpan(k, v) { try { localStorage.setItem('simpas_t27_' + k, JSON.stringify(v)); } catch (e) {} }
 function t27Baca(k, d) { try { const v = JSON.parse(localStorage.getItem('simpas_t27_' + k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
@@ -2763,4 +2763,321 @@ function rpSayaUnduh(jenis, btn) { if (jenis === 'pdf') rpOrangPdf(null, btn, rp
   const L = [['Rekap presensi per nama', 'Menu <b>Rekap Presensi</b> → pilih periode/cabor/peran → <b>Tampilkan</b>. Di tabel <b>Rekap per orang</b>, tekan ikon <b>PDF</b> atau <b>Excel</b> di baris nama untuk mengunduh rekap orang itu (ringkasan + kehadiran setiap hari). Tombol <b>PDF per nama</b> / <b>Excel per nama</b> mengunduh semua orang pada filter sekaligus: satu halaman (PDF) atau satu lembar (Excel) per nama.']];
   ['MONITORING', 'SUPERADMIN', 'KOORDINATOR', 'PELATIH'].forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(L); });
   if (PANDUAN23.ABSEN) PANDUAN23.ABSEN.s = PANDUAN23.ABSEN.s.concat([['Unduh rekap absen saya', 'Menu <b>Riwayat Saya</b> → pilih bulan → <b>PDF</b> atau <b>Excel</b> untuk mengunduh rekap kehadiran Anda bulan itu.']]);
+})();
+// ════════════════════════════════════════════════════════════════════════════
+// v2.9.0 — Impor Riwayat Medis Lama (Dokter & Super Admin)
+//   Berkas .xlsx aplikasi lama dibaca di browser → Pindai (tanpa menyimpan) → Jalankan.
+//   Riwayat masuk ke atlet SIMPAS dengan nama & cabor yang sama; bila akun atletnya belum ada, riwayat menunggu
+//   dan masuk otomatis saat akun disetujui. Ejaan berbeda → tautkan manual di tab Status & Tautan.
+// ════════════════════════════════════════════════════════════════════════════
+const IM29 = { tab: '', batas: 40, data: null, gagal: '', paket: null, berkas: null, lembar: null, catPsi: 0, pindai: null, peta: { dokter: {}, fisio: {} }, opsi: { tutupLama: 0 }, q: '', f: 'SEMUA', hasil: null, pratinjauSemua: false };
+const IM29_STATUS = { TERHUBUNG: ['p-ok', 'bi-link-45deg', 'Sudah masuk SIMPAS'], MENUNGGU: ['p-warn', 'bi-hourglass-split', 'Menunggu akun atlet'],
+  CAMPUR: ['p-warn', 'bi-hourglass-split', 'Sebagian menunggu'], DIABAIKAN: ['p-mute', 'bi-eye-slash', 'Diabaikan'] };
+const IM29_PRA = { LANGSUNG: ['p-ok', 'bi-lightning-charge', 'Langsung masuk'], SUDAH: ['p-info', 'bi-link-45deg', 'Sudah tertaut'], MIRIP: ['p-orange', 'bi-question-circle', 'Nama mirip — tautkan manual'],
+  GANDA: ['p-orange', 'bi-people', 'Ada 2+ atlet sama'], MENUNGGU: ['p-warn', 'bi-hourglass-split', 'Menunggu akun atlet'], DIABAIKAN: ['p-mute', 'bi-eye-slash', 'Diabaikan'] };
+const IM29_INSTR = { TERKIRIM: 'Menunggu diterima fisio', DITERIMA: 'Diterima fisio', DIKERJAKAN: 'Sedang fisioterapi', DILAPORKAN: 'Menunggu evaluasi dokter', REVISI: 'Direvisi dokter',
+  SELESAI: 'Selesai', BATAL: 'Ditutup', TANPA_RUJUKAN: 'Tanpa rujukan fisio' };
+const IM29_KOLOM = {
+  rm: { idrm: 'id', tanggal: 'tgl', tgl: 'tgl', idatlet: 'idAtlet', namaatlet: 'nama', namapasien: 'nama', namadokter: 'dokter', dokter: 'dokter', diagnosa: 'diagnosa', diagnosis: 'diagnosa',
+    instruksifisio: 'instruksi', instruksi: 'instruksi' },
+  fisio: { idfisio: 'id', idrm: 'idRm', tanggal: 'tgl', tgl: 'tgl', namafisioterapis: 'fisio', fisioterapis: 'fisio', tindakan: 'tindakan', vasawal: 'vasAwal', vasakhir: 'vasAkhir',
+    catatanperkembangan: 'catatan', catatan: 'catatan', statuslanjut: 'status' },
+  fu: { idfollowup: 'id', idfu: 'id', idrm: 'idRm', tanggal: 'tgl', tgl: 'tgl', statusakhir: 'status', catatandokter: 'catatan' },   // Catatan_Psikolog sengaja tidak dibaca
+  atlet: { idatlet: 'id', namaatlet: 'nama', nama: 'nama', cabor: 'cabor', cabangolahraga: 'cabor', jeniskelamin: 'jk', jk: 'jk' }
+};
+const IM29_LEMBAR = { rm: ['rekammedis', 'rekammedik'], fisio: ['laporanfisio', 'laporanfisioterapi', 'fisio'], fu: ['followupmedis', 'followup'], atlet: ['dataatlet', 'atlet'] };
+const IM29_NAMA_LEMBAR = { rm: 'Rekam_Medis', fisio: 'Laporan_Fisio', fu: 'FollowUp_Medis', atlet: 'Data_Atlet' };
+
+(function pasangMenu29() {
+  const IMM = M('imporMedis', 'bi-box-arrow-in-down', 'Impor Riwayat Medis Lama');
+  sisipMenu('DOKTER', 'soapTw', [IMM]);
+  sisipMenu('SUPERADMIN', 'impor', [IMM]);
+  SEC_MOD.imporMedis = 'mod.medis';
+  RENDERERS.imporMedis = renderImporMedis;
+  if (typeof FA_DESK !== 'undefined') FA_DESK.imporMedis = 'Impor rekam medis dokter & sesi fisioterapi dari aplikasi lama, lalu tautkan ke akun atlet';
+})();
+
+// ─────────────────────────────────────────────── baca berkas di browser
+function im29Kunci(h) { return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function im29Tgl(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'number' && window.XLSX && XLSX.SSF) { const d = XLSX.SSF.parse_date_code(v); return d ? d.y + '-' + pad(d.m) + '-' + pad(d.d) : ''; }
+  if (v instanceof Date) return v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate());
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+  return m ? m[3] + '-' + pad(Number(m[2])) + '-' + pad(Number(m[1])) : s;
+}
+async function im29BacaBerkas(file) {
+  if (!/\.(xlsx|xlsm|xls)$/i.test(file.name)) throw new Error('Pilih berkas Excel (.xlsx) hasil unduhan aplikasi lama.');
+  if (file.size > 15 * 1048576) throw new Error('Berkas lebih dari 15 MB. Hapus lembar yang tidak diperlukan lalu coba lagi.');
+  await loadScript(CDN.xlsx);
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const paket = { rm: [], fisio: [], fu: [], atlet: [] }, lembar = {};
+  let catPsi = 0;
+  Object.keys(IM29_LEMBAR).forEach(j => {
+    const nama = wb.SheetNames.find(n => IM29_LEMBAR[j].indexOf(im29Kunci(n)) > -1);
+    if (!nama) return;
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[nama], { defval: '', raw: true }), peta = IM29_KOLOM[j];
+    paket[j] = rows.map(r => {
+      const o = {};
+      Object.keys(r).forEach(h => {
+        const k = peta[im29Kunci(h)];
+        if (j === 'fu' && im29Kunci(h) === 'catatanpsikolog' && String(r[h]).trim()) catPsi++;
+        if (k && o[k] === undefined) o[k] = typeof r[h] === 'string' ? r[h].trim() : r[h];
+      });
+      if (o.tgl !== undefined) o.tgl = im29Tgl(o.tgl);
+      ['id', 'idRm', 'idAtlet'].forEach(k => { if (o[k] !== undefined) o[k] = String(o[k]).trim(); });
+      return o;
+    }).filter(o => Object.keys(o).some(k => o[k] !== '' && o[k] !== undefined));
+    lembar[j] = { nama: nama, n: paket[j].length };
+  });
+  if (!lembar.rm) throw new Error('Lembar "Rekam_Medis" tidak ditemukan. Berkas harus berisi lembar Rekam_Medis (opsional: Laporan_Fisio, FollowUp_Medis, Data_Atlet).');
+  return { paket: paket, lembar: lembar, catPsi: catPsi };
+}
+async function im29PilihBerkas(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const box = $('#im29Baca');
+  if (box) box.innerHTML = '<div class="small text-muted"><span class="spinner-inline"></span> Membaca ' + esc(f.name) + '…</div>';
+  try {
+    const r = await im29BacaBerkas(f);
+    Object.assign(IM29, { paket: r.paket, lembar: r.lembar, catPsi: r.catPsi, berkas: { nama: f.name, ukuran: f.size }, pindai: null, hasil: null });
+  } catch (e) {
+    Object.assign(IM29, { paket: null, lembar: null, berkas: null, pindai: null });
+    showToast('Berkas tidak bisa dibaca', e.message, 'danger');
+  }
+  input.value = '';
+  renderSection('imporMedis');
+}
+
+// ─────────────────────────────────────────────── halaman
+function renderImporMedis(el) {
+  const head = pageHead('Layanan Klinis', 'Impor Riwayat Medis Lama',
+    'Pindahkan rekam medis dokter dan sesi fisioterapi dari aplikasi lama. Riwayat masuk ke profil atlet dengan nama & cabor yang sama, lalu dokter dan fisioterapis tinggal melanjutkan.',
+    '<button class="btn btn-outline-x" onclick="IM29.data=null;renderSection(\'imporMedis\')" aria-label="Muat ulang"><i class="bi bi-arrow-clockwise"></i> Muat ulang</button>');
+  if (!IM29.data && !IM29.gagal) {
+    el.innerHTML = head + skeleton(3);
+    apiT('getImporMedis').then(r => {
+      IM29.data = r.data; IM29.gagal = '';
+      if (r.data.peta && !Object.keys(IM29.peta.dokter).length && !Object.keys(IM29.peta.fisio).length) IM29.peta = { dokter: r.data.peta.dokter || {}, fisio: r.data.peta.fisio || {} };
+      if (!IM29.tab) IM29.tab = r.data.ringkas.kasus ? 'status' : 'unggah';
+      if (App.section === 'imporMedis') renderSection('imporMedis');
+    }).catch(e => { IM29.gagal = e.message; if (App.section === 'imporMedis') renderSection('imporMedis'); });
+    return;
+  }
+  if (IM29.gagal) {
+    el.innerHTML = head + emptyState('bi-database-exclamation', 'Belum bisa memuat data impor', IM29.gagal,
+      '<button class="btn btn-navy" onclick="IM29.gagal=\'\';renderSection(\'imporMedis\')"><i class="bi bi-arrow-clockwise"></i> Coba lagi</button>');
+    return;
+  }
+  const D = IM29.data, R = D.ringkas;
+  if (!IM29.tab) IM29.tab = R.kasus ? 'status' : 'unggah';
+  el.innerHTML = head + '<div class="card-x">' + k27Tabs('imporMedis', [['status', 'Status & Tautan', R.menunggu || ''], ['unggah', 'Unggah Data Lama', '']], IM29.tab)
+    .replace(/App\.k27\.tab\.imporMedis=/g, 'IM29.tab=') + '<div class="card-pad">' + (IM29.tab === 'unggah' ? im29Unggah() : im29Status()) + '</div></div>';
+}
+
+// ── tab Status & Tautan
+function im29Status() {
+  const D = IM29.data, R = D.ringkas;
+  if (!R.kasus) return emptyState('bi-box-arrow-in-down', 'Belum ada data impor', 'Unggah berkas Excel dari aplikasi lama di tab Unggah Data Lama.',
+    '<button class="btn btn-red" onclick="IM29.tab=\'unggah\';renderSection(\'imporMedis\')"><i class="bi bi-upload"></i> Unggah data lama</button>');
+  const P = D.pasien.map((p, i) => Object.assign(p, { _i: i }));
+  const n = s => P.filter(p => s === 'SEMUA' || p.status === s || (s === 'MENUNGGU' && p.status === 'CAMPUR')).length;
+  const q = imNormFE(IM29.q);
+  const daftar = P.filter(p => IM29.f === 'SEMUA' || p.status === IM29.f || (IM29.f === 'MENUNGGU' && p.status === 'CAMPUR'))
+    .filter(p => !q || imNormFE([p.nama].concat(p.alt || [], [p.cabor, p.namaAtlet]).join(' ')).indexOf(q) > -1)
+    .sort((a, b) => (a.status === 'TERHUBUNG' ? 1 : 0) - (b.status === 'TERHUBUNG' ? 1 : 0) || (b.saran || []).length - (a.saran || []).length || String(b.tglAkhir).localeCompare(String(a.tglAkhir)));
+  const T = D.terakhir;
+  return '<div class="row g-3 mb-3">' + k27Kpi('Pasien lama', k27Angka(R.pasien), '#0B2545', 'bi-people', k27Angka(R.kasus) + ' rekam medis') +
+    k27Kpi('Sudah masuk SIMPAS', k27Angka(R.terhubung), '#15803D', 'bi-link-45deg', 'pasien tertaut ke akun atlet') +
+    k27Kpi('Menunggu akun atlet', k27Angka(R.menunggu), '#B45309', 'bi-hourglass-split', k27Angka(R.kasusTunggu) + ' rekam medis') +
+    k27Kpi('Rujukan fisio berjalan', k27Angka(R.aktif), '#0E9F9A', 'bi-activity', 'dari pasien yang sudah tertaut') + '</div>' +
+    (IM29.hasil ? '<div class="notice notice-info im29-ok mb-3"><i class="bi bi-check2-circle"></i><div><b>Impor selesai.</b> ' + IM29.hasil.baru + ' rekam medis baru, ' + IM29.hasil.berubah + ' diperbarui, ' +
+      IM29.hasil.sama + ' sama. ' + IM29.hasil.tautBaru + ' atlet langsung tertaut (' + IM29.hasil.kasusTaut + ' rekam medis). ' + IM29.hasil.tunggu + ' rekam medis menunggu akun atlet.</div></div>' : '') +
+    '<div class="notice notice-info mb-3"><i class="bi bi-magic"></i><div>Riwayat yang <b>menunggu</b> masuk sendiri ke profil atlet saat akun atlet dengan <b>nama & cabor yang sama</b> disetujui (atau data atletnya ditambahkan). ' +
+    'Ejaan berbeda atau disingkat? Pilih <b>Hubungkan</b> pada saran, atau <b>Pilih atlet…</b>. Setelah masuk, fisioterapis melanjutkan sesi di menu <b>Instruksi Dokter</b> dan dokter mengevaluasi di <b>Instruksi & Evaluasi</b>.</div></div>' +
+    '<div class="d-flex flex-wrap gap-2 align-items-center mb-3"><div class="chips-f" role="group" aria-label="Saring status">' +
+    [['SEMUA', 'Semua'], ['MENUNGGU', 'Menunggu'], ['TERHUBUNG', 'Sudah masuk'], ['DIABAIKAN', 'Diabaikan']].map(c => '<button class="' + (IM29.f === c[0] ? 'active' : '') +
+      '" onclick="IM29.f=\'' + c[0] + '\';IM29.batas=40;renderSection(\'imporMedis\')">' + c[1] + '<span class="n">' + n(c[0]) + '</span></button>').join('') + '</div>' +
+    '<input class="form-control ms-md-auto" style="max-width:280px" id="im29Q" placeholder="Cari nama atlet / cabor…" value="' + esc(IM29.q) + '" oninput="IM29.q=this.value;IM29.batas=40;im29SaringUlang()" aria-label="Cari pasien"></div>' +
+    '<div id="im29Daftar" class="d-flex flex-column gap-2">' + (daftar.length ? daftar.slice(0, IM29.batas).map(im29KartuPasien).join('') : emptyState('bi-search', 'Tidak ada pasien', 'Ubah saringan atau kata pencarian.')) + '</div>' +
+    (daftar.length > IM29.batas ? '<div class="text-center mt-2"><button class="btn btn-outline-x" onclick="IM29.batas+=60;renderSection(\'imporMedis\')">Tampilkan ' + Math.min(60, daftar.length - IM29.batas) + ' pasien lagi <span class="small text-muted">(' + IM29.batas + ' dari ' + daftar.length + ')</span></button></div>' : '') +
+    (T ? '<p class="small text-muted mt-3 mb-0"><i class="bi bi-clock-history"></i> Impor terakhir ' + fmtDateTime(T.waktu) + ' oleh ' + esc(T.oleh || '-') + ' · ' + k27Angka(T.kasus) + ' rekam medis dibaca.</p>' : '');
+}
+function imNormFE(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function im29SaringUlang() {
+  renderSection('imporMedis');
+  const i = $('#im29Q');
+  if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+function im29KartuPasien(p) {
+  const st = IM29_STATUS[p.status] || ['p-mute', 'bi-dot', p.status], i = p._i, aksi = [];
+  if (p.status === 'TERHUBUNG') {
+    aksi.push('<button class="btn btn-sm btn-outline-x" onclick="openProfil(\'' + esc(p.idAtlet) + '\',\'medis\')"><i class="bi bi-heart-pulse"></i> Rekam medis</button>');
+    aksi.push('<button class="btn btn-sm btn-ghost" onclick="im29PilihAtlet(' + i + ')"><i class="bi bi-arrow-left-right"></i> Pindahkan</button>');
+    if (!p.dilanjutkan) aksi.push('<button class="btn btn-sm btn-ghost" onclick="im29Aksi(' + i + ',\'LEPAS\',this)"><i class="bi bi-x-circle"></i> Lepas</button>');
+  } else if (p.status === 'DIABAIKAN') aksi.push('<button class="btn btn-sm btn-outline-x" onclick="im29Aksi(' + i + ',\'PULIHKAN\',this)"><i class="bi bi-arrow-counterclockwise"></i> Pulihkan</button>');
+  else {
+    aksi.push('<button class="btn btn-sm btn-navy" onclick="im29PilihAtlet(' + i + ')"><i class="bi bi-person-check"></i> Pilih atlet…</button>');
+    aksi.push('<button class="btn btn-sm btn-ghost" onclick="im29Aksi(' + i + ',\'ABAIKAN\',this)"><i class="bi bi-eye-slash"></i> Abaikan</button>');
+  }
+  aksi.push('<button class="btn btn-sm btn-ghost" onclick="im29Detail(' + i + ')"><i class="bi bi-eye"></i> Detail</button>');
+  const saran = p.status !== 'TERHUBUNG' && (p.saran || []).length ? '<div class="im29-saran"><span class="small text-muted"><i class="bi bi-lightbulb"></i> Mungkin atlet ini:</span>' +
+    p.saran.map(s => '<button class="im29-saran-btn" onclick="im29Taut(' + i + ',\'' + esc(s.id) + '\',this)" title="' + esc(s.alasan) + '"><i class="bi bi-link-45deg"></i> <b>' + esc(s.nama) + '</b> · ' + esc(s.cabor || '-') +
+      (s.arsip ? ' · arsip' : '') + '<small>' + esc(s.alasan) + '</small></button>').join('') + '</div>' : '';
+  return '<div class="list-card im29-kartu"><div class="grow min-w-0"><div class="d-flex flex-wrap align-items-center gap-2"><b>' + esc(p.nama) + '</b><span class="pill p-mute">' + esc(p.cabor || 'Cabor ?') + '</span>' +
+    pill(st[0], st[1], st[2]) + (p.dilanjutkan ? pill('p-info', 'bi-play-circle', p.dilanjutkan + ' dilanjutkan di SIMPAS') : '') + '</div>' +
+    ((p.alt || []).length ? '<div class="small text-muted">Juga tertulis: ' + p.alt.map(esc).join(', ') + '</div>' : '') +
+    '<div class="small text-muted">' + p.kasus + ' rekam medis · ' + p.sesi + ' sesi fisio · ' + fmtDate(p.tglAwal) + ' – ' + fmtDate(p.tglAkhir) + (p.aktif ? ' · <b class="text-body">' + p.aktif + ' rujukan berjalan</b>' : '') + '</div>' +
+    (p.status === 'TERHUBUNG' ? '<div class="small"><i class="bi bi-arrow-return-right"></i> ' + esc(p.namaAtlet || '-') + ' <span class="text-muted">· ' + esc(im29Cara(p.cara)) + ' ' + fmtDate(p.tglTaut) + '</span></div>' : '') +
+    saran + '</div><div class="d-flex flex-wrap gap-1 justify-content-end align-self-start">' + aksi.join('') + '</div></div>';
+}
+function im29Cara(c) { return { OTOMATIS: 'otomatis saat impor', ATLET_BARU: 'otomatis saat akun/atlet dibuat', MANUAL: 'ditautkan manual', PINDAH: 'dipindahkan' }[c] || 'tertaut'; }
+
+function im29PilihAtlet(i) {
+  const p = IM29.data.pasien[i], cab = imNormFE(p.cabor), saran = {};
+  (p.saran || []).forEach(s => saran[s.id] = 1);
+  const list = (App.data.atlet || []).slice().sort((a, b) => (saran[b.ID] ? 2 : 0) - (saran[a.ID] ? 2 : 0) || (imNormFE(b.Cabor) === cab ? 1 : 0) - (imNormFE(a.Cabor) === cab ? 1 : 0) || a.Nama.localeCompare(b.Nama));
+  openModal((p.status === 'TERHUBUNG' ? 'Pindahkan riwayat · ' : 'Tautkan riwayat · ') + p.nama,
+    '<p class="small mb-2">Pilih atlet SIMPAS yang benar untuk <b>' + esc(p.nama) + '</b> (' + esc(p.cabor || 'cabor tidak diketahui') + '). ' + p.kasus + ' rekam medis lama beserta ' + p.sesi + ' sesi fisio akan masuk ke profil atlet ini.</p>' +
+    (p.status === 'TERHUBUNG' ? '<div class="notice notice-amber small mb-2"><i class="bi bi-arrow-left-right"></i><div>Saat ini tertaut ke <b>' + esc(p.namaAtlet) + '</b>. Semua data, termasuk sesi yang sudah dilanjutkan di SIMPAS, ikut dipindahkan.</div></div>' : '') +
+    '<label class="form-label" for="im29Cari">Cari atlet</label><input class="form-control mb-2" id="im29Cari" placeholder="Ketik nama atau cabor…" oninput="im29SaringAtlet(this.value)" autocomplete="off">' +
+    '<select class="form-select" size="9" id="im29Atlet" aria-label="Daftar atlet SIMPAS">' + list.map(a => '<option value="' + esc(a.ID) + '" data-cari="' + esc(imNormFE(a.Nama + ' ' + a.Cabor)) + '"' + (saran[a.ID] ? ' selected' : '') + '>' +
+      (saran[a.ID] ? '★ ' : '') + esc(a.Nama) + ' · ' + esc(a.Cabor || '-') + (a.Arsip === 'YA' ? ' (arsip)' : '') + '</option>').join('') + '</select>' +
+    '<div class="form-text">★ = saran dari kecocokan nama. Atlet belum terdaftar? Biarkan menunggu — riwayat masuk otomatis saat akunnya disetujui.</div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-red" id="im29BtnTaut" onclick="im29Taut(' + i + ',$(\'#im29Atlet\').value,this,true)"><i class="bi bi-link-45deg"></i> ' +
+    (p.status === 'TERHUBUNG' ? 'Pindahkan' : 'Tautkan') + '</button>', 'md');
+}
+function im29SaringAtlet(v) {
+  const q = imNormFE(v);
+  $$('#im29Atlet option').forEach(o => { o.hidden = !!q && o.dataset.cari.indexOf(q) < 0; });
+}
+async function im29Taut(i, idAtlet, btn, dariModal) {
+  const p = IM29.data.pasien[i];
+  if (!idAtlet) return showToast('Pilih atlet', 'Pilih atlet SIMPAS tujuan terlebih dahulu.', 'warning');
+  const a = (App.data.atlet || []).find(x => x.ID === idAtlet);
+  if (!dariModal && !(await confirmP('Tautkan riwayat?', '<p>' + p.kasus + ' rekam medis lama <b>' + esc(p.nama) + '</b> akan masuk ke profil <b>' + esc(a ? a.Nama : 'atlet terpilih') + '</b>' +
+    (a ? ' (' + esc(a.Cabor) + ')' : '') + '. Rujukan fisio yang masih berjalan langsung muncul di antrean fisioterapis.</p>', 'Ya, tautkan'))) return;
+  im29Kirim(p, 'TAUT', idAtlet, btn);
+}
+async function im29Aksi(i, aksi, btn) {
+  const p = IM29.data.pasien[i];
+  const tanya = { LEPAS: ['Lepas tautan?', 'Data hasil impor ' + esc(p.nama) + ' akan dihapus dari profil <b>' + esc(p.namaAtlet) + '</b> dan kembali menunggu. Data asli impor tetap tersimpan.', 'Lepas'],
+    ABAIKAN: ['Abaikan riwayat ini?', 'Riwayat ' + esc(p.nama) + ' tidak dimasukkan ke SIMPAS dan tidak ditautkan otomatis. Bisa dipulihkan kapan saja.', 'Abaikan'] }[aksi];
+  if (tanya && !(await confirmP(tanya[0], '<p>' + tanya[1] + '</p>', tanya[2]))) return;
+  im29Kirim(p, aksi, '', btn);
+}
+function im29Kirim(p, aksi, idAtlet, btn) {
+  btnBusy(btn, true, '…');
+  apiT('tautImporMedis', p.kunci, aksi, idAtlet || '').then(r => {
+    closeModal();
+    showToast('Tersimpan', r.message, 'success');
+    IM29.data = null;
+    renderSection('imporMedis');
+    setTimeout(() => refreshData(), 300);
+  }).catch(e => { btnBusy(btn, false); showToast('Gagal', e.message, 'danger'); });
+}
+function im29Detail(i) {
+  const p = IM29.data.pasien[i];
+  openModal('Riwayat lama · ' + p.nama, skeleton(2), '', 'lg');
+  apiT('getImporMedisDetail', p.kunci).then(r => {
+    const d = r.data;
+    $('#appModalBody').innerHTML = '<p class="small text-muted mb-3">' + esc(d.cabor || '-') + ' · ' + d.kasus.length + ' rekam medis dari aplikasi lama' +
+      (p.status === 'TERHUBUNG' ? ' · sudah masuk ke profil <b>' + esc(p.namaAtlet) + '</b>' : '') + '</p>' + d.kasus.map(k => {
+      const kini = k.statusKini || k.statusAwal;
+      return '<div class="card-x card-pad mb-2 im29-kasus"><div class="d-flex flex-wrap gap-2 align-items-center mb-1"><b>' + fmtDate(k.tgl, true) + '</b><span class="small text-muted">' + esc(k.dokter || '-') + '</span>' +
+        '<span class="pill ' + (['SELESAI', 'BATAL', 'TANPA_RUJUKAN'].indexOf(kini) > -1 ? 'p-mute' : 'p-info') + ' ms-auto">' + esc(IM29_INSTR[kini] || kini) + '</span>' +
+        (k.dilanjutkan ? '<span class="pill p-ok"><i class="bi bi-play-circle"></i>dilanjutkan (' + k.sesiKini + ' sesi)</span>' : '') + '</div>' +
+        '<dl class="kv small mb-1"><dt>Diagnosis</dt><dd>' + esc(k.diagnosa || '-') + '</dd>' + (k.instruksi ? '<dt>Rujukan fisio</dt><dd class="pre">' + esc(k.instruksi) + '</dd>' : '') + '</dl>' +
+        (k.fisio.length ? '<div class="table-wrap" style="max-height:none"><table class="table-x"><thead><tr><th>Tanggal</th><th>Fisioterapis</th><th>Tindakan</th><th>VAS</th><th>Catatan</th></tr></thead><tbody>' +
+          k.fisio.map(f => '<tr><td class="mono">' + fmtDate(f.tgl) + '</td><td>' + esc(f.fisio || '-') + '</td><td>' + esc(f.tindakan || '-') + '</td><td class="mono">' +
+            (f.vasAwal === '' && f.vasAkhir === '' ? '-' : esc(f.vasAwal) + ' → ' + esc(f.vasAkhir)) + '</td><td class="small">' + esc(f.catatan || '') + (f.status ? '<div class="text-muted">' + esc(f.status) + '</div>' : '') + '</td></tr>').join('') +
+          '</tbody></table></div>' : '<p class="small text-muted mb-1">Belum ada sesi fisioterapi di aplikasi lama.</p>') +
+        k.fu.map(u => '<div class="notice notice-info small mt-2 mb-0"><i class="bi bi-clipboard-check"></i><div><b>Follow-up ' + fmtDate(u.tgl) + ': ' + esc(u.status) + '</b>' + (u.catatan ? '<div class="pre">' + esc(u.catatan) + '</div>' : '') + '</div></div>').join('') + '</div>';
+    }).join('');
+  }).catch(e => { $('#appModalBody').innerHTML = emptyState('bi-wifi-off', 'Gagal memuat', e.message); });
+}
+
+// ── tab Unggah Data Lama
+function im29Unggah() {
+  const L = IM29.lembar, P = IM29.pindai;
+  const langkah = (no, judul, isi, aktif) => '<div class="im29-langkah' + (aktif ? '' : ' redup') + '"><div class="im29-no">' + no + '</div><div class="grow min-w-0"><h3 class="card-title-x mb-1" style="font-size:16px">' + judul + '</h3>' + isi + '</div></div>';
+  const s1 = '<p class="small text-muted mb-2">Gunakan berkas Excel dari aplikasi lama yang berisi lembar <b>Rekam_Medis</b>, <b>Laporan_Fisio</b>, <b>FollowUp_Medis</b>, dan <b>Data_Atlet</b> (mis. <i>DOKTER_FISIO.xlsx</i>). Berkas dibaca di perangkat ini; yang dikirim ke server hanya isinya.</p>' +
+    '<label class="btn btn-outline-x"><i class="bi bi-file-earmark-excel"></i> ' + (IM29.berkas ? 'Ganti berkas' : 'Pilih berkas .xlsx') + '<input type="file" accept=".xlsx,.xlsm,.xls" hidden onchange="im29PilihBerkas(this)"></label>' +
+    '<div id="im29Baca" class="mt-2">' + (L ? '<div class="small mb-1"><i class="bi bi-file-earmark-check text-success"></i> <b>' + esc(IM29.berkas.nama) + '</b> (' + Math.round(IM29.berkas.ukuran / 1024) + ' KB)</div><div class="d-flex flex-wrap gap-2">' +
+      Object.keys(IM29_NAMA_LEMBAR).map(j => L[j] ? pill('p-ok', 'bi-check2', L[j].nama + ': ' + L[j].n + ' baris') : pill('p-mute', 'bi-dash', IM29_NAMA_LEMBAR[j] + ' tidak ada')).join('') + '</div>' +
+      '<div class="small text-muted mt-1"><i class="bi bi-shield-lock"></i> Kolom <b>Catatan_Psikolog</b> tidak ikut diimpor' + (IM29.catPsi ? ' (' + IM29.catPsi + ' catatan terisi dilewati)' : '') + ' — catatan psikologi tidak dicampur ke rekam medis.</div>' : '') + '</div>';
+  const s2 = '<p class="small text-muted mb-2">Pindai mencocokkan nama & cabor dengan atlet SIMPAS dan nama dokter/fisioterapis dengan akun SIMPAS. <b>Belum ada yang disimpan.</b></p>' +
+    '<button class="btn btn-navy" ' + (L ? '' : 'disabled') + ' onclick="im29Pindai(this)"><i class="bi bi-search"></i> Pindai</button>' + (P ? im29HasilPindai(P) : '');
+  const s3 = '<p class="small text-muted mb-2">Menyimpan semua rekam medis lama, langsung memasukkan riwayat atlet yang cocok, dan menyiapkan sisanya agar masuk otomatis saat akun atletnya disetujui. <b>Aman diulang</b> — rekam medis yang sama tidak menjadi ganda, dan data yang sudah dilanjutkan di SIMPAS tidak ditimpa.</p>' +
+    '<button class="btn btn-red btn-lg" ' + (P ? '' : 'disabled') + ' onclick="im29Jalankan(this)"><i class="bi bi-box-arrow-in-down"></i> Jalankan Impor</button>';
+  return langkah(1, 'Pilih berkas Excel aplikasi lama', s1, true) + langkah(2, 'Pindai & cocokkan', s2, !!L) + langkah(3, 'Jalankan impor', s3, !!P);
+}
+function im29HasilPindai(P) {
+  const R = P.ringkas, akunOpsi = (daftar, pilih) => '<option value="">— Simpan nama saja (tanpa akun) —</option>' + daftar.map(a => '<option value="' + esc(a.ID) + '"' + (a.ID === pilih ? ' selected' : '') + '>' + esc(a.Nama) + '</option>').join('');
+  const tabelPetugas = (judul, ikon, jenis, grup, daftar) => !grup.length ? '' : '<div class="col-lg-6"><div class="sub-box h-100"><b class="small d-block mb-2"><i class="bi ' + ikon + '"></i> ' + judul + '</b>' +
+    grup.map(g => { const pilih = Object.prototype.hasOwnProperty.call(IM29.peta[jenis], g.kunci) ? IM29.peta[jenis][g.kunci] : g.pilih;
+      return '<div class="im29-peta"><div class="min-w-0"><b>' + esc(g.label) + '</b> <span class="small text-muted">' + g.jumlah + '×</span>' +
+        (g.varian.length > 1 ? '<div class="small text-muted text-truncate-2" title="' + esc(g.varian.map(v => v.nama).join(', ')) + '">Ejaan: ' + g.varian.map(v => esc(v.nama) + ' (' + v.n + ')').join(', ') + '</div>' : '') + '</div>' +
+        '<select class="form-select form-select-sm" aria-label="Akun SIMPAS untuk ' + esc(g.label) + '" onchange="IM29.peta.' + jenis + '[\'' + esc(g.kunci) + '\']=this.value">' + akunOpsi(daftar, pilih) + '</select>' +
+        (g.saran && g.saran === pilih ? '<span class="small text-success"><i class="bi bi-magic"></i> saran otomatis</span>' : '') + '</div>'; }).join('') +
+    (daftar.length ? '' : '<p class="small text-muted mb-0">Belum ada akun ' + judul.toLowerCase() + ' aktif di SIMPAS — nama dari aplikasi lama tetap disimpan.</p>') + '</div></div>';
+  const kpi = '<div class="row g-2 mt-2 mb-2">' + k27Kpi('Rekam medis', k27Angka(R.kasus), '#0B2545', 'bi-file-earmark-medical', R.baru + ' baru · ' + R.berubah + ' berubah · ' + R.sama + ' sama') +
+    k27Kpi('Sesi fisio & follow-up', k27Angka(R.sesi + R.fu), '#0E9F9A', 'bi-activity', R.sesi + ' sesi · ' + R.fu + ' follow-up') +
+    k27Kpi('Langsung masuk', k27Angka(R.langsung + R.sudah), '#15803D', 'bi-lightning-charge', R.langsung + ' baru · ' + R.sudah + ' sudah tertaut') +
+    k27Kpi('Menunggu / manual', k27Angka(R.menunggu + R.mirip + R.ganda), '#B45309', 'bi-hourglass-split', R.menunggu + ' menunggu akun · ' + (R.mirip + R.ganda) + ' perlu dicek') + '</div>';
+  const st = R.statusKasus || {};
+  const opsi = R.tanpaMulai ? '<div class="sub-box mt-2"><b class="small d-block mb-1"><i class="bi bi-inbox"></i> ' + R.tanpaMulai + ' rujukan fisio belum pernah dimulai di aplikasi lama</b>' +
+    '<div class="aju-seg"><label><input type="radio" name="im29Tutup" ' + (IM29.opsi.tutupLama ? '' : 'checked') + ' onchange="IM29.opsi.tutupLama=0"> <span><b>Masukkan semua ke antrean</b><br><small>Fisioterapis melihatnya di tab Masuk</small></span></label>' +
+    '<label><input type="radio" name="im29Tutup" ' + (IM29.opsi.tutupLama ? 'checked' : '') + ' onchange="IM29.opsi.tutupLama=30"> <span><b>Tutup yang lebih dari 30 hari</b><br><small>' + R.tanpaMulai30 + ' rujukan lama ditutup, tetap tersimpan di riwayat</small></span></label></div></div>' : '';
+  const pr = P.pasien, tampil = IM29.pratinjauSemua ? pr : pr.slice(0, 12);
+  return '<div class="mt-3">' + kpi +
+    '<div class="small mb-2">Status rujukan fisio setelah impor: ' + Object.keys(st).map(k => '<span class="pill p-mute">' + esc(IM29_INSTR[k] || k) + ': ' + st[k] + '</span>').join(' ') + '</div>' +
+    '<div class="row g-2">' + tabelPetugas('Dokter', 'bi-heart-pulse', 'dokter', P.petugas.dokter, P.akun.dokter) + tabelPetugas('Fisioterapis', 'bi-activity', 'fisio', P.petugas.fisio, P.akun.fisio) + '</div>' +
+    '<div class="form-text mb-1"><i class="bi bi-info-circle"></i> Pilih akun SIMPAS agar rujukan masuk ke antrean petugasnya sendiri. Bila tidak dipilih, nama lama tetap tercatat dan rujukan bisa dilanjutkan oleh fisioterapis mana pun.</div>' +
+    opsi +
+    (P.peringatan.length ? '<details class="acc-x mt-2"><summary><span class="no"><i class="bi bi-exclamation-triangle"></i></span><span class="grow">Perlu diperhatikan (' + P.peringatan.length + ')</span></summary><div class="acc-body"><ul class="small mb-0">' +
+      P.peringatan.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></div></details>' : '') +
+    '<details class="acc-x mt-2" open><summary><span class="no"><i class="bi bi-people"></i></span><span class="grow">Pratinjau pasien (' + pr.length + ')</span></summary><div class="acc-body"><div class="table-wrap" style="max-height:none"><table class="table-x"><thead><tr><th>Pasien (aplikasi lama)</th><th>Cabor</th><th>RM</th><th>Sesi</th><th>Hasil</th></tr></thead><tbody>' +
+      tampil.map(x => { const s = IM29_PRA[x.status] || ['p-mute', 'bi-dot', x.status];
+        return '<tr><td><b>' + esc(x.nama) + '</b>' + (x.alt.length ? '<div class="small text-muted">' + x.alt.map(esc).join(', ') + '</div>' : '') + '</td><td>' + esc(x.cabor || '-') + '</td><td class="mono">' + x.kasus + '</td><td class="mono">' + x.sesi + '</td><td>' +
+          pill(s[0], s[1], s[2]) + (x.ke ? '<div class="small">→ ' + esc(x.ke.nama) + '</div>' : x.saran.length ? '<div class="small text-muted">mirip: ' + x.saran.map(z => esc(z.nama)).join(', ') + '</div>' : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (pr.length > tampil.length ? '<button class="btn btn-sm btn-ghost mt-2" onclick="IM29.pratinjauSemua=true;renderSection(\'imporMedis\')">Tampilkan semua ' + pr.length + ' pasien</button>' : '') + '</div></details></div>';
+}
+function im29Opsi() { return { peta: IM29.peta, tutupLama: IM29.opsi.tutupLama || 0 }; }
+function im29Pindai(btn) {
+  if (!IM29.paket) return;
+  btnBusy(btn, true, 'Memindai…');
+  apiT('imporMedisPindai', IM29.paket, im29Opsi()).then(r => {
+    IM29.pindai = r.data;
+    ['dokter', 'fisio'].forEach(j => r.data.petugas[j].forEach(g => { if (!Object.prototype.hasOwnProperty.call(IM29.peta[j], g.kunci)) IM29.peta[j][g.kunci] = g.pilih; }));
+    renderSection('imporMedis');
+  }).catch(e => { btnBusy(btn, false); showToast('Pindai gagal', e.message, 'danger'); });
+}
+async function im29Jalankan(btn) {
+  const P = IM29.pindai;
+  if (!P || !IM29.paket) return;
+  const R = P.ringkas;
+  if (!(await confirmP('Jalankan impor riwayat medis?', '<p>' + R.kasus + ' rekam medis, ' + R.sesi + ' sesi fisio, dan ' + R.fu + ' follow-up akan disimpan. ' +
+    '<b>' + (R.langsung + R.sudah) + ' pasien</b> langsung masuk ke profil atletnya; <b>' + (R.menunggu + R.mirip + R.ganda) + ' pasien</b> menunggu akun atlet atau ditautkan manual.</p>' +
+    '<p class="small text-muted mb-0">Proses bisa memakan waktu hingga 1 menit. Jangan tutup halaman ini.</p>', 'Ya, jalankan'))) return;
+  btnBusy(btn, true, 'Mengimpor…');
+  apiT('imporMedisJalankan', IM29.paket, im29Opsi()).then(r => {
+    showToast('Impor selesai', r.message, 'success');
+    Object.assign(IM29, { hasil: r.data, data: null, tab: 'status', f: 'SEMUA', pindai: null });
+    renderSection('imporMedis');
+    setTimeout(() => refreshData(), 300);
+  }).catch(e => { btnBusy(btn, false); showToast('Impor gagal', e.message, 'danger'); });
+}
+
+(function panduan29() {
+  if (typeof PANDUAN23 === 'undefined') return;
+  const L = [['Impor riwayat medis aplikasi lama', 'Menu <b>Impor Riwayat Medis Lama</b> → tab <b>Unggah Data Lama</b> → pilih berkas Excel (lembar Rekam_Medis, Laporan_Fisio, FollowUp_Medis, Data_Atlet) → <b>Pindai</b>. ' +
+      'Cocokkan nama dokter & fisioterapis lama dengan akun SIMPAS, lalu <b>Jalankan Impor</b>. Aman diulang.'],
+    ['Tautkan riwayat ke atlet', 'Tab <b>Status & Tautan</b>: riwayat atlet yang nama & cabornya sama langsung masuk. Yang <b>menunggu</b> masuk otomatis saat akun atletnya disetujui. Ejaan berbeda → <b>Hubungkan</b> pada saran atau <b>Pilih atlet…</b>; salah pilih → <b>Pindahkan</b>.']];
+  ['DOKTER', 'SUPERADMIN'].forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(L); });
+  if (PANDUAN23.FISIOTERAPIS) PANDUAN23.FISIOTERAPIS.s = PANDUAN23.FISIOTERAPIS.s.concat([['Lanjutkan sesi dari aplikasi lama', 'Rujukan dari aplikasi lama bertanda <b>Data aplikasi lama</b> di menu <b>Instruksi Dokter</b>, lengkap dengan sesi yang sudah dijalani. ' +
+    'Buka tab <b>Sedang dikerjakan</b> (atau <b>Masuk</b> → <b>Terima</b>) lalu <b>Catat Sesi</b> untuk sesi berikutnya; setelah selesai, <b>Lapor ke Dokter</b>.']]);
 })();

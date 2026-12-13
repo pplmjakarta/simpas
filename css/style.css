@@ -1270,3 +1270,26 @@ body.psi-ujian-aktif > *:not(#psiExam):not(.toast-zone) { visibility: hidden; }
 
 /* ── Absen di luar jam */
 .abs-warn .abs-tolak { color: var(--unfit-tx); font-weight: 700; }
+/* v2.9.0 — Impor Riwayat Medis Lama */
+.im29-langkah { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.im29-langkah:last-child { border-bottom: 0; }
+.im29-langkah.redup { opacity: .55; }
+.im29-no { flex: 0 0 34px; height: 34px; border-radius: 10px; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; }
+[data-theme="dark"] .im29-no { color: #001026; }
+.im29-peta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 46%); gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px dashed var(--border); }
+.im29-peta:first-of-type { border-top: 0; }
+.im29-peta > .small.text-success { grid-column: 2; }
+.im29-kartu { align-items: flex-start; gap: 12px; }
+.im29-saran { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.im29-saran-btn { border: 1px dashed var(--navy); background: var(--surface); color: var(--text); border-radius: 10px; padding: 5px 10px; font-size: 13px; text-align: left; min-height: 38px; }
+.im29-saran-btn small { display: block; color: var(--muted); font-size: 11.5px; }
+.im29-saran-btn:hover, .im29-saran-btn:focus-visible { background: var(--surface-2, #f1f5f9); border-style: solid; }
+.im29-ok { border-left: 4px solid #15803D; }
+.im29-kasus dl.kv { margin-bottom: 4px; }
+@media (max-width: 575.98px) {
+  .im29-peta { grid-template-columns: 1fr; }
+  .im29-peta > .small.text-success { grid-column: 1; }
+  .im29-kartu { flex-direction: column; }
+  .im29-kartu > .d-flex { justify-content: flex-start !important; }
+  .im29-langkah { gap: 10px; }
+}

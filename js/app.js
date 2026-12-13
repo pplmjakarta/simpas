@@ -1,4 +1,4 @@
-/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.8.1 · frontend (GitHub Pages) */
+/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.9.0 · frontend (GitHub Pages) */
 /**
  * ============================================================
  * SIMPAS Terpadu v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
@@ -6371,7 +6371,7 @@ function renderInstruksi(el) {
   else if (dok) tabs = [['evaluasi', 'Menunggu evaluasi', r => r.Status === 'DILAPORKAN' && (is('SUPERADMIN') || !App.ui.instrSaya || r.IDDokter === App.user.ID)],
     ['berjalan', 'Berjalan', r => ['TERKIRIM', 'DITERIMA', 'DIKERJAKAN', 'REVISI'].indexOf(r.Status) > -1 && (is('SUPERADMIN') || !App.ui.instrSaya || r.IDDokter === App.user.ID)],
     ['selesai', 'Selesai', r => ['SELESAI', 'BATAL'].indexOf(r.Status) > -1 && (is('SUPERADMIN') || !App.ui.instrSaya || r.IDDokter === App.user.ID)]];
-  else tabs = [['masuk', 'Masuk', r => instrBisaAmbil(r)], ['dikerjakan', 'Sedang dikerjakan', r => ['DITERIMA', 'DIKERJAKAN'].indexOf(r.Status) > -1 && r.IDPelaksana === App.user.ID],
+  else tabs = [['masuk', 'Masuk', r => instrBisaAmbil(r)], ['dikerjakan', 'Sedang dikerjakan', r => ['DITERIMA', 'DIKERJAKAN'].indexOf(r.Status) > -1 && (r.IDPelaksana === App.user.ID || (!r.IDPelaksana && r.PeranTujuan === role()))],
     ['dilaporkan', 'Menunggu evaluasi', r => r.Status === 'DILAPORKAN'], ['selesai', 'Selesai', r => ['SELESAI', 'BATAL'].indexOf(r.Status) > -1]];
   if (App.ui.instrSaya === undefined) App.ui.instrSaya = is('DOKTER');
   if (!tabs.some(t => t[0] === App.ui.instrTab)) App.ui.instrTab = tabs[0][0];
@@ -6408,7 +6408,8 @@ function instrKartuHTML(r) {
   return '<div class="ant-card ' + (r.Prioritas === 'SEGERA' && ['SELESAI', 'BATAL'].indexOf(r.Status) < 0 ? 'segera' : '') + '" style="--c:' + p[2] + '">' +
     '<div class="d-flex align-items-start gap-3 flex-wrap"><div class="ant-no"><i class="bi ' + p[1] + '"></i></div><div class="grow min-w-0">' +
     '<div class="d-flex align-items-center gap-2 flex-wrap"><b>' + esc(r.NamaAtlet) + '</b><span class="pill p-mute">' + esc(r.Cabor || '-') + '</span>' +
-    (r.Prioritas === 'SEGERA' ? '<span class="pill p-bad"><i class="bi bi-exclamation-triangle"></i>Segera</span>' : '') + '</div>' +
+    (r.Prioritas === 'SEGERA' ? '<span class="pill p-bad"><i class="bi bi-exclamation-triangle"></i>Segera</span>' : '') +
+    (String(r.ID).indexOf('LM-') === 0 ? '<span class="pill p-mute" title="Dipindahkan dari aplikasi lama"><i class="bi bi-box-arrow-in-down"></i>Data aplikasi lama</span>' : '') + '</div>' +
     '<div class="small"><span style="color:' + p[2] + ';font-weight:700">' + esc(p[0]) + '</span> · ' + esc(r.Tindakan) + '</div>' +
     '<div class="small text-muted">dr. ' + esc(r.NamaDokter).replace(/^dr\.?\s*/i, '') + ' · ' + fmtDate(r.Tanggal) + (r.TargetTanggal ? ' · mulai ≤ ' + fmtDate(r.TargetTanggal) : '') +
     (r.NamaPelaksana ? ' · dilaksanakan ' + esc(r.NamaPelaksana) : r.NamaPetugasTujuan ? ' · untuk ' + esc(r.NamaPetugasTujuan) : '') + '</div>' +
