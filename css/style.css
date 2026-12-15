@@ -1319,3 +1319,28 @@ body.psi-ujian-aktif > *:not(#psiExam):not(.toast-zone) { visibility: hidden; }
   .und-bar-aksi { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1.4fr; }
   .und-bar-aksi .btn { justify-content: center; }
 }
+/* ═══ v2.11.0 — foto acuan, cedera otomatis, impor hasil tes psikologi ═══ */
+.fa-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2, #F1F5F9); border: 1px solid var(--line, #E2E8F0); }
+.fa-bar .grow { flex: 1 1 auto; }
+.fa-tabel td { vertical-align: top; }
+.fa-tabel .btn { white-space: nowrap; }
+.cd211 .form-section-title { flex-wrap: wrap; row-gap: 2px; }
+.cd211 .cd211-mode { display: flex; flex-wrap: wrap; gap: 6px; }
+.cd211 .cd211-mode button { white-space: normal; text-align: left; }
+.cd211-usul { border-left: 4px solid transparent; transition: border-color .15s; }
+.cd211-usul.on { border-left-color: #DC2626; }
+.cd211-usul details ul { padding-left: 18px; }
+.psi211-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.psi211-tes { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line, #E2E8F0); background: var(--surface, #fff); color: inherit; min-height: 64px; }
+.psi211-tes small { color: var(--muted, #64748B); }
+.psi211-tes:hover { border-color: #94A3B8; }
+.psi211-tes.on { border-color: #0B2545; box-shadow: 0 0 0 3px rgba(11, 37, 69, .12); }
+.psi211-tabel select { min-width: 190px; }
+@media (max-width: 640px) {
+  .fa-bar { padding: 10px 12px; }
+  .fa-bar .grow { display: none; }
+  .fa-tabel .text-end .d-flex { justify-content: flex-start !important; }
+  .psi211-grid { grid-template-columns: 1fr; }
+  .cd211 #cdTebakInfo { flex: 1 0 100%; margin-left: 0 !important; }
+  .psi211-tabel select { min-width: 0; width: 100%; }
+}

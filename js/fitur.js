@@ -2571,7 +2571,7 @@ const T27_DASH = {};
 ['SUPERADMIN', 'PIMPINAN', 'PENGAWAS', 'KOORDINATOR', 'MONITORING', 'DINAS'].forEach(p => { T27_DASH[p] = [['getDashboardV2', ['@T']]]; });
 const T27_RAHASIA = /^(getImporMedis\w*|getRiwayatMedisAtlet|getBerkas\w*|getFotoBukti|getBiodata\w*|getAksesAkun|getSystemInfo|prestasiBukti|fotoLatihan|psiGambar|getBootstrap|getPublicData|logoAktif|statusRahasia|supaStatus)$/;
 const T27_BELAJAR_AWAL = ["ajukanLayanan", "approveAccount", "batalPengajuanLayanan", "batalUsulJadwal", "bersihkanDataDemo", "hapusCedera", "hapusPrestasi", "hapusProgramLatihan", "hapusProgres", "hapusUnitLatihan", "kirimHasilLatihan", "psiAksiSesi", "psiTesDuplikat", "psiTesHapus", "psiTesStatus", "putuskanJadwalUlang", "selesaiPengajuanLayanan", "simpanCedera", "simpanJamAturan", "simpanPrestasi", "simpanProgramLatihan", "simpanProgres", "simpanUnitLatihan", "supaAturMode", "tambahPenangananCedera", "tinjauPengajuanLayanan", "ubahStatusAtlet", "updateAccount", "usulJadwalUlang", "verifikasiPrestasi"];
-const T27_JANGAN = /^(unduhData|imporMedis\w*|tautImporMedis|login|logout|logoutSemua|logClientEvent|kirimAntreanNotif|psiSimpanJawaban|psiLapor|uploadBerkas|daftarWajah|submitPresensi|submitLayanan|submitLogbook|backupNow|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|imporBiodata|imporTracer|migrasi\w+|supa\w+)$/;
+const T27_JANGAN = /^(cdPindai\w*|psiImpor\w*|resetFotoAcuan|ingatkanFotoAcuan|unduhData|imporMedis\w*|tautImporMedis|login|logout|logoutSemua|logClientEvent|kirimAntreanNotif|psiSimpanJawaban|psiLapor|uploadBerkas|daftarWajah|submitPresensi|submitLayanan|submitLogbook|backupNow|eksporRekapLengkap|eksporKeuangan|unduhRekapPresensiPdf|imporBiodata|imporTracer|migrasi\w+|supa\w+)$/;
 
 function t27Simpan(k, v) { try { localStorage.setItem('simpas_t27_' + k, JSON.stringify(v)); } catch (e) {} }
 function t27Baca(k, d) { try { const v = JSON.parse(localStorage.getItem('simpas_t27_' + k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
@@ -3348,4 +3348,741 @@ function prgRekap(el, v) {
   const L = [['Pusat Unduhan Data', 'Menu <b>Pusat Unduhan Data</b> (atau kartu di <b>Laporan</b>) → pilih periode & cabor → centang jenis data → <b>Excel (1 berkas)</b> atau <b>PDF</b>. Bisa juga per jenis dengan tombol Excel/PDF di sampingnya.'],
     ['Kondisi & Progres per cabor', '<b>Kondisi & Progres Atlet</b> → saring <b>cabor</b> → <b>Rekap per cabor</b> untuk melihat semua atlet; tombol <b>Excel</b>/<b>PDF</b> mengunduh atlet yang dibuka atau semua atlet di cabor itu.']];
   UND_PERAN.forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(L); });
+})();
+// ════════════════════════════════════════════════════════════════════════════
+// v2.11.0 — (1) Foto acuan presensi: Super Admin & Tim Monitoring bisa menyetujui, reset, dan mengingatkan
+//           (2) Rekap cedera otomatis dari pemeriksaan dokter, sesi terapi, dan pelaksanaan instruksi + pindai pemeriksaan lama
+//           (3) Psikolog: impor massal hasil tes (PPI, RESTQ-Sport, tes buatan sendiri) + opsi Kondisi Awal
+// ════════════════════════════════════════════════════════════════════════════
+const V211 = () => (V2().v211 || { kap: {} });
+App.f211 = App.f211 || { fa: null, faF: { tab: 'PERLU', peran: '', cabor: '', q: '' }, faPilih: {}, pindai: null, pindaiPilih: {}, psi: null };
+
+// <cdTebak> — fungsi murni, disalin apa adanya ke frontend oleh build26.py (satu sumber aturan)
+const CD_BAGIAN_KATA = [
+  ['Kepala/leher', /\b(kepala|leher|neck|cervical|servikal|cranial|kranial|concussion|gegar otak|wajah|hidung|mata)\b/i],
+  ['Bahu', /\b(bahu|shoulder|rotator\s*cuff|deltoid|supraspinatus|infraspinatus|teres|glenohumeral|ac\s*joint|akromioklavikular|impingement|labrum)\b/i],
+  ['Punggung atas', /\b(punggung atas|upper[\s-]*(mid[\s-]*)?back|thorac\w*|thorak\w*|torakal|periscapular|scapula\w*|skapula|rhomboid|trapz|trapezius)\b/i],
+  ['Siku', /\b(siku|elbow|epicondyl\w*|epikondil\w*|olecranon)\b/i],
+  ['Pergelangan tangan', /\b(pergelangan tangan|wrist|carpal|tfcc|ecu|de\s*quervain|radiocarpal)\b/i],
+  ['Lengan bawah', /\b(lengan bawah|forearm|lower arm|antebrachi\w*|pronator|supinator|flexor communis)\b/i],
+  ['Lengan atas', /\b(lengan atas|upper arm|biceps brachii|triceps|humerus)\b/i],
+  ['Tangan/jari', /\b(tangan|jari tangan|manus|finger|thumb|ibu jari|metacarpal\w*|mcp|pip joint|palmar)\b/i],
+  ['Dada/rusuk', /\b(dada|rusuk|iga|costa\w*|chest|rib|ribs|pectoral\w*|pec\s*(major|minor)|sternum)\b/i],
+  ['Perut', /\b(perut|abdomen|abdominal|rectus abdominis|oblique)\b/i],
+  ['Punggung bawah', /\b(punggung bawah|pinggang|lumbal|lumbar|lumbosacral|low back|lbp|hnp|sciatica|ischialgia|ql|quadratus lumborum|sakral|sacral|si joint)\b/i],
+  ['Panggul/hip', /\b(panggul|hip|coxa|pelvis|pelvic|glute\w*|bokong|psoas|iliopsoas|piriformis|proximal femur|trochanter\w*)\b/i],
+  ['Selangkangan', /\b(selangkangan|groin|adductor|adduktor|add\s*(magnus|longus)|gracilis|inguinal|pubalgia)\b/i],
+  ['Paha belakang', /\b(paha belakang|hamstring\w*|semi\s*tm|semitendinosus|semimembranosus|biceps femoris)\b/i],
+  ['Paha depan', /\b(paha depan|paha|quadricep\w*|kuadrisep|quads?|vastus|rectus femoris|thigh)\b/i],
+  ['Lutut', /\b(lutut|knee|genu|patella\w*|pfps|patellofemoral|menisk\w*|menisc\w*|acl|pcl|mcl|lcl|plica|jumper'?s? knee|pes anserine|hoffa|popliteus|it band|itb)\b/i],
+  ['Tulang kering', /\b(tulang kering|shin\s*splints?|tibia\w*|lower leg|medial tibial stress|mtss|tibialis)\b/i],
+  ['Betis', /\b(betis|calf|gastroc\w*|soleus|achilles)\b/i],
+  ['Pergelangan kaki', /\b(pergelangan kaki|ankle|engkel|atfl|ptfl|cfl|talofibular|deltoid complex|syndesmos\w*|peroneus|peroneal|retrocalcaneal)\b/i],
+  ['Kaki/jari kaki', /\b(kaki|telapak kaki|jari kaki|pedis|foot|toe|toes|hallucis|hallux|mtp|metatars\w*|plantar|calcaneus|tumit|heel|great toe)\b/i]
+];
+const CD_JENIS_KATA = [
+  ['Fraktur', /\b(fraktur|fracture|patah|retak tulang|stress fraktur)\b/i],
+  ['Dislokasi/subluksasi', /\b(dislokasi|dislocation|subluksasi|subluxation|lepas sendi)\b/i],
+  ['Cedera kepala/gegar otak', /\b(concussion|gegar otak|cedera kepala|commotio)\b/i],
+  ['Sprain ligamen', /\b(sprain|keseleo|terkilir|ligamen\w*|ligament\w*|instability|instabilitas|atfl|ptfl|acl|mcl|lcl|pcl|acl-r)\b/i],
+  ['Strain otot', /\b(strain|otot tertarik|tegang otot|muscle tear|robekan otot)\b/i],
+  ['Kontusio/memar', /\b(kontusio|contusio\w*|memar|lebam|hematom\w*|bruise|bone bruise|benturan)\b/i],
+  ['Tendinopati', /\b(tendin\w*|tendon\w*|tenosynovitis|tenosinovitis|epicondylitis|epikondilitis|jumper'?s? knee|fasciitis|fasiitis)\b/i],
+  ['Kram otot', /\b(kram|cramp|spasme?|spasm)\b/i],
+  ['Luka/laserasi', /\b(luka|laserasi|lacerat\w*|vulnus|abrasi|lecet|ve)\b/i],
+  ['Nyeri punggung', /\b(lbp|low back pain|nyeri punggung|nyeri pinggang|back pain|sciatica|ischialgia|hnp)\b/i]
+];
+const CD_UMUM_KATA = /\b(cedera|injury|injuries|trauma|nyeri|sakit|pain|overuse|syndrome|sindrom|bursitis|impingement|tightness|snapping|post op|pasca operasi|rehabilitasi|ngilu|bengkak|swelling|edema|tear|robek|lesi|lesion|susp|pfps|patellofemoral|shin\s*splints?|mtss|medial tibial stress|tfcc|plica|hoffa)\b/i;
+const CD_BAGIAN_KETAT = { 'Perut': 1, 'Kepala/leher': 1, 'Dada/rusuk': 1 };   // keluhan umum (sakit kepala, nyeri perut) bukan cedera kecuali ada kata jenis cedera
+const CD_BUKAN_KATA = /\b(ispa|influenza|flu|demam|febris|batuk|pilek|faringitis|tonsilitis|gastritis|gerd|dispepsia|diare|gingg?ivitis|karies|anemia|hipertensi|asma|dermatitis|alergi|konjungtivitis|vertigo|migrain|sakit kepala|cephalgia|insomnia|common cold)\b/i;
+function cdTebak_(teks, jenisPeriksa) {
+  const T = String(teks || '').replace(/['’]s\b/gi, 's').replace(/\s+/g, ' ').trim();
+  const out = { cedera: false, yakin: '', BagianTubuh: '', Sisi: '-', Jenis: '', Tingkat: 'RINGAN', Konteks: 'LATIHAN', Mekanisme: 'LAINNYA' };
+  if (!T) return out;
+  const pertama = (daftar, s) => { let best = null, pos = 1e9; daftar.forEach(d => { const m = d[1].exec(s); if (m && m.index < pos) { pos = m.index; best = d[0]; } }); return best; };
+  const periksaCedera = /cedera|rehabilitasi/i.test(String(jenisPeriksa || ''));
+  const segmen = T.split(/\s*[,;+]\s*|\s+(?:dan|serta)\s+(?=[A-Za-z])/).filter(x => x.trim());
+  let pilih = null;
+  for (const s of segmen.concat([T])) {
+    const bag = pertama(CD_BAGIAN_KATA, s), jen = pertama(CD_JENIS_KATA, s), umum = CD_UMUM_KATA.test(s) && !(bag && CD_BAGIAN_KETAT[bag] && !(bag === 'Kepala/leher' && /\b(leher|neck|cervical|servikal)\b/i.test(s)));
+    if (!jen && CD_BUKAN_KATA.test(s)) continue;
+    if (jen === 'Nyeri punggung' || jen === 'Cedera kepala/gegar otak') { pilih = { s: s, bag: bag || (jen === 'Nyeri punggung' ? 'Punggung bawah' : 'Kepala/leher'), jen: jen }; break; }
+    if (bag && (jen || umum || periksaCedera)) { pilih = { s: s, bag: bag, jen: jen || 'Lainnya' }; break; }
+    if (jen) { pilih = { s: s, bag: 'Lainnya', jen: jen }; break; }
+  }
+  if (!pilih) {
+    if (CD_BUKAN_KATA.test(T) || !periksaCedera) return out;
+    pilih = { s: T, bag: pertama(CD_BAGIAN_KATA, T) || 'Lainnya', jen: pertama(CD_JENIS_KATA, T) || 'Lainnya' };
+  }
+  const s = pilih.s;
+  out.cedera = true;
+  out.yakin = pilih.jen !== 'Lainnya' && pilih.bag !== 'Lainnya' ? 'tinggi' : 'sedang';
+  out.BagianTubuh = pilih.bag; out.Jenis = pilih.jen;
+  out.Sisi = /\b(ds|bilateral|kedua(nya)? sisi|both)\b/i.test(s) ? 'KEDUANYA' : /\b(dx|dextra|dekstra|kanan|right|d)\b|\(d\)/i.test(s) ? 'KANAN' :
+    /\b(sin|sinistra|kiri|left|s)\b|\(s\)/i.test(s) ? 'KIRI' : '-';
+  out.Tingkat = /\b(grade\s*(3|iii)|derajat\s*(3|iii)|total|rupture?|ruptur|complete|komplit|fraktur|fracture|patah|dislokasi|dislocation|post op|pasca operasi|acl-r|berat|severe)\b/i.test(T) ? 'BERAT' :
+    /\b(grade\s*(2|ii)|derajat\s*(2|ii)|partial|parsial|sedang|moderate|tear|robek)\b/i.test(T) ? 'SEDANG' : 'RINGAN';
+  out.Konteks = /\b(pertandingan|bertanding|tanding|kompetisi|match|lomba|kejuaraan|turnamen|game)\b/i.test(T) ? 'PERTANDINGAN' : 'LATIHAN';
+  out.Mekanisme = /\b(overuse|berulang|kronis|chronic|stress|pfps|shin\s*splints?|mtss|tendin\w*|fasciitis|bursitis|impingement|epicondylitis|syndrome|sindrom)\b/i.test(s) ? 'OVERUSE' :
+    /\b(kontusio|contusio\w*|contusion|memar|benturan|terbentur|tabrakan|kontak|ditendang|jatuh|collision|tackle|dislokasi|fraktur|fracture|concussion)\b/i.test(s) ? 'KONTAK' :
+    /\b(sprain|strain|terkilir|keseleo|landing|mendarat|twist\w*|memutar|terpelintir|tear)\b/i.test(s) ? 'NON_KONTAK' : 'LAINNYA';
+  return out;
+}
+// </cdTebak>
+
+(function pasang211() {
+  const FA = M('fotoAcuan', 'bi-person-bounding-box', 'Foto Acuan Presensi');
+  ['SUPERADMIN', 'MONITORING'].forEach(r => sisipMenu(r, 'monitor', [FA]));
+  sisipMenu('PSIKOLOG', 'psiTes', [M('psiImpor', 'bi-cloud-arrow-up', 'Impor Hasil Tes')]);
+  SEC_MOD.fotoAcuan = 'mod.presensi';
+  SEC_MOD.psiImpor = 'mod.psikologi';
+  RENDERERS.fotoAcuan = renderFotoAcuan;
+  RENDERERS.psiImpor = renderPsiImpor;
+  if (typeof FA_DESK !== 'undefined') Object.assign(FA_DESK, {
+    fotoAcuan: 'Setujui, reset, dan ingatkan foto acuan (wajah) presensi setiap akun',
+    psiImpor: 'Impor banyak hasil PPI, RESTQ, atau tes buatan sendiri sekaligus dari Excel'
+  });
+  const _badge = window.navBadgeV2;
+  window.navBadgeV2 = function (sec) {
+    if (sec === 'fotoAcuan' && V211().kap.fotoAcuan) return Number(V211().wajahMenunggu) || 0;
+    return _badge(sec);
+  };
+  const _pp = window.presPill;
+  window.presPill = function (s) { return s === 'DIRESET' ? pill('p-warn', 'bi-arrow-counterclockwise', 'Direset admin') : _pp(s); };
+})();
+
+// ═══════════════════════════════════════════════ 1. FOTO ACUAN PRESENSI
+const FA211_TAB = [['PERLU', 'Perlu tindakan'], ['MENUNGGU', 'Menunggu persetujuan'], ['BELUM', 'Belum / direset'], ['AKTIF', 'Aktif'], ['SEMUA', 'Semua']];
+function fa211Cocok(a, tab) {
+  if (tab === 'SEMUA') return true;
+  if (tab === 'AKTIF') return a.Status === 'AKTIF';
+  if (tab === 'MENUNGGU') return !!a.IDMenunggu;
+  if (tab === 'BELUM') return ['BELUM', 'DITOLAK', 'DIRESET'].indexOf(a.Status) > -1;
+  return !!a.IDMenunggu || a.Status !== 'AKTIF';
+}
+function fa211Muat(paksa) {
+  if (App.f211.fa && !paksa) return Promise.resolve(App.f211.fa);
+  return apiT('getFotoAcuan').then(r => {
+    App.f211.fa = r.data;
+    if (V2().v211) V2().v211.wajahMenunggu = r.data.akun.filter(a => a.IDMenunggu).length;
+    return r.data;
+  });
+}
+function renderFotoAcuan(el) {
+  const head = pageHead('Presensi', 'Foto Acuan Presensi', 'Foto acuan (wajah) dipakai untuk mencocokkan swafoto saat presensi. Setujui foto baru, reset foto yang bermasalah agar pengguna merekam ulang, dan ingatkan yang belum merekam.',
+    '<button class="btn btn-outline-x" onclick="App.f211.fa=null;renderSection(\'fotoAcuan\')"><i class="bi bi-arrow-clockwise"></i> Muat ulang</button>');
+  const d = App.f211.fa;
+  if (!d) {
+    el.innerHTML = head + skeleton(4);
+    fa211Muat().then(() => { if (App.section === 'fotoAcuan') renderSection('fotoAcuan'); }).catch(e => { el.innerHTML = head + emptyState('bi-wifi-off', 'Gagal memuat', e.message); });
+    return;
+  }
+  const f = App.f211.faF, A = d.akun, P = App.f211.faPilih;
+  const L = A.filter(a => fa211Cocok(a, f.tab) && (!f.peran || a.Peran === f.peran) && (!f.cabor || a.Cabor === f.cabor) && (!f.q || a.Nama.toLowerCase().indexOf(f.q.toLowerCase()) > -1));
+  Object.keys(P).forEach(k => { if (!L.some(a => a.ID === k)) delete P[k]; });
+  const nPilih = Object.keys(P).length, belum = A.filter(a => ['BELUM', 'DITOLAK', 'DIRESET'].indexOf(a.Status) > -1);
+  const belumL = L.filter(a => ['BELUM', 'DITOLAK', 'DIRESET'].indexOf(a.Status) > -1);
+  const peran = Array.from(new Set(A.map(a => a.Peran))).sort((x, y) => k27Peran(x).localeCompare(k27Peran(y))), cabor = Array.from(new Set(A.map(a => a.Cabor).filter(x => x))).sort();
+  const hitung = t => A.filter(a => fa211Cocok(a, t)).length;
+  el.innerHTML = head + (d.wajahAktif ? '' : '<div class="notice notice-info mb-3"><i class="bi bi-info-circle"></i><div>Verifikasi wajah saat presensi sedang <b>nonaktif</b> (Pengaturan → Fitur). Foto acuan tetap bisa dikelola dan berlaku saat fitur dinyalakan kembali.</div></div>') +
+    '<div class="row g-3 mb-3">' + k27Kpi('Foto acuan aktif', k27Angka(A.filter(a => a.Status === 'AKTIF').length), '#15803D', 'bi-person-check', 'dari ' + k27Angka(A.length) + ' akun') +
+    k27Kpi('Menunggu persetujuan', k27Angka(A.filter(a => a.IDMenunggu).length), '#D97706', 'bi-hourglass-split', '') +
+    k27Kpi('Belum / ditolak / direset', k27Angka(belum.length), '#DC2626', 'bi-person-x', '') +
+    k27Kpi('Sudah diingatkan', k27Angka(belum.filter(a => a.Ingat).length), '#1D4ED8', 'bi-bell', 'dari yang belum') + '</div>' +
+    '<div class="card-x">' + k27Tabs('fotoAcuan', FA211_TAB.map(t => [t[0], t[1], hitung(t[0])]), f.tab).replace(/App\.k27\.tab\.fotoAcuan=/g, 'App.f211.faF.tab=') + '<div class="card-pad">' +
+    '<div class="d-flex flex-wrap gap-2 mb-3"><input class="form-control" style="max-width:240px" type="search" placeholder="Cari nama" aria-label="Cari nama" value="' + esc(f.q) + '" oninput="App.f211.faF.q=this.value;clearTimeout(App.f211.tq);App.f211.tq=setTimeout(()=>renderSection(\'fotoAcuan\'),250)">' +
+    '<select class="form-select" style="max-width:190px" aria-label="Peran" onchange="App.f211.faF.peran=this.value;renderSection(\'fotoAcuan\')"><option value="">Semua peran</option>' + peran.map(p => '<option value="' + p + '" ' + (f.peran === p ? 'selected' : '') + '>' + esc(k27Peran(p)) + '</option>').join('') + '</select>' +
+    (cabor.length > 1 ? '<select class="form-select" style="max-width:170px" aria-label="Cabor" onchange="App.f211.faF.cabor=this.value;renderSection(\'fotoAcuan\')"><option value="">Semua cabor</option>' + cabor.map(c => '<option ' + (f.cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' : '') +
+    (belumL.length ? '<button class="btn btn-navy ms-auto" onclick="fa211Ingatkan(' + JSON.stringify(belumL.map(a => a.ID)).replace(/"/g, '&quot;') + ')"><i class="bi bi-bell"></i> Ingatkan semua yang belum (' + belumL.length + ')</button>' : '') + '</div>' +
+    (nPilih ? '<div class="fa-bar mb-3"><b>' + nPilih + ' akun dipilih</b><span class="grow"></span><button class="btn btn-sm btn-navy" onclick="fa211Ingatkan(Object.keys(App.f211.faPilih))"><i class="bi bi-bell"></i> Ingatkan</button>' +
+      '<button class="btn btn-sm btn-outline-danger" onclick="fa211Reset(Object.keys(App.f211.faPilih))"><i class="bi bi-arrow-counterclockwise"></i> Reset foto acuan</button><button class="btn btn-sm btn-ghost" onclick="App.f211.faPilih={};renderSection(\'fotoAcuan\')">Batal pilih</button></div>' : '') +
+    (L.length ? '<div class="table-wrap"><table class="table-x stack fa-tabel"><thead><tr><th style="width:34px"><input type="checkbox" class="form-check-input" aria-label="Pilih semua" ' + (nPilih && nPilih === L.length ? 'checked' : '') +
+      ' onchange="fa211PilihSemua(this.checked)"></th><th>Nama</th><th>Foto acuan</th><th>Pengingat</th><th class="text-end">Tindakan</th></tr></thead><tbody>' + L.map(fa211Baris).join('') + '</tbody></table></div>'
+      : emptyState('bi-person-bounding-box', f.tab === 'PERLU' ? 'Semua beres' : 'Tidak ada akun', f.tab === 'PERLU' ? 'Semua akun sudah punya foto acuan aktif dan tidak ada yang menunggu persetujuan.' : 'Ubah filter untuk melihat akun lain.')) + '</div></div>';
+}
+function fa211Baris(a) {
+  const P = App.f211.faPilih;
+  let st = presPill(a.Status === 'BELUM' ? 'BELUM' : a.Status);
+  let ket = a.Status === 'AKTIF' ? 'sejak ' + fmtDate(String(a.TglAktif).substring(0, 10)) : a.Status === 'BELUM' ? (a.LastLogin ? 'masuk terakhir ' + fmtDate(String(a.LastLogin).substring(0, 10)) : 'belum pernah masuk') :
+    (a.Catatan ? esc(a.Catatan) : '') + (a.Oleh ? ' · ' + esc(a.Oleh) : '') + (a.TglUbah ? ' · ' + fmtDate(String(a.TglUbah).substring(0, 10)) : '');
+  if (a.IDMenunggu) { st += a.Status === 'AKTIF' ? ' ' + pill('p-warn', 'bi-hourglass-split', 'Pengganti menunggu') : ''; ket = 'dikirim ' + fmtDate(String(a.TglKirim).substring(0, 10)) + (a.Kualitas ? ' · kualitas ' + esc(a.Kualitas) : '') + (a.Status === 'AKTIF' ? ' · ' + ket : ''); }
+  const ig = a.Ingat ? '<span class="small">' + a.Ingat.n + '× · ' + fmtDate(String(a.Ingat.t).substring(0, 10)) + '</span><div class="small text-muted">' + esc(a.Ingat.o || '') + '</div>' : '<span class="small text-muted">—</span>';
+  let aksi = '';
+  if (a.IDMenunggu) aksi += '<button class="btn btn-sm btn-navy" onclick="fa211Tinjau(\'' + a.ID + '\')"><i class="bi bi-patch-check"></i> Tinjau & setujui</button>';
+  else if (a.Status === 'AKTIF') aksi += '<button class="btn btn-sm btn-outline-x" onclick="fa211Lihat(\'' + a.ID + '\')"><i class="bi bi-image"></i> Lihat</button>';
+  if (a.Status === 'AKTIF' || a.IDMenunggu) aksi += '<button class="btn btn-sm btn-outline-danger" onclick="fa211Reset([\'' + a.ID + '\'])"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>';
+  if (['BELUM', 'DITOLAK', 'DIRESET'].indexOf(a.Status) > -1 && !a.IDMenunggu) aksi += '<button class="btn btn-sm btn-outline-x" onclick="fa211Ingatkan([\'' + a.ID + '\'])"><i class="bi bi-bell"></i> Ingatkan</button>';
+  return '<tr><td><input type="checkbox" class="form-check-input" aria-label="Pilih ' + esc(a.Nama) + '" ' + (P[a.ID] ? 'checked' : '') + ' onchange="fa211Pilih(\'' + a.ID + '\',this.checked)"></td>' +
+    '<td><b>' + esc(a.Nama) + '</b><div class="small text-muted">' + esc(k27Peran(a.Peran)) + (a.Cabor ? ' · ' + esc(a.Cabor) : '') + '</div></td><td>' + st + '<div class="small text-muted">' + ket + '</div></td><td>' + ig + '</td>' +
+    '<td class="text-end"><div class="d-flex flex-wrap gap-1 justify-content-end">' + aksi + '</div></td></tr>';
+}
+function fa211Pilih(id, on) { if (on) App.f211.faPilih[id] = 1; else delete App.f211.faPilih[id]; renderSection('fotoAcuan'); }
+function fa211PilihSemua(on) {
+  const d = App.f211.fa, f = App.f211.faF;
+  App.f211.faPilih = {};
+  if (on) d.akun.filter(a => fa211Cocok(a, f.tab) && (!f.peran || a.Peran === f.peran) && (!f.cabor || a.Cabor === f.cabor) && (!f.q || a.Nama.toLowerCase().indexOf(f.q.toLowerCase()) > -1)).forEach(a => App.f211.faPilih[a.ID] = 1);
+  renderSection('fotoAcuan');
+}
+function fa211Cari(id) { return ((App.f211.fa || {}).akun || []).find(a => a.ID === id); }
+function fa211Foto(kotak, idWajah, cap) {
+  apiT('getFotoBukti', 'WAJAH', '', idWajah).then(r => { const b = $(kotak); if (b) b.innerHTML = '<img src="' + r.data.url + '" alt="' + esc(cap) + '"><span class="cap">' + esc(cap) + '</span>'; })
+    .catch(e => { const b = $(kotak); if (b) b.innerHTML = '<span class="cap">' + esc(cap) + '</span><small class="p-3 text-center">' + esc(e.message) + '</small>'; });
+}
+function fa211Lihat(id) {
+  const a = fa211Cari(id); if (!a) return;
+  openModal('Foto acuan · ' + a.Nama, '<div class="photo-pair"><div class="photo-frame" id="faAktif"><span class="cap">Memuat…</span></div></div><p class="small text-muted mt-2 mb-0">Aktif sejak ' + fmtDate(String(a.TglAktif).substring(0, 10)) + (a.Sumber === 'ADMIN' ? ' · didaftarkan admin' : ' · rekam mandiri') + '.</p>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Tutup</button><button class="btn btn-outline-danger" onclick="closeModal();fa211Reset([\'' + a.ID + '\'])"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>');
+  fa211Foto('#faAktif', a.IDAktif, 'Foto acuan aktif');
+}
+function fa211Tinjau(id) {
+  const a = fa211Cari(id); if (!a || !a.IDMenunggu) return;
+  openModal('Tinjau foto acuan · ' + a.Nama, '<div class="small text-muted mb-2">' + esc(k27Peran(a.Peran)) + (a.Cabor ? ' · ' + esc(a.Cabor) : '') + ' · dikirim ' + fmtDateTime(a.TglKirim) + '</div>' +
+    '<div class="photo-pair mb-3"><div class="photo-frame" id="faBaru"><span class="cap">Memuat…</span></div><div class="gauge" style="--v:' + (Number(a.Kualitas) || 0) + '"><b>' + esc(a.Kualitas || '—') + '</b></div>' +
+    '<div class="photo-frame" id="faLama"><span class="cap">Acuan lama</span><small class="p-3 text-center">' + (a.IDAktif ? 'Memuat…' : 'Belum ada acuan') + '</small></div></div>' +
+    '<p class="small text-muted">Pastikan foto menampilkan wajah orang yang benar, jelas, dan menghadap depan. Bila disetujui, acuan lama diganti.</p>' +
+    '<label class="form-label" for="faCatat">Catatan keputusan</label><textarea class="form-control" id="faCatat" rows="2" maxlength="300" placeholder="Wajib diisi bila ditolak"></textarea>',
+    '<button class="btn btn-outline-x" style="color:#B91C1C" id="faTolak"><i class="bi bi-x-octagon"></i> Tolak</button><button class="btn btn-success-x" id="faSetuju"><i class="bi bi-patch-check"></i> Setujui</button>', 'lg');
+  fa211Foto('#faBaru', a.IDMenunggu, 'Foto baru');
+  if (a.IDAktif) fa211Foto('#faLama', a.IDAktif, 'Acuan lama');
+  const putus = (ok, b) => {
+    const note = $('#faCatat').value.trim();
+    if (!ok && note.length < 3) return markInvalid($('#faCatat'), 'Alasan penolakan wajib diisi.');
+    btnBusy(b, true, 'Menyimpan…');
+    apiT('putuskanWajah', a.IDMenunggu, ok, note).then(r => {
+      closeModal(); showToast(ok ? 'Disetujui' : 'Ditolak', r.message, ok ? 'success' : 'info');
+      fa211Muat(true).then(() => { renderNavigation(); if (App.section === 'fotoAcuan') renderSection('fotoAcuan'); });
+    }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+  $('#faSetuju').onclick = function () { putus(true, this); };
+  $('#faTolak').onclick = function () { putus(false, this); };
+}
+function fa211Reset(ids) {
+  const d = App.f211.fa, L = ids.map(fa211Cari).filter(a => a && (a.Status === 'AKTIF' || a.IDMenunggu));
+  if (!L.length) return showToast('Tidak ada yang direset', 'Akun terpilih belum punya foto acuan aktif. Gunakan "Ingatkan".', 'info');
+  openModal('Reset foto acuan', '<p class="small mb-2">' + (L.length === 1 ? 'Foto acuan <b>' + esc(L[0].Nama) + '</b>' : '<b>' + L.length + ' foto acuan</b>') + ' akan dinonaktifkan. Pengguna diminta merekam ulang saat membuka aplikasi; sampai itu, presensinya ditandai untuk ditinjau.</p>' +
+    (L.length > 1 ? '<div class="small text-muted mb-2">' + L.slice(0, 8).map(a => esc(a.Nama)).join(', ') + (L.length > 8 ? ' dan ' + (L.length - 8) + ' lainnya' : '') + '</div>' : '') +
+    '<label class="form-label" for="faAlasan">Alasan <span class="req">*</span></label><select class="form-select mb-2" onchange="if(this.value)$(\'#faAlasan\').value=this.value"><option value="">— pilih alasan cepat —</option>' +
+    ['Foto buram / gelap', 'Wajah tidak menghadap depan', 'Bukan foto orang yang bersangkutan', 'Penampilan berubah (rambut, kacamata, berat badan)', 'Skor wajah presensi sering di bawah ambang'].map(x => '<option>' + esc(x) + '</option>').join('') + '</select>' +
+    '<input class="form-control" id="faAlasan" maxlength="300" placeholder="Tulis alasan">' +
+    (d.email ? '<label class="form-check mt-2"><input class="form-check-input" type="checkbox" id="faKabari" checked> <span class="form-check-label small">Kirim email pemberitahuan ke pengguna</span></label>' : ''),
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-danger" id="faResetOk"><i class="bi bi-arrow-counterclockwise"></i> Reset ' + (L.length > 1 ? L.length + ' foto' : 'foto acuan') + '</button>');
+  $('#faResetOk').onclick = function () {
+    const al = $('#faAlasan').value.trim();
+    if (al.length < 3) return markInvalid($('#faAlasan'), 'Tulis alasan reset.');
+    btnBusy(this, true, 'Mereset…');
+    apiT('resetFotoAcuan', L.map(a => a.ID), al, !!($('#faKabari') && $('#faKabari').checked)).then(r => {
+      closeModal(); showToast('Foto acuan direset', r.message, 'success'); App.f211.faPilih = {};
+      fa211Muat(true).then(() => { renderNavigation(); if (App.section === 'fotoAcuan') renderSection('fotoAcuan'); });
+    }).catch(e => { btnBusy(this, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+function fa211Ingatkan(ids) {
+  const d = App.f211.fa, L = ids.map(fa211Cari).filter(a => a && ['BELUM', 'DITOLAK', 'DIRESET'].indexOf(a.Status) > -1 && !a.IDMenunggu);
+  if (!L.length) return showToast('Tidak ada yang diingatkan', 'Akun terpilih sudah punya foto acuan aktif atau sedang menunggu persetujuan.', 'info');
+  openModal('Ingatkan rekam foto acuan', '<p class="small mb-2">Pengingat dikirim ke <b>' + L.length + ' akun</b>' + (d.email ? ' lewat email dan' : '') + ' tampil sebagai pemberitahuan saat pengguna membuka aplikasi.</p>' +
+    (L.length > 1 ? '<div class="small text-muted mb-2">' + L.slice(0, 8).map(a => esc(a.Nama)).join(', ') + (L.length > 8 ? ' dan ' + (L.length - 8) + ' lainnya' : '') + '</div>' : '') +
+    '<label class="form-label" for="faPesan">Pesan tambahan <span class="text-muted small">(opsional)</span></label><input class="form-control" id="faPesan" maxlength="300" placeholder="mis. Paling lambat Jumat sebelum latihan pagi">',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-navy" id="faIngatOk"><i class="bi bi-bell"></i> Kirim pengingat</button>');
+  $('#faIngatOk').onclick = function () {
+    btnBusy(this, true, 'Mengirim…');
+    apiT('ingatkanFotoAcuan', L.map(a => a.ID), $('#faPesan').value.trim()).then(r => {
+      closeModal(); showToast('Pengingat terkirim', r.message, 'success'); App.f211.faPilih = {};
+      fa211Muat(true).then(() => { if (App.section === 'fotoAcuan') renderSection('fotoAcuan'); });
+    }).catch(e => { btnBusy(this, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+// ── sisi pengguna: pemberitahuan reset/pengingat saat membuka aplikasi & di halaman Presensi
+function wj211Info() {
+  const w = V211().wajah, st = V2().wajahSaya;
+  if (!w || !subOk('sub.wajah') || st === 'AKTIF' || st === 'MENUNGGU') return null;
+  return { st: st, alasan: w.status === st ? w.alasan : '', pengingat: w.pengingat };
+}
+function wj211Pesan(i) {
+  return i.st === 'DIRESET' ? 'Foto acuan presensi Anda <b>direset admin</b>' + (i.alasan ? ': <i>' + esc(i.alasan) + '</i>' : '') + '. Rekam ulang agar presensi Anda bisa dicocokkan kembali.'
+    : i.st === 'DITOLAK' ? 'Foto acuan Anda <b>ditolak</b>' + (i.alasan ? ': <i>' + esc(i.alasan) + '</i>' : '') + '. Rekam ulang di tempat terang.'
+      : 'Admin mengingatkan Anda untuk <b>merekam foto acuan presensi</b>. Rekam sekali saja; 3 foto diambil otomatis.';
+}
+function wj211Popup() {
+  const i = wj211Info();
+  if (!i || !i.pengingat || App.section === 'presensi') return;
+  const kunci = 'wjIngat_' + App.user.ID;
+  if (store.get(kunci, '') === i.pengingat.t) return;
+  store.set(kunci, i.pengingat.t);
+  openModal('Foto acuan presensi', '<div class="d-flex gap-3 align-items-start"><span class="lay-ic" style="--c:#D97706"><i class="bi bi-person-bounding-box"></i></span><div><p class="mb-2">' + wj211Pesan(i) + '</p>' +
+    (i.pengingat.p && i.st !== 'DIRESET' ? '<div class="small mb-2">Pesan admin: <i>' + esc(i.pengingat.p) + '</i></div>' : '') +
+    '<ul class="small mb-0"><li>Tempat terang, cahaya dari depan.</li><li>Tanpa masker, topi, atau kacamata gelap.</li><li>Pegang HP setinggi mata, wajah memenuhi oval.</li></ul></div></div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Nanti</button><button class="btn btn-navy" onclick="closeModal();navigateTo(\'presensi\')"><i class="bi bi-camera"></i> Rekam sekarang</button>');
+}
+(function pasangPengguna211() {
+  const _rs = window.renderSection;
+  window.renderSection = function (sec) {
+    const h = _rs.apply(this, arguments);
+    try {
+      if (sec === 'presensi') {
+        const i = wj211Info(), el = document.getElementById('section-presensi');
+        if (i && (i.alasan || i.pengingat) && el && !el.querySelector('.wj211-notice'))
+          el.insertAdjacentHTML('afterbegin', '<div class="notice notice-amber wj211-notice mb-3"><i class="bi bi-person-bounding-box"></i><div>' + wj211Pesan(i) + (i.pengingat && i.pengingat.p && i.st !== 'DIRESET' ? '<div class="small mt-1">Pesan admin: <i>' + esc(i.pengingat.p) + '</i></div>' : '') + '</div></div>');
+      } else if (!App.f211.popupCek && App.data && App.data.v2) { App.f211.popupCek = 1; setTimeout(wj211Popup, 900); }
+    } catch (e) { console.warn('wj211', e); }
+    return h;
+  };
+})();
+
+// ═══════════════════════════════════════════════ 2. CEDERA OTOMATIS DARI PEMERIKSAAN
+const CD211_FASE_AWAL = { 'Cedera Akut': 'AKUT', 'Kontrol Rehabilitasi': 'REHABILITASI' };
+function cd211Aktif(idAtlet) { return (V27().cedera || []).filter(c => c.IDAtlet === idAtlet && c.Status !== 'SEMBUH').sort((a, b) => String(b.TanggalCedera).localeCompare(String(a.TanggalCedera))); }
+function cd211DenganRef(ref) { return (V27().cedera || []).find(c => parseJSON(c.Penanganan, []).some(p => p && p.ref === ref)) || null; }
+function cd211Upsert(c) {
+  if (!c || !V2().v27) return;
+  const L = V2().v27.cedera || (V2().v27.cedera = []), i = L.findIndex(x => x.ID === c.ID);
+  if (i > -1) L[i] = c; else L.unshift(c);
+}
+function cd211Opt(arr, cur, lbl) { return arr.map(x => '<option value="' + esc(x) + '" ' + (cur === x ? 'selected' : '') + '>' + esc(lbl ? lbl[x] || x : x) + '</option>').join(''); }
+const CD211_LBL = { sisi: { '-': 'Tidak berlaku', KIRI: 'Kiri', KANAN: 'Kanan', KEDUANYA: 'Keduanya' }, tingkat: { RINGAN: 'Ringan', SEDANG: 'Sedang', BERAT: 'Berat' },
+  konteks: { LATIHAN: 'Latihan', PERTANDINGAN: 'Pertandingan', LAINNYA: 'Lainnya' }, mek: { NON_KONTAK: 'Non-kontak', KONTAK: 'Kontak/benturan', OVERUSE: 'Overuse (berulang)', LAINNYA: 'Lainnya' } };
+// ── blok "Cedera" di form pemeriksaan (SOAP)
+function cd211SoapBlok() {
+  const K = V27().cederaKonst;
+  return '<div class="form-section mb-4 cd211" id="cdBlok"><div class="form-section-title"><i class="bi bi-bandaid text-danger"></i> Rekap Cedera <span class="pill p-mute">otomatis</span><span class="ms-auto small fw-normal text-muted" id="cdTebakInfo"></span></div>' +
+    '<div class="seg-x cd211-mode mb-2" role="radiogroup" id="cdMode"></div><div id="cdIsi"></div>' +
+    '<div class="form-text"><i class="bi bi-info-circle"></i> Terisi otomatis dari keluhan & diagnosis — periksa sebelum menyimpan. Saat disimpan, pemeriksaan ini langsung masuk <b>Rekap Cedera</b>; sesi fisioterapi berikutnya tercatat sebagai treatment.</div></div>';
+}
+function cd211SoapIsi(st) {
+  const K = V27().cederaKonst, aktif = cd211Aktif(st.idAtlet), mode = $('#cdMode'), isi = $('#cdIsi');
+  if (!mode || !isi) return;
+  const pil = [['', 'Bukan cedera']].concat(aktif.map(c => ['L:' + c.ID, 'Lanjutan: ' + c.Jenis + ' · ' + c.BagianTubuh])).concat([['BARU', 'Cedera baru']]);
+  const nilai = st.mode === 'LANJUT' ? 'L:' + st.IDCedera : st.mode === 'BARU' ? 'BARU' : '';
+  mode.innerHTML = pil.map(p => '<button type="button" role="radio" aria-checked="' + (nilai === p[0]) + '" class="' + (nilai === p[0] ? 'active' : '') + '" data-v="' + esc(p[0]) + '">' + esc(p[1]) + '</button>').join('');
+  $$('button', mode).forEach(b => b.onclick = () => { st.manual = true; const v = b.dataset.v; st.mode = v === 'BARU' ? 'BARU' : v ? 'LANJUT' : ''; st.IDCedera = v.indexOf('L:') === 0 ? v.substring(2) : ''; cd211SoapIsi(st); cd211Simpan(); });
+  if (st.mode === 'BARU') {
+    isi.innerHTML = '<div class="row g-2"><div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdTgl">Tanggal cedera</label><input type="date" class="form-control form-control-sm" id="cdTgl" max="' + todayISO() + '" value="' + esc(st.TanggalCedera || '') + '"></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdBag">Bagian tubuh</label><select class="form-select form-select-sm" id="cdBag">' + cd211Opt(K.bagian, st.BagianTubuh) + '</select></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdSisi">Sisi</label><select class="form-select form-select-sm" id="cdSisi">' + cd211Opt(['-', 'KIRI', 'KANAN', 'KEDUANYA'], st.Sisi, CD211_LBL.sisi) + '</select></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdJenis">Jenis cedera</label><select class="form-select form-select-sm" id="cdJenis">' + cd211Opt(K.jenis, st.Jenis) + '</select></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdTingkat">Tingkat</label><select class="form-select form-select-sm" id="cdTingkat">' + cd211Opt(['RINGAN', 'SEDANG', 'BERAT'], st.Tingkat, CD211_LBL.tingkat) + '</select></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdFase">Fase</label><select class="form-select form-select-sm" id="cdFase">' + cd211Opt(K.fase, st.Fase || 'AKUT', K.faseLabel) + '</select></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdKonteks">Terjadi saat</label><select class="form-select form-select-sm" id="cdKonteks">' + cd211Opt(['LATIHAN', 'PERTANDINGAN', 'LAINNYA'], st.Konteks, CD211_LBL.konteks) + '</select></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdMek">Mekanisme</label><select class="form-select form-select-sm" id="cdMek">' + cd211Opt(['NON_KONTAK', 'KONTAK', 'OVERUSE', 'LAINNYA'], st.Mekanisme, CD211_LBL.mek) + '</select></div>' +
+      '<div class="col-12 col-md-4"><label class="form-label small mb-1" for="cdKembali">Perkiraan kembali latihan</label><input type="date" class="form-control form-control-sm" id="cdKembali" value="' + esc(st.PerkiraanKembali || '') + '"></div></div>';
+  } else if (st.mode === 'LANJUT') {
+    const c = aktif.find(x => x.ID === st.IDCedera) || {};
+    isi.innerHTML = '<div class="small mb-2">' + esc(c.Jenis || '') + ' · ' + esc(c.BagianTubuh || '') + ' sejak ' + fmtDate(c.TanggalCedera) + ' · fase sekarang ' + k27Fase(c.Fase) + '</div>' +
+      '<div class="row g-2"><div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdFase">Fase setelah pemeriksaan</label><select class="form-select form-select-sm" id="cdFase"><option value="">Tetap (' + esc((K.faseLabel || {})[c.Fase] || c.Fase || '') + ')</option>' +
+      K.fase.filter(x => x !== c.Fase).map(x => '<option value="' + x + '" ' + (st.Fase === x ? 'selected' : '') + '>' + esc(K.faseLabel[x]) + '</option>').join('') + '</select></div>' +
+      '<div class="col-6 col-md-4"><label class="form-label small mb-1" for="cdKembali">Perkiraan kembali</label><input type="date" class="form-control form-control-sm" id="cdKembali" value="' + esc(st.PerkiraanKembali || c.PerkiraanKembali || '') + '"></div></div>';
+  } else isi.innerHTML = '';
+  $$('input,select', isi).forEach(x => x.addEventListener('change', () => { st.manual = true; cd211Baca(st); cd211Simpan(); }));
+}
+function cd211Baca(st) {
+  const v = id => ($('#' + id) || {}).value;
+  if (st.mode === 'BARU') Object.assign(st, { TanggalCedera: v('cdTgl'), BagianTubuh: v('cdBag'), Sisi: v('cdSisi'), Jenis: v('cdJenis'), Tingkat: v('cdTingkat'), Fase: v('cdFase'), Konteks: v('cdKonteks'), Mekanisme: v('cdMek'), PerkiraanKembali: v('cdKembali') });
+  else if (st.mode === 'LANJUT') Object.assign(st, { Fase: v('cdFase') || '', PerkiraanKembali: v('cdKembali') || '' });
+}
+function cd211Simpan() { const f = $('#soapForm'); if (f) f.dispatchEvent(new Event('change')); }
+/** Tebak ulang dari isi form selama dokter belum mengubah blok cedera secara manual. */
+function cd211SoapTebak(st) {
+  const f = $('#soapForm'); if (!f) return;
+  const idAtlet = ($('#soapAtlet') || {}).value || '';
+  if (idAtlet !== st.idAtlet) { st.idAtlet = idAtlet; if (st.mode === 'LANJUT' && !cd211Aktif(idAtlet).some(c => c.ID === st.IDCedera)) { st.mode = ''; st.manual = false; } }
+  const teks = [f.Asesmen && f.Asesmen.value, f.Subjektif && f.Subjektif.value, f.Objektif && f.Objektif.value].filter(x => x).join(' ; ');
+  const t = cdTebak_(teks, f.JenisPemeriksaan ? f.JenisPemeriksaan.value : '');
+  const info = $('#cdTebakInfo');
+  if (info) info.innerHTML = t.cedera ? '<i class="bi bi-magic"></i> Terdeteksi: ' + esc(t.Jenis) + ' · ' + esc(t.BagianTubuh) + (t.Sisi !== '-' ? ' ' + esc(CD211_LBL.sisi[t.Sisi].toLowerCase()) : '') : teks ? 'Tidak terdeteksi cedera' : '';
+  if (!st.manual && !st.terkunci) {
+    if (t.cedera) {
+      const aktif = cd211Aktif(idAtlet), sama = aktif.find(c => c.BagianTubuh === t.BagianTubuh);
+      if (sama) Object.assign(st, { mode: 'LANJUT', IDCedera: sama.ID, Fase: '' });
+      else Object.assign(st, { mode: 'BARU', IDCedera: '', TanggalCedera: (f.Tanggal || {}).value || todayISO(), BagianTubuh: t.BagianTubuh, Sisi: t.Sisi, Jenis: t.Jenis, Tingkat: t.Tingkat,
+        Konteks: t.Konteks, Mekanisme: t.Mekanisme, Fase: CD211_FASE_AWAL[(f.JenisPemeriksaan || {}).value] || 'AKUT' });
+    } else Object.assign(st, { mode: '', IDCedera: '' });
+  }
+  cd211SoapIsi(st);
+}
+(function pasangSoap211() {
+  const _render = window.renderSoap;
+  window.renderSoap = function (el) {
+    _render(el);
+    const f = $('#soapForm'), anchor = f && f.querySelector('.status-pick');
+    if (!f || !anchor || !V27().cederaKonst || !(V27().cederaKonst.bagian || []).length || !V27().kap.cederaTulis) return;
+    const e = App.ui.editSoap || {}, cur = e.soapId ? byId('soap', e.soapId) : null;
+    const draft = cur ? null : store.get('draftSoap_' + App.user.ID + '_' + (e.soapId || e.atletId || 'baru'), null);
+    anchor.closest('.mb-3').insertAdjacentHTML('beforebegin', cd211SoapBlok());
+    const st = { idAtlet: ($('#soapAtlet') || {}).value || '', manual: false, terkunci: false, mode: '' };
+    const lama = cur ? cd211DenganRef('SOAP:' + cur.ID) : null;
+    if (lama) Object.assign(st, lama.Status !== 'SEMBUH' && parseJSON(lama.Penanganan, [])[0] && parseJSON(lama.Penanganan, [])[0].ref === 'SOAP:' + cur.ID
+      ? { mode: 'BARU', TanggalCedera: lama.TanggalCedera, BagianTubuh: lama.BagianTubuh, Sisi: lama.Sisi, Jenis: lama.Jenis, Tingkat: lama.Tingkat, Konteks: lama.Konteks, Mekanisme: lama.Mekanisme, Fase: lama.Fase, PerkiraanKembali: lama.PerkiraanKembali }
+      : { mode: 'LANJUT', IDCedera: lama.ID }, { manual: true, terkunci: true });
+    else if (cur) Object.assign(st, { manual: true, terkunci: true });   // pemeriksaan lama tanpa cedera: jangan menebak diam-diam
+    if (draft && draft.Cedera && draft.Cedera.mode !== undefined) {
+      Object.assign(st, draft.Cedera, { manual: !!draft.Cedera.manual });
+      if (st.mode === 'BARU' && cd211Aktif(st.idAtlet).some(c => c.BagianTubuh === st.BagianTubuh)) st.manual = false;   // cedera itu sudah tercatat → tebak ulang (lanjutan)
+    }
+    App.f211.soapSt = st;
+    cd211SoapTebak(st);
+    let t = 0;
+    const tebak = () => { clearTimeout(t); t = setTimeout(() => cd211SoapTebak(st), 350); };
+    ['Asesmen', 'Subjektif', 'Objektif'].forEach(n => f[n] && f[n].addEventListener('input', tebak));
+    if (f.JenisPemeriksaan) f.JenisPemeriksaan.addEventListener('change', tebak);
+    const sel = $('#soapAtlet'); if (sel && sel.tagName === 'SELECT') sel.addEventListener('change', tebak);
+  };
+  RENDERERS.soap = window.renderSoap;
+  const _collect = window.collectSoap;
+  window.collectSoap = function () {
+    const fd = _collect.apply(this, arguments), st = App.f211.soapSt;
+    if (st && $('#cdBlok')) {
+      cd211Baca(st);
+      fd.Cedera = st.mode === 'BARU' ? { mode: 'BARU', TanggalCedera: st.TanggalCedera, BagianTubuh: st.BagianTubuh, Sisi: st.Sisi, Jenis: st.Jenis, Tingkat: st.Tingkat, Fase: st.Fase, Konteks: st.Konteks, Mekanisme: st.Mekanisme, PerkiraanKembali: st.PerkiraanKembali, manual: st.manual }
+        : st.mode === 'LANJUT' ? { mode: 'LANJUT', IDCedera: st.IDCedera, Fase: st.Fase, PerkiraanKembali: st.PerkiraanKembali, manual: st.manual } : { mode: '', manual: st.manual };
+    }
+    return fd;
+  };
+})();
+// ── sesi terapi: pilih cedera yang ditangani
+(function pasangTerapi211() {
+  const _render = window.renderTerapi;
+  window.renderTerapi = function (el) {
+    _render(el);
+    const sel = $('#terAtlet'), f = $('#terapiForm');
+    if (!sel || !f || !V27().kap.cederaTangani) return;
+    const e = App.ui.editTerapi || {}, cur = e.terapiId ? byId('terapi', e.terapiId) : null;
+    const lama = cur ? cd211DenganRef('TERAPI:' + cur.ID) : null;
+    const wadah = sel.closest('.col-12');
+    if (!wadah) return;
+    wadah.insertAdjacentHTML('afterend', '<div class="col-12" id="terCedWrap"></div>');
+    const isi = () => {
+      const w = $('#terCedWrap'); if (!w) return;
+      const aktif = cd211Aktif(sel.value);
+      if (!sel.value || (!aktif.length && !lama)) { w.innerHTML = ''; return; }
+      let def = lama ? lama.ID : '';
+      if (!lama && !cur) {
+        if (aktif.length === 1 && is('FISIOTERAPIS')) def = aktif[0].ID;
+        else {
+          const label = $$('#bmEditor .bm-part.on').map(x => x.getAttribute('aria-label') || x.dataset.label || '').join(' ');
+          const t = label ? cdTebak_(label + ' nyeri', '') : null, m = t && t.cedera ? aktif.find(c => c.BagianTubuh === t.BagianTubuh) : null;
+          def = m ? m.ID : '';
+        }
+      }
+      const pil = aktif.concat(lama && !aktif.some(c => c.ID === lama.ID) ? [lama] : []);
+      w.innerHTML = '<label class="form-label" for="terCedera"><i class="bi bi-bandaid text-danger"></i> Penanganan untuk cedera</label><select class="form-select" id="terCedera"><option value="">Tidak terkait cedera</option>' +
+        pil.map(c => '<option value="' + c.ID + '" ' + (def === c.ID ? 'selected' : '') + '>' + esc(c.Jenis + ' · ' + c.BagianTubuh + (c.Sisi && c.Sisi !== '-' ? ' ' + c.Sisi.toLowerCase() : '') + ' (sejak ' + fmtDate(c.TanggalCedera) + ')') + '</option>').join('') +
+        '</select><div class="form-text">Sesi ini otomatis tercatat sebagai treatment di Rekap Cedera.</div>';
+    };
+    isi();
+    sel.addEventListener('change', isi);
+    const bm = $('#bmEditor'); if (bm) bm.addEventListener('click', () => { if (!lama && !cur && $('#terCedera') && !$('#terCedera').dataset.ubah) setTimeout(isi, 50); });
+    f.addEventListener('change', ev => { if (ev.target && ev.target.id === 'terCedera') ev.target.dataset.ubah = 1; });
+  };
+  RENDERERS.terapi = window.renderTerapi;
+  const _collect = window.collectTerapi;
+  window.collectTerapi = function () {
+    const d = _collect.apply(this, arguments), s = $('#terCedera');
+    if (s) d.IDCedera = s.value;
+    return d;
+  };
+})();
+// ── draf form tidak boleh tersimpan ulang setelah dikirim (simpan-draf tertunda bisa jalan sesudah draf dihapus)
+(function pasangDraf211() {
+  if (typeof store === 'undefined' || !store.set) return;
+  const _set = store.set.bind(store);
+  store.set = function (k, v) {
+    if (/^draft(Soap|Terapi)_/.test(String(k)) && App.ui && App.ui.dirty === false) return;
+    return _set(k, v);
+  };
+})();
+// ── simpan pemeriksaan/sesi → perbarui daftar cedera di perangkat
+(function pasangOptimistic211() {
+  const _opt = window.optimistic;
+  window.optimistic = function (o) {
+    if (o && (o.call === 'saveSoap' || o.call === 'saveTerapi')) {
+      const mapAsli = o.map;
+      o.map = res => {
+        let r = res;
+        if (o.call === 'saveSoap' && res.data && res.data.cedera) cd211Upsert(res.data.cedera);
+        if (o.call === 'saveTerapi' && res.data && res.data._cedera) { cd211Upsert(res.data._cedera); r = Object.assign({}, res, { data: Object.assign({}, res.data) }); delete r.data._cedera; }
+        return mapAsli ? mapAsli(r) : r.data;
+      };
+    }
+    return _opt.apply(this, arguments);
+  };
+})();
+// ── halaman Rekap Cedera: tab "Usulan dari pemeriksaan" + penanda tautan otomatis
+(function pasangCedera211() {
+  const _kartu = window.k27CederaKartu;
+  window.k27CederaKartu = function (c) {
+    const h = _kartu(c), pen = parseJSON(c.Penanganan, []);
+    const nS = pen.filter(p => p && /^SOAP:/.test(p.ref || '')).length, nT = pen.filter(p => p && /^(TERAPI|INSTR):/.test(p.ref || '')).length;
+    if (!nS && !nT) return h;
+    return h.replace('<details class="mt-2">', '<div class="small text-muted mt-1"><i class="bi bi-link-45deg"></i> Tercatat otomatis: ' + (nS ? nS + ' pemeriksaan dokter' : '') + (nS && nT ? ' · ' : '') + (nT ? nT + ' sesi terapi' : '') + '</div><details class="mt-2">');
+  };
+  const _render = window.renderCedera;
+  window.renderCedera = function (el) {
+    _render(el);
+    if (!V211().kap.cederaPindai || is('ATLET')) return;
+    const tabs = el.querySelector('.tabs-x'), aktif = App.k27.tab.cedera === 'pindai';
+    if (tabs) tabs.insertAdjacentHTML('beforeend', '<button role="tab" aria-selected="' + aktif + '" class="' + (aktif ? 'active' : '') + '" onclick="App.k27.tab.cedera=\'pindai\';renderSection(\'cedera\')">Usulan dari pemeriksaan' +
+      (App.f211.pindai ? ' <span class="badge-x">' + App.f211.pindai.grup.length + '</span>' : '') + '</button>');
+    if (aktif && el.lastElementChild) el.lastElementChild.outerHTML = '<div id="cdPindaiBox">' + cd211PindaiHTML() + '</div>';
+  };
+  RENDERERS.cedera = window.renderCedera;
+})();
+function cd211PindaiHTML() {
+  const P = App.f211.pindai, K = V27().cederaKonst, pil = App.f211.pindaiPilih;
+  const atas = '<div class="card-x card-pad mb-3"><div class="d-flex flex-wrap gap-2 align-items-end"><div class="grow min-w-0" style="min-width:220px"><b>Pindai pemeriksaan yang belum masuk rekap</b>' +
+    '<div class="small text-muted">Membaca diagnosis & keluhan semua pemeriksaan dokter (termasuk rekam medis lama hasil impor), lalu mengusulkan data cedera beserta sesi fisioterapinya. <b>Belum ada yang disimpan</b> sampai Anda menekan Simpan.</div></div>' +
+    '<div><label class="form-label small mb-1" for="cdpDari">Dari</label><input type="date" class="form-control form-control-sm" id="cdpDari" value="' + esc((P && P.dari) || '') + '"></div>' +
+    '<div><label class="form-label small mb-1" for="cdpSampai">Sampai</label><input type="date" class="form-control form-control-sm" id="cdpSampai" value="' + esc((P && P.sampai) || '') + '"></div>' +
+    '<button class="btn btn-navy" onclick="cd211Pindai(this)"><i class="bi bi-search"></i> ' + (P ? 'Pindai ulang' : 'Pindai pemeriksaan') + '</button></div></div>';
+  if (!P) return atas;
+  if (!P.grup.length) return atas + emptyState('bi-check2-circle', 'Tidak ada usulan', P.dipindai + ' pemeriksaan dipindai; semuanya sudah masuk rekap cedera atau bukan cedera (' + P.bukanCedera + ').');
+  const n = Object.keys(pil).length;
+  return atas + '<div class="fa-bar mb-3"><b>' + P.grup.length + ' usulan cedera</b><span class="small text-muted">dari ' + P.dipindai + ' pemeriksaan · ' + P.bukanCedera + ' bukan cedera</span><span class="grow"></span>' +
+    '<button class="btn btn-sm btn-ghost" onclick="cd211PilihSemua(\'semua\')">Pilih semua</button><button class="btn btn-sm btn-ghost" onclick="cd211PilihSemua(\'yakin\')">Hanya yang yakin</button>' +
+    '<button class="btn btn-sm btn-ghost" onclick="cd211PilihSemua(\'\')">Kosongkan</button><button class="btn btn-sm btn-red" ' + (n ? '' : 'disabled') + ' onclick="cd211PindaiSimpan(this)"><i class="bi bi-box-arrow-in-down"></i> Simpan ' + n + ' ke rekap</button></div>' +
+    '<div class="d-grid gap-2">' + P.grup.map((g, i) => {
+      const sel = (k, arr, lbl) => '<select class="form-select form-select-sm" aria-label="' + k + '" onchange="App.f211.pindai.grup[' + i + '].' + k + '=this.value">' + cd211Opt(arr, g[k], lbl) + '</select>';
+      return '<div class="card-x card-pad cd211-usul' + (pil[g.kunci] ? ' on' : '') + '"><div class="d-flex gap-2 align-items-start"><input type="checkbox" class="form-check-input mt-1" aria-label="Pilih usulan ' + esc(g.NamaAtlet) + '" ' + (pil[g.kunci] ? 'checked' : '') +
+        ' onchange="cd211Pilih(\'' + g.kunci + '\',this.checked)"><div class="grow min-w-0"><div class="d-flex flex-wrap gap-2 align-items-center"><b>' + esc(g.NamaAtlet) + '</b><span class="small text-muted">' + esc(g.Cabor) + '</span>' +
+        (g.yakin === 'tinggi' ? pill('p-ok', 'bi-check2', 'Yakin') : pill('p-warn', 'bi-question-circle', 'Periksa')) + (g.lama ? pill('p-info', 'bi-clock-history', 'Data aplikasi lama') : '') +
+        (g.IDCedera ? pill('p-info', 'bi-link-45deg', 'Lanjutan: ' + g.CederaLabel) : '') + '</div>' +
+        '<div class="small text-muted mb-2">' + fmtDate(g.awal) + (g.akhir !== g.awal ? ' – ' + fmtDate(g.akhir) : '') + ' · ' + g.soap.length + ' pemeriksaan' + (g.sesi ? ' · ' + g.sesi + ' sesi fisioterapi' : '') + '</div>' +
+        (g.IDCedera ? '' : '<div class="row g-2 mb-2"><div class="col-6 col-md-3">' + sel('BagianTubuh', K.bagian) + '</div><div class="col-6 col-md-3">' + sel('Jenis', K.jenis) + '</div><div class="col-4 col-md-2">' +
+          sel('Sisi', ['-', 'KIRI', 'KANAN', 'KEDUANYA'], CD211_LBL.sisi) + '</div><div class="col-4 col-md-2">' + sel('Tingkat', ['RINGAN', 'SEDANG', 'BERAT'], CD211_LBL.tingkat) + '</div><div class="col-4 col-md-2">' + sel('Fase', K.fase, K.faseLabel) + '</div></div>') +
+        '<details><summary class="small fw-semibold">Pemeriksaan (' + g.soap.length + ')</summary><ul class="small mb-0 mt-1">' + g.soap.map(s => '<li>' + fmtDate(s.Tanggal) + ' · ' + esc(s.Asesmen) + (s.Dokter ? ' <span class="text-muted">— ' + esc(s.Dokter) + '</span>' : '') + '</li>').join('') + '</ul></details>' +
+        '</div></div></div>';
+    }).join('') + '</div>' + (P.terpotong ? '<p class="small text-muted mt-2">Ditampilkan 600 usulan terbaru. Simpan dulu, lalu pindai ulang untuk sisanya.</p>' : '');
+}
+function cd211Pindai(btn) {
+  const dari = ($('#cdpDari') || {}).value || '', sampai = ($('#cdpSampai') || {}).value || '';
+  btnBusy(btn, true, 'Memindai…');
+  apiT('cdPindaiPemeriksaan', { dari: dari, sampai: sampai }).then(r => {
+    App.f211.pindai = Object.assign(r.data, { dari: dari, sampai: sampai });
+    App.f211.pindaiPilih = {};
+    r.data.grup.filter(g => g.yakin === 'tinggi').forEach(g => App.f211.pindaiPilih[g.kunci] = 1);
+    renderSection('cedera');
+  }).catch(e => { btnBusy(btn, false); showToast('Gagal memindai', e.message, 'danger'); });
+}
+function cd211Pilih(k, on) { if (on) App.f211.pindaiPilih[k] = 1; else delete App.f211.pindaiPilih[k]; const b = $('#cdPindaiBox'); if (b) b.innerHTML = cd211PindaiHTML(); }
+function cd211PilihSemua(m) {
+  App.f211.pindaiPilih = {};
+  (App.f211.pindai.grup || []).forEach(g => { if (m === 'semua' || (m === 'yakin' && g.yakin === 'tinggi')) App.f211.pindaiPilih[g.kunci] = 1; });
+  const b = $('#cdPindaiBox'); if (b) b.innerHTML = cd211PindaiHTML();
+}
+function cd211PindaiSimpan(btn) {
+  const P = App.f211.pindai, items = P.grup.filter(g => App.f211.pindaiPilih[g.kunci]).map(g => ({ IDAtlet: g.IDAtlet, soapIds: g.soap.map(s => s.ID), IDCedera: g.IDCedera,
+    BagianTubuh: g.BagianTubuh, Jenis: g.Jenis, Sisi: g.Sisi, Tingkat: g.Tingkat, Konteks: g.Konteks, Mekanisme: g.Mekanisme, Fase: g.Fase }));
+  if (!items.length) return;
+  btnBusy(btn, true, 'Menyimpan…');
+  apiT('cdPindaiSimpan', items).then(r => {
+    showToast('Rekap cedera diperbarui', r.message, 'success');
+    const sudah = {}; items.forEach(it => it.soapIds.forEach(id => sudah[id] = 1));
+    P.grup = P.grup.filter(g => !g.soap.some(s => sudah[s.ID]));
+    App.f211.pindaiPilih = {};
+    refreshData(false);
+    renderSection('cedera');
+  }).catch(e => { btnBusy(btn, false); showToast('Gagal', e.message, 'danger'); });
+}
+
+// ═══════════════════════════════════════════════ 3. IMPOR HASIL TES PSIKOLOGI
+const PSI211 = () => App.f211.psi || (App.f211.psi = { jenis: '', idTes: '', mode: '', info: null, opsi: { tanggal: todayISO(), awal: true, akses: 'TERBATAS', arah: 'NAIK', kunci: false, cabor: '' }, berkas: null, baris: null, pratinjau: null, hasil: null });
+function psi211Norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function psi211Kunci(h) { return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function renderPsiImpor(el) {
+  const S = PSI211(), v26 = V2().v26 || {}, tes = ((v26.psi || {}).kelola || []).filter(t => Number(t.JumlahSoal) > 0);
+  const langkah = (no, judul, isi, aktif) => '<div class="im29-langkah' + (aktif ? '' : ' redup') + '"><div class="im29-no">' + no + '</div><div class="grow min-w-0"><h3 class="card-title-x mb-1" style="font-size:16px">' + judul + '</h3>' + isi + '</div></div>';
+  const kartu = (jenis, id, judul, sub) => { const on = S.jenis === jenis && (jenis !== 'TES' || S.idTes === id);
+    return '<button class="psi211-tes' + (on ? ' on' : '') + '" onclick="psi211PilihTes(\'' + jenis + '\',\'' + (id || '') + '\')"><b>' + esc(judul) + '</b><small>' + esc(sub) + '</small></button>'; };
+  const s1 = '<div class="psi211-grid">' + kartu('PPI', '', 'PPI', 'Psychological Performance Inventory · 7 komponen') + kartu('RESTQ', '', 'RESTQ-Sport', 'Recovery-Stress · 19 skala') +
+    tes.map(t => kartu('TES', t.ID, t.Judul, (t.JumlahSoal || 0) + ' soal · tes buatan psikolog')).join('') + '</div>' +
+    (tes.length ? '' : '<div class="small text-muted mt-2">Tes buatan sendiri muncul di sini setelah dibuat di menu <b>Tes Psikologi Dinamis</b>.</div>');
+  const I = S.info, siap1 = !!I;
+  let s2 = '';
+  if (siap1) {
+    const mode = (k, judul, sub) => '<label class="und-pil"><input type="radio" name="psiMode" value="' + k + '" ' + (S.mode === k ? 'checked' : '') + ' onchange="PSI211().mode=this.value;PSI211().baris=null;PSI211().pratinjau=null;renderSection(\'psiImpor\')"> <span><b>' + judul + '</b> <small class="text-muted">' + sub + '</small></span></label>';
+    s2 = '<div class="d-flex flex-wrap gap-2 mb-3">' + (S.jenis === 'TES' ? mode('SOAL', 'Jawaban per soal', 'skor dihitung otomatis') + mode('TOTAL', 'Skor total saja', 'bila hanya punya nilai akhir')
+      : mode('SKALA', 'Skor per skala', S.jenis === 'PPI' ? '7 komponen, 6–30' : '19 skala, 0–6') + mode('BUTIR', 'Jawaban per butir', (I.butir || []).length + ' butir, 1–5 · skor dihitung otomatis')) + '</div>' +
+      (S.jenis !== 'TES' && S.mode === 'BUTIR' && I.terpetakan < (I.butir || []).length - 1 ? '<div class="notice notice-amber small mb-3"><i class="bi bi-exclamation-triangle"></i><div>Baru ' + I.terpetakan + ' dari ' + I.butir.length + ' butir ' + S.jenis + ' yang dipetakan ke skala (menu Asesmen → Bank Item). Butir tanpa skala tidak ikut dihitung — gunakan <b>Skor per skala</b> bila pemetaan belum lengkap.</div></div>' : '') +
+      '<div class="row g-2"><div class="col-sm-4"><label class="form-label small mb-1" for="psiTgl">Tanggal tes (bila kolom tanggal kosong)</label><input type="date" class="form-control form-control-sm" id="psiTgl" max="' + todayISO() + '" value="' + esc(S.opsi.tanggal) + '" onchange="PSI211().opsi.tanggal=this.value"></div>' +
+      '<div class="col-sm-8 d-flex flex-column justify-content-end gap-1"><label class="form-check mb-0"><input class="form-check-input" type="checkbox" ' + (S.opsi.awal ? 'checked' : '') + ' onchange="PSI211().opsi.awal=this.checked;renderSection(\'psiImpor\')"> <span class="form-check-label small"><b>Jadikan Kondisi Awal</b> aspek Mental di Kondisi & Progres Atlet (atlet yang sudah punya kondisi awal dicatat sebagai progres)</span></label>' +
+      (S.jenis !== 'TES' ? '<label class="form-check mb-0"><input class="form-check-input" type="checkbox" ' + (S.opsi.kunci ? 'checked' : '') + ' onchange="PSI211().opsi.kunci=this.checked"> <span class="form-check-label small">Langsung kunci (validasi) hasil — grafiknya tampil untuk atlet & pelatih</span></label>' : '') + '</div>' +
+      (S.opsi.awal ? '<div class="col-sm-4"><label class="form-label small mb-1" for="psiAkses">Siapa yang melihat kondisi awal</label><select class="form-select form-select-sm" id="psiAkses" onchange="PSI211().opsi.akses=this.value"><option value="TERBATAS" ' + (S.opsi.akses === 'TERBATAS' ? 'selected' : '') + '>Terbatas: psikolog, dokter, admin</option><option value="UMUM" ' + (S.opsi.akses === 'UMUM' ? 'selected' : '') + '>Umum: juga pelatih & tim yang memantau</option></select></div>' +
+        (S.jenis === 'TES' ? '<div class="col-sm-4"><label class="form-label small mb-1" for="psiArah">Arti skor</label><select class="form-select form-select-sm" id="psiArah" onchange="PSI211().opsi.arah=this.value"><option value="NAIK" ' + (S.opsi.arah === 'NAIK' ? 'selected' : '') + '>Makin tinggi makin baik</option><option value="TURUN" ' + (S.opsi.arah === 'TURUN' ? 'selected' : '') + '>Makin rendah makin baik</option></select></div>' : '') : '') + '</div>';
+  }
+  const siap2 = siap1 && !!S.mode;
+  const cabor = siap1 ? Array.from(new Set(I.atlet.map(a => a.Cabor))).sort() : [];
+  const s3 = siap2 ? '<p class="small text-muted mb-2">Template berisi daftar atlet (nama & cabor sudah terisi) dan kolom ' + (S.mode === 'SKALA' ? 'setiap skala' : S.mode === 'BUTIR' ? 'setiap butir' : S.mode === 'SOAL' ? 'setiap soal' : 'skor total') +
+    '. Isi hanya atlet yang sudah dites; baris yang dibiarkan kosong dilewati. Lembar <b>Petunjuk</b> menjelaskan isian yang sah.</p><div class="d-flex flex-wrap gap-2"><select class="form-select" style="max-width:220px" aria-label="Cabor untuk template" onchange="PSI211().opsi.cabor=this.value"><option value="">Semua cabor</option>' +
+    cabor.map(c => '<option ' + (S.opsi.cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select><button class="btn btn-outline-x" onclick="psi211Template(this)"><i class="bi bi-file-earmark-arrow-down"></i> Unduh template Excel</button></div>' : '';
+  const s4 = siap2 ? '<label class="btn btn-outline-x"><i class="bi bi-file-earmark-excel"></i> ' + (S.berkas ? 'Ganti berkas' : 'Pilih berkas .xlsx / .csv') + '<input type="file" accept=".xlsx,.xls,.csv" hidden onchange="psi211Berkas(this)"></label>' +
+    (S.berkas ? ' <span class="small"><i class="bi bi-file-earmark-check text-success"></i> ' + esc(S.berkas.nama) + ' · ' + S.berkas.terisi + ' baris terisi' + (S.berkas.kosong ? ', ' + S.berkas.kosong + ' kosong dilewati' : '') + '</span>' : '') +
+    (S.baris ? psi211TabelHTML() : '') : '';
+  el.innerHTML = pageHead('Psikologi', 'Impor Hasil Tes', 'Masukkan banyak hasil tes yang sudah dilaksanakan (di kertas, Google Form, atau aplikasi lain) sekaligus dari Excel. Hasil yang sama tidak menjadi ganda bila diimpor ulang.') +
+    (S.hasil ? '<div class="notice notice-ok mb-3"><i class="bi bi-check2-circle"></i><div><b>Impor selesai.</b> ' + esc(S.hasil.message) + ' <a href="javascript:void(0)" onclick="navigateTo(\'' + (S.jenis === 'TES' ? 'psiTes' : 'psikologi') + '\')">Lihat hasil</a>' + (S.opsi.awal ? ' · <a href="javascript:void(0)" onclick="navigateTo(\'progres\')">Kondisi & Progres</a>' : '') + '</div></div>' : '') +
+    '<div class="card-x card-pad d-grid gap-3">' + langkah(1, 'Pilih tes', s1, true) + langkah(2, 'Isi yang Anda miliki & opsi', s2 || '<p class="small text-muted mb-0">Pilih tes terlebih dahulu.</p>', siap1) +
+    langkah(3, 'Unduh template (opsional)', s3 || '<p class="small text-muted mb-0">Tersedia setelah memilih isian.</p>', siap2) + langkah(4, 'Unggah, cocokkan atlet, lalu impor', s4 || '<p class="small text-muted mb-0">Tersedia setelah memilih isian.</p>', siap2) + '</div>';
+}
+function psi211PilihTes(jenis, id) {
+  const S = PSI211();
+  if (S.jenis === jenis && S.idTes === (id || '') && S.info) return;
+  Object.assign(S, { jenis: jenis, idTes: id || '', mode: jenis === 'TES' ? 'SOAL' : 'SKALA', info: null, berkas: null, baris: null, pratinjau: null, hasil: null });
+  renderSection('psiImpor');
+  apiT('psiImporInfo', jenis, id || '').then(r => { S.info = r.data; renderSection('psiImpor'); }).catch(e => { S.jenis = ''; showToast('Gagal', e.message, 'danger'); renderSection('psiImpor'); });
+}
+/** Kolom nilai sesuai tes & isian: [{k: kunci nilai, h: judul kolom}] */
+function psi211Kolom() {
+  const S = PSI211(), I = S.info;
+  if (S.jenis === 'TES') return S.mode === 'TOTAL' ? [{ k: 'TOTAL', h: 'Skor Total' + (I.maks ? ' (0–' + I.maks + ')' : '') }] : I.soal.map(s => ({ k: s.ID, h: 'S' + s.no + ' · ' + s.teks.substring(0, 40) }));
+  if (S.mode === 'BUTIR') return I.butir.map(b => ({ k: String(b.no), h: 'B' + b.no }));
+  return I.skala.map(s => ({ k: s.code, h: s.code + ' · ' + s.label + ' (' + I.min + '–' + I.maks + ')' }));
+}
+function psi211KolomTambahan() { const S = PSI211(); return S.jenis === 'TES' ? ['Kategori', 'Interpretasi', 'Catatan'] : S.jenis === 'RESTQ' ? ['Interpretasi', 'Catatan'] : ['Catatan']; }
+async function psi211Template(btn) {
+  const S = PSI211(), I = S.info, kol = psi211Kolom(), tambah = psi211KolomTambahan();
+  btnBusy(btn, true, 'Menyiapkan…');
+  try {
+    await loadScript(CDN.xlsx);
+    const atl = I.atlet.filter(a => !S.opsi.cabor || a.Cabor === S.opsi.cabor).sort((a, b) => a.Cabor.localeCompare(b.Cabor) || a.Nama.localeCompare(b.Nama));
+    const head = ['No', 'Nama Atlet', 'Cabor', 'Tanggal Tes'].concat(kol.map(k => k.h)).concat(tambah);
+    const data = [head].concat(atl.map((a, i) => [i + 1, a.Nama, a.Cabor, ''].concat(kol.map(() => '')).concat(tambah.map(() => ''))));
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = head.map((h, i) => ({ wch: i === 1 ? 28 : i === 2 ? 14 : i === 3 ? 12 : Math.min(30, Math.max(6, String(h).length > 12 ? 14 : String(h).length + 2)) }));
+    const pet = [['Petunjuk impor ' + (S.jenis === 'TES' ? I.tes.Judul : S.jenis)], [''],
+      ['Tanggal Tes', 'Format 2026-12-15 atau 15/12/2026. Bila kosong, dipakai tanggal yang dipilih di aplikasi.'],
+      ['Nama Atlet & Cabor', 'Biarkan seperti di template. Atlet lain boleh ditambahkan; nama dicocokkan dengan data atlet SIMPAS.'],
+      ['Baris kosong', 'Baris tanpa nilai dilewati — isi hanya atlet yang sudah dites.'], ['']];
+    if (S.jenis !== 'TES' && S.mode === 'SKALA') { pet.push(['Kolom', 'Isian sah: angka ' + I.min + '–' + I.maks + ' (boleh desimal untuk RESTQ)']); I.skala.forEach(s => pet.push([s.code, s.label + (s.dim ? ' · dimensi ' + s.dim : '')])); }
+    else if (S.jenis !== 'TES') { pet.push(['Kolom', 'Isian sah: angka bulat 1–5 per butir. Skor skala dihitung otomatis dari pemetaan Bank Item.']); I.butir.forEach(b => pet.push(['B' + b.no, b.teks + (b.skala ? ' [' + b.skala + (b.r ? ', dibalik' : '') + ']' : ' [belum dipetakan]')])); }
+    else if (S.mode === 'SOAL') { pet.push(['Kolom', 'Pilihan ganda: huruf (a, b, c…), nomor pilihan (1, 2, 3…), atau teks pilihan. Banyak jawaban: pisahkan dengan koma. Skala: angka sesuai rentang.']);
+      I.soal.forEach(s => pet.push(['S' + s.no, s.teks + (s.Tipe === 'skala' ? ' [skala ' + s.min + '–' + s.max + ']' : s.opsi.length ? ' [' + s.opsi.map(o => o.k + ') ' + o.t).join('  ') + ']' : ' [' + s.Tipe + ']')])); }
+    else pet.push(['Skor Total', 'Angka 0–' + (I.maks || '…') + '. Kategori & Interpretasi opsional.']);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Data');
+    const ws2 = XLSX.utils.aoa_to_sheet(pet); ws2['!cols'] = [{ wch: 18 }, { wch: 110 }];
+    XLSX.utils.book_append_sheet(wb, ws2, 'Petunjuk');
+    XLSX.writeFile(wb, ('Template_Impor_' + (S.jenis === 'TES' ? I.tes.Judul : S.jenis) + '_' + S.mode + (S.opsi.cabor ? '_' + S.opsi.cabor : '') + '.xlsx').replace(/[^\w.\-]+/g, '_'));
+    showToast('Template diunduh', atl.length + ' atlet di template.', 'success');
+  } catch (e) { showToast('Gagal membuat template', e.message, 'danger'); }
+  btnBusy(btn, false);
+}
+async function psi211Berkas(input) {
+  const S = PSI211(), file = input.files && input.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 10 * 1048576) throw new Error('Berkas lebih dari 10 MB.');
+    await loadScript(CDN.xlsx);
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const nama = wb.SheetNames.find(n => psi211Kunci(n) === 'data') || wb.SheetNames[0];
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[nama], { header: 1, defval: '', raw: true });
+    const hi = aoa.findIndex(r => r.some(c => /^nama/.test(psi211Kunci(c))));
+    if (hi < 0) throw new Error('Kolom "Nama Atlet" tidak ditemukan. Gunakan template dari langkah 3.');
+    const H = aoa[hi].map(String), kol = psi211Kolom(), peta = {};
+    H.forEach((h, i) => {
+      const k = psi211Kunci(h), t = String(h).trim();
+      if (/^nama/.test(k)) peta.nama = i; else if (k === 'cabor' || k === 'cabangolahraga') peta.cabor = i;
+      else if (/^(tanggal|tgl)/.test(k)) peta.tgl = i; else if (k === 'catatan') peta.catatan = i; else if (k === 'interpretasi') peta.interp = i; else if (k === 'kategori') peta.kat = i;
+      else {
+        const kode = t.split('·')[0].trim();
+        const m = kol.find(c => c.h === t) || kol.find(c => psi211Kunci(c.h.split('·')[0]) === psi211Kunci(kode)) ||
+          (S.mode === 'BUTIR' ? kol.find(c => c.k === (String(kode).match(/^(?:b|butir|no)?\s*(\d+)$/i) || [])[1]) : null) ||
+          (S.mode === 'SKALA' ? kol.find(c => psi211Kunci(c.h.split('·')[1] || '').indexOf(psi211Kunci(t).replace(/\d+$/, '')) === 0 && psi211Kunci(t).length > 4) : null) ||
+          (S.mode === 'TOTAL' && /^(skor|total|nilai)/.test(k) ? kol[0] : null);
+        if (m) peta['v:' + m.k] = i;
+      }
+    });
+    const nKol = Object.keys(peta).filter(k => k.indexOf('v:') === 0).length;
+    if (!nKol) throw new Error('Tidak ada kolom nilai yang dikenali untuk isian "' + S.mode + '". Pastikan memakai template yang sesuai.');
+    const baris = []; let kosong = 0;
+    aoa.slice(hi + 1).forEach((r, j) => {
+      const nm = String(r[peta.nama] || '').trim();
+      const nilai = {}; let ada = false;
+      kol.forEach(c => { const i = peta['v:' + c.k]; if (i === undefined) return; const v = r[i]; if (v !== '' && v !== null && v !== undefined) { nilai[c.k] = v; ada = true; } });
+      if (!nm && !ada) return;
+      if (!ada) { kosong++; return; }
+      baris.push({ i: hi + j + 2, NamaBerkas: nm, CaborBerkas: peta.cabor !== undefined ? String(r[peta.cabor] || '').trim() : '', Tanggal: peta.tgl !== undefined ? im29Tgl(r[peta.tgl]) : '',
+        nilai: nilai, Catatan: peta.catatan !== undefined ? String(r[peta.catatan] || '') : '', Interpretasi: peta.interp !== undefined ? String(r[peta.interp] || '') : '', Kategori: peta.kat !== undefined ? String(r[peta.kat] || '') : '' });
+    });
+    if (!baris.length) throw new Error('Tidak ada baris yang berisi nilai.' + (kosong ? ' ' + kosong + ' baris kosong dilewati.' : ''));
+    psi211Cocokkan(baris);
+    S.berkas = { nama: file.name, terisi: baris.length, kosong: kosong, kolom: nKol };
+    S.baris = baris; S.pratinjau = null; S.hasil = null;
+  } catch (e) { showToast('Berkas tidak bisa dibaca', e.message, 'danger'); }
+  input.value = '';
+  renderSection('psiImpor');
+}
+function psi211Mirip(a, b) {
+  const big = s => { const o = {}; for (let i = 0; i < s.length - 1; i++) o[s.substr(i, 2)] = (o[s.substr(i, 2)] || 0) + 1; return o; };
+  const A = big(a.replace(/ /g, '')), B = big(b.replace(/ /g, '')); let sama = 0, n = 0;
+  Object.keys(A).forEach(k => { n += A[k]; if (B[k]) sama += Math.min(A[k], B[k]); }); Object.keys(B).forEach(k => n += B[k]);
+  return n ? 2 * sama / n : 0;
+}
+function psi211Cocokkan(baris) {
+  const atl = PSI211().info.atlet.map(a => Object.assign({ _n: psi211Norm(a.Nama), _c: psi211Norm(a.Cabor) }, a));
+  baris.forEach(b => {
+    const n = psi211Norm(b.NamaBerkas), c = psi211Norm(b.CaborBerkas);
+    let cocok = atl.filter(a => a._n === n && (!c || a._c === c));
+    if (!cocok.length) cocok = atl.filter(a => a._n === n);
+    b.saran = '';
+    if (cocok.length === 1) { b.IDAtlet = cocok[0].ID; b.cara = c && cocok[0]._c !== c ? 'CABOR' : 'PAS'; return; }
+    b.IDAtlet = ''; b.cara = cocok.length > 1 ? 'GANDA' : 'TIDAK';
+    const kandidat = (cocok.length ? cocok : atl).map(a => [a, psi211Mirip(a._n, n) + (c && a._c === c ? 0.05 : 0)]).sort((x, y) => y[1] - x[1]);
+    if (kandidat[0] && kandidat[0][1] >= 0.72) b.saran = kandidat[0][0].ID;
+  });
+}
+function psi211TabelHTML() {
+  const S = PSI211(), atl = S.info.atlet.slice().sort((a, b) => a.Cabor.localeCompare(b.Cabor) || a.Nama.localeCompare(b.Nama)), P = S.pratinjau;
+  const per = {}; (P ? P.baris : []).forEach(r => per[r.i] = r);
+  const opsi = sel => '<option value="">— pilih atlet / lewati —</option>' + Array.from(new Set(atl.map(a => a.Cabor))).map(c => '<optgroup label="' + esc(c) + '">' +
+    atl.filter(a => a.Cabor === c).map(a => '<option value="' + a.ID + '" ' + (sel === a.ID ? 'selected' : '') + '>' + esc(a.Nama) + '</option>').join('') + '</optgroup>').join('');
+  const nPilih = S.baris.filter(b => b.IDAtlet).length, nSaran = S.baris.filter(b => !b.IDAtlet && b.saran).length;
+  const st = b => { const r = per[b.i];
+    if (r) return r.status === 'SIAP' ? pill('p-ok', 'bi-check2', 'Siap') + (r.pesan ? '<div class="small text-muted">' + esc(r.pesan) + '</div>' : '') : r.status === 'ADA' ? pill('p-info', 'bi-files', 'Sudah ada') + '<div class="small text-muted">' + esc(r.pesan) + '</div>'
+      : pill('p-bad', 'bi-x-octagon', 'Galat') + '<div class="small text-danger">' + esc(r.pesan) + '</div>';
+    return !b.IDAtlet ? pill('p-warn', 'bi-person-question', b.cara === 'GANDA' ? 'Nama ganda' : 'Pilih atlet') : b.cara === 'CABOR' ? pill('p-warn', 'bi-exclamation-circle', 'Cabor berbeda') : b.cara === 'MANUAL' ? pill('p-info', 'bi-hand-index', 'Dipilih manual') : pill('p-mute', 'bi-link-45deg', 'Cocok'); };
+  return '<div class="fa-bar my-3"><b>' + S.baris.length + ' baris</b><span class="small text-muted">' + nPilih + ' tercocokkan' + (S.baris.length - nPilih ? ' · ' + (S.baris.length - nPilih) + ' belum' : '') + '</span><span class="grow"></span>' +
+    (nSaran ? '<button class="btn btn-sm btn-ghost" onclick="psi211TerimaSaran()">Pakai ' + nSaran + ' saran nama mirip</button>' : '') +
+    '<button class="btn btn-sm btn-navy" onclick="psi211Pratinjau(this)"><i class="bi bi-search"></i> Periksa</button>' +
+    '<button class="btn btn-sm btn-red" ' + (P && P.ringkasan.siap ? '' : 'disabled') + ' onclick="psi211Jalankan(this)"><i class="bi bi-box-arrow-in-down"></i> Impor ' + (P ? P.ringkasan.siap : '') + ' hasil</button></div>' +
+    (P ? '<div class="small mb-2">' + pill('p-ok', 'bi-check2', P.ringkasan.siap + ' siap') + ' ' + (P.ringkasan.ada ? pill('p-info', 'bi-files', P.ringkasan.ada + ' sudah ada') + ' ' : '') + (P.ringkasan.galat ? pill('p-bad', 'bi-x-octagon', P.ringkasan.galat + ' galat') : '') + '</div>' :
+      '<div class="small text-muted mb-2">Tekan <b>Periksa</b> untuk menghitung skor dan memeriksa isian di server. Belum ada yang disimpan.</div>') +
+    '<div class="table-wrap"><table class="table-x stack psi211-tabel"><thead><tr><th>Baris</th><th>Nama di berkas</th><th>Atlet SIMPAS</th><th>Tanggal</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' +
+    S.baris.map((b, j) => { const r = per[b.i];
+      return '<tr><td>' + b.i + '</td><td><b>' + esc(b.NamaBerkas || '—') + '</b><div class="small text-muted">' + esc(b.CaborBerkas) + '</div></td><td><select class="form-select form-select-sm" aria-label="Atlet untuk baris ' + b.i + '" onchange="psi211Atlet(' + j + ',this.value)">' + opsi(b.IDAtlet) + '</select>' +
+        (!b.IDAtlet && b.saran ? '<div class="small text-muted">Mirip: ' + esc((S.info.atlet.find(a => a.ID === b.saran) || {}).Nama || '') + '</div>' : '') + '</td><td>' + (b.Tanggal ? fmtDate(b.Tanggal) : '<span class="small text-muted">' + fmtDate(S.opsi.tanggal) + '*</span>') + '</td>' +
+        '<td class="small">' + esc(r && r.ringkas ? r.ringkas : Object.keys(b.nilai).length + ' isian') + '</td><td>' + st(b) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    (S.baris.some(b => !b.Tanggal) ? '<div class="small text-muted mt-1">* tanggal kosong memakai tanggal tes di langkah 2.</div>' : '');
+}
+function psi211Atlet(j, id) { const b = PSI211().baris[j]; b.IDAtlet = id; b.cara = id ? 'MANUAL' : 'TIDAK'; PSI211().pratinjau = null; renderSection('psiImpor'); }
+function psi211TerimaSaran() { PSI211().baris.forEach(b => { if (!b.IDAtlet && b.saran) { b.IDAtlet = b.saran; b.cara = 'MANUAL'; } }); PSI211().pratinjau = null; renderSection('psiImpor'); }
+function psi211Paket() {
+  const S = PSI211();
+  return { jenis: S.jenis, idTes: S.idTes, mode: S.mode, tanggalDefault: S.opsi.tanggal, awal: !!S.opsi.awal, akses: S.opsi.akses, arahTes: S.opsi.arah, kunci: !!S.opsi.kunci,
+    baris: S.baris.filter(b => b.IDAtlet).map(b => ({ i: b.i, IDAtlet: b.IDAtlet, Nama: b.NamaBerkas, Tanggal: b.Tanggal, nilai: b.nilai, Catatan: b.Catatan, Interpretasi: b.Interpretasi, Kategori: b.Kategori })) };
+}
+function psi211Pratinjau(btn) {
+  const p = psi211Paket();
+  if (!p.baris.length) return showToast('Pilih atlet', 'Belum ada baris yang tercocokkan dengan atlet SIMPAS.', 'warning');
+  btnBusy(btn, true, 'Memeriksa…');
+  apiT('psiImpor', p, false).then(r => { PSI211().pratinjau = r.data; renderSection('psiImpor'); }).catch(e => { btnBusy(btn, false); showToast('Gagal memeriksa', e.message, 'danger'); });
+}
+async function psi211Jalankan(btn) {
+  const S = PSI211(), P = S.pratinjau;
+  if (!(await confirmP('Impor ' + P.ringkasan.siap + ' hasil tes?', 'Hasil disimpan atas nama Anda sebagai psikolog' + (S.opsi.awal ? ' dan dicatat sebagai kondisi awal/progres aspek Mental' : '') + '. Baris yang sudah ada atau galat dilewati.', 'Impor'))) return;
+  btnBusy(btn, true, 'Mengimpor…');
+  apiT('psiImpor', psi211Paket(), true).then(r => {
+    S.hasil = { message: r.message, data: r.data };
+    S.pratinjau = r.data;
+    showToast('Impor selesai', r.message, 'success');
+    refreshData(false);
+    renderSection('psiImpor');
+  }).catch(e => { btnBusy(btn, false); showToast('Gagal mengimpor', e.message, 'danger'); });
+}
+
+(function panduan211() {
+  if (typeof PANDUAN23 === 'undefined') return;
+  const FA = [['Foto acuan presensi', 'Menu <b>Foto Acuan Presensi</b>: tab <b>Perlu tindakan</b> → <b>Tinjau & setujui</b> foto baru, <b>Reset</b> foto yang bermasalah (pengguna diminta merekam ulang), atau <b>Ingatkan</b> yang belum merekam (email + pemberitahuan di aplikasi). Centang beberapa nama untuk sekaligus.']];
+  ['SUPERADMIN', 'MONITORING'].forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(FA); });
+  const CD = [['Cedera otomatis dari pemeriksaan', 'Di form <b>Pemeriksaan SOAP</b>, blok <b>Rekap Cedera</b> terisi otomatis dari keluhan & diagnosis (bagian tubuh, jenis, sisi). Periksa, lalu simpan — cedera langsung masuk <b>Rekap Cedera</b>. Untuk kontrol, pilih <b>Lanjutan</b> dan perbarui fasenya.'],
+    ['Pindai pemeriksaan lama', '<b>Cedera & Rehabilitasi</b> → tab <b>Usulan dari pemeriksaan</b> → <b>Pindai pemeriksaan</b>. Centang usulan yang benar (termasuk rekam medis lama hasil impor) → <b>Simpan ke rekap</b>.']];
+  ['DOKTER', 'SUPERADMIN'].forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(CD); });
+  if (PANDUAN23.FISIOTERAPIS) PANDUAN23.FISIOTERAPIS.s = PANDUAN23.FISIOTERAPIS.s.concat([['Sesi jadi penanganan cedera', 'Saat mencatat sesi terapi, pilih cedera di <b>Penanganan untuk cedera</b>. Sesi — juga sesi dari Instruksi Dokter — otomatis tercatat sebagai treatment di Rekap Cedera.']]);
+  if (PANDUAN23.PSIKOLOG) PANDUAN23.PSIKOLOG.s = PANDUAN23.PSIKOLOG.s.concat([['Impor hasil tes', 'Menu <b>Impor Hasil Tes</b> → pilih PPI, RESTQ, atau tes buatan Anda → pilih isian → <b>Unduh template Excel</b> (daftar atlet sudah terisi) → isi → unggah → <b>Periksa</b> → <b>Impor</b>. Centang <b>Jadikan Kondisi Awal</b> agar hasilnya menjadi titik awal di Kondisi & Progres.']]);
 })();
