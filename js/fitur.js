@@ -2100,7 +2100,7 @@ function k27UnduhAnalisis() {
 // 5) JAM KERJA & JAM LATIHAN (Tim Monitoring & Super Admin)
 // ════════════════════════════════════════════════════════════════════════════
 function renderJamKerja(el) {
-  const head = pageHead('Pengaturan', 'Jam Kerja & Jam Latihan', 'Tentukan jam latihan (atlet & pelatih) dan jam kerja (staf). Presensi di luar jam ini ditandai untuk ditinjau, atau ditolak — sesuai pilihan Anda.');
+  const head = pageHead('Pengaturan', 'Jam Kerja & Jam Latihan', 'Atur jam untuk setiap hari — umum, per peran, atau per cabor. Urutan berlaku: aturan cabor → aturan peran → jam umum. Presensi di luar jam ditandai untuk ditinjau atau ditolak, sesuai pilihan Anda.');
   const d = App.k27.cache.jam;
   if (!d) {
     el.innerHTML = head + skeleton(3);
@@ -2108,59 +2108,129 @@ function renderJamKerja(el) {
       .catch(e => { el.innerHTML = head + emptyState('bi-wifi-off', 'Gagal memuat', e.message); });
     return;
   }
-  const A = App.k27.jam, hariUrut = [1, 2, 3, 4, 5, 6, 0];
-  const chipHari = (path, arr) => '<div class="chips-f" role="group">' + hariUrut.map(h => '<button type="button" class="' + ((arr || []).map(Number).indexOf(h) > -1 ? 'active' : '') + '" onclick="k27JamHari(\'' + path + '\',' + h + ')">' + K27_HARI[h] + '</button>').join('') + '</div>';
-  const jamIn = (path, o, label) => '<div class="jam-pair"><span class="small fw-semibold">' + esc(label) + '</span>' + (o && o.libur ? '<span class="pill p-mute"><i class="bi bi-moon"></i> Libur</span>' :
-    '<input type="time" class="form-control" aria-label="' + esc(label) + ' mulai" value="' + esc((o || {}).mulai || '') + '" onchange="k27JamSet(\'' + path + '.mulai\',this.value)"><span>–</span><input type="time" class="form-control" aria-label="' + esc(label) + ' selesai" value="' + esc((o || {}).selesai || '') + '" onchange="k27JamSet(\'' + path + '.selesai\',this.value)">') +
-    '<label class="small ms-1"><input type="checkbox" ' + (o && o.libur ? 'checked' : '') + ' onchange="k27JamLibur(\'' + path + '\',this.checked)"> libur</label></div>';
-  const cbSemua = d.cabor || [], cbAda = Object.keys(A.cabor || {});
-  const perAda = Object.keys(A.peran || {});
-  const perPilih = Object.keys(d.peran || {}).filter(p => ['ATLET', 'PELATIH', 'SUPERADMIN', 'ALUMNI'].indexOf(p) < 0 && perAda.indexOf(p) < 0);
-  el.innerHTML = head +
-    '<div class="card-x card-pad mb-3"><div class="d-flex flex-wrap gap-3 align-items-center"><label class="switch-x"><input type="checkbox" id="jkAktif" ' + (A.aktif ? 'checked' : '') + ' onchange="App.k27.jam.aktif=this.checked;renderSection(\'jamKerja\')"><span></span></label>' +
-    '<div class="grow"><b>' + (A.aktif ? 'Pemeriksaan jam AKTIF' : 'Pemeriksaan jam belum aktif') + '</b><div class="small text-muted">' + (A.aktif ? 'Presensi dibandingkan dengan jam di bawah.' : 'Presensi diterima kapan saja (seperti sebelumnya).') + '</div></div></div>' +
+  const A = App.k27.jam, tab = App.k27.tab.jamKerja || 'umum';
+  const atas = '<div class="card-x card-pad mb-3"><div class="d-flex flex-wrap gap-3 align-items-center"><label class="switch-x"><input type="checkbox" id="jkAktif" ' + (A.aktif ? 'checked' : '') + ' onchange="App.k27.jam.aktif=this.checked;renderSection(\'jamKerja\')"><span></span></label>' +
+    '<div class="grow"><b>' + (A.aktif ? 'Pemeriksaan jam AKTIF' : 'Pemeriksaan jam belum aktif') + '</b><div class="small text-muted">' + (A.aktif ? 'Presensi dibandingkan dengan jam hari itu.' : 'Presensi diterima kapan saja (seperti sebelumnya).') + '</div></div></div>' +
     '<div class="row g-3 mt-1"><div class="col-md-6"><label class="form-label">Bila absen di luar jam</label><div class="aju-seg"><label><input type="radio" name="jkTin" ' + (A.tindakan !== 'TOLAK' ? 'checked' : '') + ' onchange="App.k27.jam.tindakan=\'TANDAI\'"> <span><b>Tandai</b><br><small>Tetap tercatat, masuk antrean tinjau</small></span></label>' +
     '<label><input type="radio" name="jkTin" ' + (A.tindakan === 'TOLAK' ? 'checked' : '') + ' onchange="App.k27.jam.tindakan=\'TOLAK\'"> <span><b>Tolak</b><br><small>Presensi tidak bisa dilakukan</small></span></label></div></div>' +
     '<div class="col-6 col-md-3"><label class="form-label" for="jkSeb">Boleh masuk lebih awal</label><div class="input-group"><input id="jkSeb" type="number" min="0" max="240" class="form-control" value="' + esc(A.sebelumMenit) + '" onchange="App.k27.jam.sebelumMenit=this.value"><span class="input-group-text">menit</span></div></div>' +
-    '<div class="col-6 col-md-3"><label class="form-label" for="jkSes">Boleh pulang setelah</label><div class="input-group"><input id="jkSes" type="number" min="0" max="240" class="form-control" value="' + esc(A.sesudahMenit) + '" onchange="App.k27.jam.sesudahMenit=this.value"><span class="input-group-text">menit</span></div></div></div></div>' +
-    '<div class="row g-3"><div class="col-lg-6"><div class="card-x card-pad h-100"><div class="form-section-title mb-2"><i class="bi bi-stopwatch"></i> Jam latihan default (atlet & pelatih)</div>' +
-    jamIn('latihan.PAGI', A.latihan.PAGI, 'Sesi pagi') + jamIn('latihan.SORE', A.latihan.SORE, 'Sesi sore') + '<label class="form-label mt-2">Hari latihan</label>' + chipHari('hariLatihan', A.hariLatihan) +
-    '<div class="form-section-title mt-3 mb-2"><i class="bi bi-trophy"></i> Jam latihan khusus per cabor</div>' +
-    (cbAda.length ? cbAda.map(c => '<div class="jam-cabor"><div class="d-flex align-items-center mb-1"><b class="grow">' + esc(c) + '</b><button class="btn btn-sm btn-outline-x" onclick="delete App.k27.jam.cabor[\'' + esc(c).replace(/'/g, "\\'") + '\'];renderSection(\'jamKerja\')" aria-label="Hapus jam ' + esc(c) + '"><i class="bi bi-x-lg"></i></button></div>' +
-      jamIn('cabor.' + c + '.PAGI', A.cabor[c].PAGI, 'Pagi') + jamIn('cabor.' + c + '.SORE', A.cabor[c].SORE, 'Sore') + chipHari('cabor.' + c + '.hari', A.cabor[c].hari || A.hariLatihan) + '</div>').join('') : '<p class="small text-muted">Semua cabor memakai jam default.</p>') +
-    (cbSemua.filter(c => cbAda.indexOf(c) < 0).length ? '<div class="d-flex gap-2 mt-2"><select class="form-select" id="jkCbBaru">' + cbSemua.filter(c => cbAda.indexOf(c) < 0).map(c => '<option>' + esc(c) + '</option>').join('') + '</select>' +
-      '<button class="btn btn-outline-x text-nowrap" onclick="k27JamCabor()"><i class="bi bi-plus"></i> Atur cabor</button></div>' : '') + '</div></div>' +
-    '<div class="col-lg-6"><div class="card-x card-pad h-100"><div class="form-section-title mb-2"><i class="bi bi-briefcase"></i> Jam kerja default (staf)</div>' +
-    '<p class="small text-muted mb-2">Berlaku untuk dokter, fisioterapis, masseur/terapis, psikolog, S&C, monitoring, dan staf lain.</p>' + jamIn('kerja', A.kerja, 'Jam kerja') +
-    '<label class="form-label mt-2">Hari kerja</label>' + chipHari('hariKerja', A.hariKerja) +
-    '<div class="form-section-title mt-3 mb-2"><i class="bi bi-person-gear"></i> Jam kerja khusus per peran</div>' +
-    (perAda.length ? perAda.map(p => '<div class="jam-cabor"><div class="d-flex align-items-center mb-1"><b class="grow">' + esc(k27Peran(p)) + '</b><button class="btn btn-sm btn-outline-x" onclick="delete App.k27.jam.peran[\'' + p + '\'];renderSection(\'jamKerja\')" aria-label="Hapus jam ' + esc(k27Peran(p)) + '"><i class="bi bi-x-lg"></i></button></div>' +
-      jamIn('peran.' + p, A.peran[p], 'Jam') + chipHari('peran.' + p + '.hari', A.peran[p].hari || A.hariKerja) + '</div>').join('') : '<p class="small text-muted">Semua staf memakai jam kerja default.</p>') +
-    (perPilih.length ? '<div class="d-flex gap-2 mt-2"><select class="form-select" id="jkPerBaru">' + perPilih.map(p => '<option value="' + p + '">' + esc(k27Peran(p)) + '</option>').join('') + '</select>' +
-      '<button class="btn btn-outline-x text-nowrap" onclick="k27JamPeran()"><i class="bi bi-plus"></i> Atur peran</button></div>' : '') + '</div></div></div>' +
+    '<div class="col-6 col-md-3"><label class="form-label" for="jkSes">Boleh pulang setelah</label><div class="input-group"><input id="jkSes" type="number" min="0" max="240" class="form-control" value="' + esc(A.sesudahMenit) + '" onchange="App.k27.jam.sesudahMenit=this.value"><span class="input-group-text">menit</span></div></div></div></div>';
+  let isi = '';
+  if (tab === 'umum') {
+    isi = '<div class="card-x card-pad mb-3"><div class="form-section-title mb-1"><i class="bi bi-briefcase"></i> Jam kerja umum (staf)</div><p class="small text-muted mb-2">Dokter, fisioterapis, masseur/terapis, psikolog, S&C, monitoring, dan staf lain — kecuali yang punya aturan peran.</p>' + k27MingguHTML('umumKerja', false) + '</div>' +
+      '<div class="card-x card-pad mb-3"><div class="form-section-title mb-1"><i class="bi bi-stopwatch"></i> Jam latihan umum (atlet & pelatih)</div><p class="small text-muted mb-2">Berlaku untuk atlet & pelatih yang cabornya belum punya aturan sendiri. Matikan sesi yang tidak ada di hari itu.</p>' + k27MingguHTML('umumLatihan', true) + '</div>';
+  } else if (tab === 'peran') {
+    const ada = A.peran.map(r => r.peran), pilih = (d.peranPresensi || []).filter(p => ada.indexOf(p) < 0);
+    isi = '<div class="card-x card-pad mb-3"><p class="small text-muted mb-2">Aturan peran menggantikan jam umum untuk semua akun berperan itu. Untuk atlet & pelatih, aturan cabor tetap lebih diutamakan.</p>' +
+      (A.peran.length ? A.peran.map((r, i) => k27JamKartu('peran', i, k27Peran(r.peran), k27JamLat(r.peran))).join('') : '<p class="small text-muted mb-2">Belum ada aturan per peran — semua memakai jam umum.</p>') +
+      (pilih.length ? '<div class="d-flex flex-wrap gap-2 mt-2"><select class="form-select" style="max-width:260px" id="jkPerBaru" aria-label="Peran">' + pilih.map(p => '<option value="' + p + '">' + esc(k27Peran(p)) + '</option>').join('') + '</select>' +
+        '<button class="btn btn-outline-x text-nowrap" onclick="k27JamTambahPeran()"><i class="bi bi-plus"></i> Tambah aturan peran</button></div>' : '') + '</div>';
+  } else if (tab === 'cabor') {
+    const U = { SEMUA: 'Atlet & pelatih', ATLET: 'Atlet saja', PELATIH: 'Pelatih saja' };
+    isi = '<div class="card-x card-pad mb-3"><p class="small text-muted mb-2">Aturan cabor berlaku untuk atlet dan/atau pelatih cabor itu, dan lebih diutamakan daripada aturan peran. Satu cabor boleh punya aturan terpisah untuk atlet dan pelatih.</p>' +
+      (A.cabor.length ? A.cabor.map((r, i) => k27JamKartu('cabor', i, r.cabor + ' · ' + U[r.untuk], true)).join('') : '<p class="small text-muted mb-2">Belum ada aturan per cabor.</p>') +
+      ((d.cabor || []).length ? '<div class="d-flex flex-wrap gap-2 mt-2"><select class="form-select" style="max-width:220px" id="jkCbBaru" aria-label="Cabor">' + d.cabor.map(c => '<option>' + esc(c) + '</option>').join('') + '</select>' +
+        '<select class="form-select" style="max-width:180px" id="jkCbUntuk" aria-label="Berlaku untuk">' + Object.keys(U).map(k => '<option value="' + k + '">' + U[k] + '</option>').join('') + '</select>' +
+        '<button class="btn btn-outline-x text-nowrap" onclick="k27JamTambahCabor()"><i class="bi bi-plus"></i> Tambah aturan cabor</button></div>' : '') + '</div>';
+  } else {
+    const ak = d.akun || [], pil = App.k27.jamCek || '', a = ak.find(x => x.ID === pil);
+    isi = '<div class="card-x card-pad mb-3"><p class="small text-muted mb-2">Lihat jam yang berlaku untuk satu orang berdasarkan pengaturan di layar ini (termasuk yang belum disimpan).</p>' +
+      '<select class="form-select mb-3" style="max-width:420px" aria-label="Pilih akun" onchange="App.k27.jamCek=this.value;renderSection(\'jamKerja\')"><option value="">— pilih akun —</option>' +
+      ak.map(x => '<option value="' + x.ID + '" ' + (x.ID === pil ? 'selected' : '') + '>' + esc(x.Nama + ' — ' + k27Peran(x.Peran) + (x.Cabor ? ' · ' + x.Cabor : '')) + '</option>').join('') + '</select>' +
+      (a ? (() => { const b = k27JamBerlaku(A, a.Peran, a.Cabor), lat = b.jenis === 'LATIHAN';
+        return '<div class="mb-2"><b>' + esc(a.Nama) + '</b> memakai <b>' + esc(b.sumber === 'CABOR' ? 'aturan cabor ' + b.nama : b.sumber === 'PERAN' ? 'aturan peran ' + b.nama : 'jam ' + (lat ? 'latihan' : 'kerja') + ' umum') + '</b>.</div>' + k27MingguBaca(b.m, lat); })() : '') + '</div>';
+  }
+  el.innerHTML = head + atas + '<div class="card-x mb-3">' + k27Tabs('jamKerja', [['umum', 'Umum'], ['peran', 'Per peran', A.peran.length], ['cabor', 'Per cabor', A.cabor.length], ['cek', 'Cek jadwal seseorang']], tab) + '</div>' + isi +
     '<div class="sticky-bar"><button class="btn btn-outline-x" onclick="App.k27.cache.jam=null;renderSection(\'jamKerja\')"><i class="bi bi-arrow-counterclockwise"></i> Batalkan perubahan</button>' +
     '<button class="btn btn-orange" id="btnJk" onclick="k27JamSimpan()"><i class="bi bi-check2"></i> Simpan jam</button></div>';
 }
-function k27JamPath(path) {
-  const p = path.split('.'); let o = App.k27.jam;
-  for (let i = 0; i < p.length - 1; i++) { o[p[i]] = o[p[i]] || {}; o = o[p[i]]; }
-  return [o, p[p.length - 1]];
+const K27_HARI_P = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], K27_URUT = [1, 2, 3, 4, 5, 6, 0];
+function k27JamLat(peran) { return ((App.k27.cache.jam || {}).peranLatihan || ['ATLET', 'PELATIH']).indexOf(peran) > -1; }
+function k27JamGet(path) { let o = App.k27.jam; path.split('.').forEach(k => { o = o[k]; }); return o; }
+function k27JamPathLat(path) { return path === 'umumLatihan' || path.indexOf('cabor.') === 0 || (path.indexOf('peran.') === 0 && k27JamLat(App.k27.jam.peran[Number(path.split('.')[1])].peran)); }
+/** Jadwal mingguan yang berlaku (sama dengan jamAturanUser_ di server). */
+function k27JamBerlaku(J, peran, cabor) {
+  const lat = k27JamLat(peran);
+  if (lat && cabor) {
+    const r = J.cabor.find(x => x.cabor === cabor && x.untuk === peran) || J.cabor.find(x => x.cabor === cabor && x.untuk === 'SEMUA');
+    if (r) return { jenis: 'LATIHAN', m: r.m, sumber: 'CABOR', nama: cabor + (r.untuk !== 'SEMUA' ? ' (' + (r.untuk === 'ATLET' ? 'atlet' : 'pelatih') + ')' : '') };
+  }
+  const p = J.peran.find(x => x.peran === peran);
+  if (p) return { jenis: lat ? 'LATIHAN' : 'KERJA', m: p.m, sumber: 'PERAN', nama: k27Peran(peran) };
+  return { jenis: lat ? 'LATIHAN' : 'KERJA', m: lat ? J.umumLatihan : J.umumKerja, sumber: 'UMUM', nama: 'umum' };
 }
-function k27JamSet(path, v) { const x = k27JamPath(path); x[0][x[1]] = v; }
-function k27JamLibur(path, on) { const x = k27JamPath(path); x[0][x[1]] = on ? { libur: true } : { mulai: '07:00', selesai: '16:00' }; renderSection('jamKerja'); }
-function k27JamHari(path, h) {
-  const x = k27JamPath(path), A = App.k27.jam;
-  let arr = (x[0][x[1]] || (path.indexOf('cabor.') === 0 ? A.hariLatihan : A.hariKerja) || []).map(Number).slice();
-  arr = arr.indexOf(h) > -1 ? arr.filter(n => n !== h) : arr.concat([h]);
-  x[0][x[1]] = arr; renderSection('jamKerja');
+function k27JamNilai(x, lat) {
+  if (!x) return 'libur';
+  return lat ? [x.PAGI ? 'pagi ' + x.PAGI.mulai + '–' + x.PAGI.selesai : '', x.SORE ? 'sore ' + x.SORE.mulai + '–' + x.SORE.selesai : ''].filter(v => v).join(', ') : x.mulai + '–' + x.selesai;
 }
-function k27JamCabor() { const c = $('#jkCbBaru').value; const A = App.k27.jam; A.cabor = A.cabor || {}; A.cabor[c] = JSON.parse(JSON.stringify({ PAGI: A.latihan.PAGI, SORE: A.latihan.SORE, hari: A.hariLatihan })); renderSection('jamKerja'); }
-function k27JamPeran() { const p = $('#jkPerBaru').value; const A = App.k27.jam; A.peran = A.peran || {}; A.peran[p] = Object.assign({}, A.kerja, { hari: A.hariKerja }); renderSection('jamKerja'); }
+/** Ringkasan satu baris: "Sen–Kam 07:00–16:00 · Jum 07:00–11:30 · Sab, Min libur". */
+function k27JamRingkas(m, lat) {
+  const g = [];
+  K27_URUT.forEach(d => { const v = k27JamNilai(m[d], lat), t = g[g.length - 1]; if (t && t.v === v) t.d.push(d); else g.push({ v: v, d: [d] }); });
+  return g.map(x => (x.d.length > 2 ? K27_HARI[x.d[0]] + '–' + K27_HARI[x.d[x.d.length - 1]] : x.d.map(h => K27_HARI[h]).join(', ')) + ' ' + x.v).join(' · ');
+}
+function k27JamKartu(jenis, i, judul, lat) {
+  const key = jenis + ':' + i, buka = App.k27.jamBuka === key, r = App.k27.jam[jenis][i];
+  return '<div class="jam-cabor jm-kartu"><div class="d-flex flex-wrap align-items-center gap-2"><div class="grow min-w-0"><b>' + esc(judul) + '</b><div class="small text-muted">' + esc(k27JamRingkas(r.m, lat)) + '</div></div>' +
+    '<button class="btn btn-sm btn-outline-x" onclick="App.k27.jamBuka=' + (buka ? "''" : "'" + key + "'") + ';renderSection(\'jamKerja\')">' + (buka ? '<i class="bi bi-chevron-up"></i> Tutup' : '<i class="bi bi-pencil"></i> Ubah jam') + '</button>' +
+    '<button class="btn btn-sm btn-outline-x" aria-label="Hapus aturan ' + esc(judul) + '" onclick="App.k27.jam.' + jenis + '.splice(' + i + ',1);App.k27.jamBuka=\'\';renderSection(\'jamKerja\')"><i class="bi bi-trash"></i></button></div>' +
+    (buka ? '<div class="mt-2">' + k27MingguHTML(jenis + '.' + i + '.m', lat) + '</div>' : '') + '</div>';
+}
+function k27MingguHTML(path, lat) {
+  const m = k27JamGet(path), id = path.replace(/\./g, '_');
+  const jam = (d, s, o) => '<span class="jm-jam"><input type="time" class="form-control form-control-sm" aria-label="' + K27_HARI_P[d] + (s ? ' sesi ' + s.toLowerCase() : '') + ' mulai" value="' + esc(o.mulai) + '" onchange="k27JamWaktu(\'' + path + '\',' + d + ',\'' + s + '\',\'mulai\',this.value)">' +
+    '<span>–</span><input type="time" class="form-control form-control-sm" aria-label="' + K27_HARI_P[d] + (s ? ' sesi ' + s.toLowerCase() : '') + ' selesai" value="' + esc(o.selesai) + '" onchange="k27JamWaktu(\'' + path + '\',' + d + ',\'' + s + '\',\'selesai\',this.value)"></span>';
+  const baris = K27_URUT.map(d => {
+    const x = m[d];
+    if (!lat) return '<div class="jm-baris jm-kerja' + (x ? '' : ' libur') + '"><span class="jm-hari">' + K27_HARI_P[d] + '</span><label class="jm-cek"><input type="checkbox" ' + (x ? 'checked' : '') + ' onchange="k27JamHariSet(\'' + path + '\',' + d + ',this.checked)"> ' + (x ? 'Masuk' : 'Libur') + '</label>' +
+      (x ? jam(d, '', x) : '<span class="small text-muted">Tidak ada jam kerja</span>') + '</div>';
+    const sesi = s => { const o = x && x[s];
+      return '<span class="jm-sesi"><label class="jm-cek"><input type="checkbox" ' + (o ? 'checked' : '') + ' onchange="k27JamSesiSet(\'' + path + '\',' + d + ',\'' + s + '\',this.checked)"> ' + (s === 'PAGI' ? 'Pagi' : 'Sore') + '</label>' + (o ? jam(d, s, o) : '<span class="small text-muted">tidak ada</span>') + '</span>'; };
+    return '<div class="jm-baris' + (x ? '' : ' libur') + '"><span class="jm-hari">' + K27_HARI_P[d] + (x ? '' : ' <span class="pill p-mute">Libur</span>') + '</span>' + sesi('PAGI') + sesi('SORE') + '</div>';
+  }).join('');
+  return '<div class="jm-minggu">' + baris + '</div><div class="jm-alat"><span class="small text-muted">Salin jam</span><select class="form-select form-select-sm" id="jmSrc_' + id + '" aria-label="Hari sumber">' +
+    K27_URUT.map(d => '<option value="' + d + '">' + K27_HARI_P[d] + '</option>').join('') + '</select><span class="small text-muted">ke</span>' +
+    [['Sen–Jum', '1,2,3,4,5'], ['Sen–Sab', '1,2,3,4,5,6'], ['Semua hari', '0,1,2,3,4,5,6']].map(b => '<button type="button" class="btn btn-sm btn-outline-x" onclick="k27JamSalin(\'' + path + '\',\'jmSrc_' + id + '\',[' + b[1] + '])">' + b[0] + '</button>').join('') + '</div>';
+}
+function k27MingguBaca(m, lat) {
+  const kini = new Date().getDay();
+  return '<div class="jm-minggu jm-baca">' + K27_URUT.map(d => '<div class="jm-baris' + (m[d] ? '' : ' libur') + (d === kini ? ' kini' : '') + '"><span class="jm-hari">' + K27_HARI_P[d] + (d === kini ? ' <span class="pill p-info">hari ini</span>' : '') + '</span><span>' + esc(k27JamNilai(m[d], lat)) + '</span></div>').join('') + '</div>';
+}
+function k27JamContoh(m, lat, s) {
+  for (const d of K27_URUT) { const x = m[d]; if (x && (!lat || x[s])) return JSON.parse(JSON.stringify(lat ? x[s] : x)); }
+  return lat ? (s === 'PAGI' ? { mulai: '06:00', selesai: '09:00' } : { mulai: '15:00', selesai: '18:00' }) : { mulai: '07:00', selesai: '16:00' };
+}
+function k27JamHariSet(path, d, on) { const m = k27JamGet(path); m[d] = on ? k27JamContoh(m, false) : null; renderSection('jamKerja'); }
+function k27JamSesiSet(path, d, s, on) {
+  const m = k27JamGet(path), x = m[d] || { PAGI: null, SORE: null };
+  x[s] = on ? k27JamContoh(m, true, s) : null;
+  m[d] = x.PAGI || x.SORE ? x : null;
+  renderSection('jamKerja');
+}
+function k27JamWaktu(path, d, s, k, v) { const m = k27JamGet(path), o = s ? m[d][s] : m[d]; if (o) o[k] = v; }
+function k27JamSalin(path, idSel, hari) {
+  const m = k27JamGet(path), src = Number(($('#' + idSel) || {}).value || 1);
+  hari.forEach(d => { if (d !== src) m[d] = m[src] ? JSON.parse(JSON.stringify(m[src])) : null; });
+  showToast('Jam disalin', 'Jam ' + K27_HARI_P[src] + ' disalin ke ' + (hari.length - (hari.indexOf(src) > -1 ? 1 : 0)) + ' hari. Jangan lupa Simpan.', 'info');
+  renderSection('jamKerja');
+}
+function k27JamTambahPeran() {
+  const p = $('#jkPerBaru').value, A = App.k27.jam, lat = k27JamLat(p);
+  A.peran.push({ peran: p, m: JSON.parse(JSON.stringify(lat ? A.umumLatihan : A.umumKerja)) });
+  App.k27.jamBuka = 'peran:' + (A.peran.length - 1); renderSection('jamKerja');
+}
+function k27JamTambahCabor() {
+  const c = $('#jkCbBaru').value, u = $('#jkCbUntuk').value, A = App.k27.jam;
+  const i = A.cabor.findIndex(r => r.cabor === c && r.untuk === u);
+  if (i > -1) { App.k27.jamBuka = 'cabor:' + i; showToast('Sudah ada', 'Aturan ' + c + ' untuk pilihan ini sudah ada — dibuka untuk diubah.', 'info'); return renderSection('jamKerja'); }
+  A.cabor.push({ cabor: c, untuk: u, m: JSON.parse(JSON.stringify(A.umumLatihan)) });
+  App.k27.jamBuka = 'cabor:' + (A.cabor.length - 1); renderSection('jamKerja');
+}
 function k27JamSimpan() {
   const b = $('#btnJk'); btnBusy(b, true, 'Menyimpan…');
   apiT('simpanJamAturan', App.k27.jam).then(r => {
     showToast('Jam disimpan', r.message, 'success');
-    App.k27.cache.jam = null; refreshData(false); renderSection('jamKerja');
+    App.k27.cache.jam = null; App.k27.jamBuka = ''; refreshData(false); renderSection('jamKerja');
   }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
 }
 
@@ -2447,19 +2517,45 @@ window.kirimLogbook = function (btn) {
 // ════════════════════════════════════════════════════════════════════════════
 // 10) PRESENSI mengikuti jam kerja/latihan yang diatur Monitoring
 // ════════════════════════════════════════════════════════════════════════════
-function k27JamSesi(s) { const j = V27().jamSaya || {}; return j.aktif && j[s] && !j[s].libur && j[s].mulai ? j[s] : null; }
+/** Jam hari ini dari jadwal mingguan pengguna (v2.12; bootstrap lama tanpa "minggu" tetap didukung). */
+function k27JamHariIni(s) {
+  const j = V27().jamSaya || {};
+  if (!j.minggu) return j[s] || null;
+  const d = new Date().getDay(), x = j.minggu[d], nm = j.nama || 'umum';
+  if (j.jenis === 'LATIHAN') { const t = x && x[s]; return { jenis: 'LATIHAN', mulai: t ? t.mulai : '', selesai: t ? t.selesai : '', libur: !t, liburHari: !x, hariNama: K27_HARI_P[d], label: 'jam latihan ' + nm + ' sesi ' + (s === 'PAGI' ? 'pagi' : 'sore') }; }
+  return { jenis: 'KERJA', mulai: x ? x.mulai : '', selesai: x ? x.selesai : '', libur: !x, liburHari: !x, hariNama: K27_HARI_P[d], label: 'jam kerja' + (j.sumber === 'PERAN' ? ' ' + nm : '') };
+}
+function k27JamSesi(s) { const j = V27().jamSaya || {}, w = k27JamHariIni(s); return j.aktif && w && !w.libur && w.mulai ? w : null; }
 const _absJamSesi27 = absJamSesi;
 window.absJamSesi = function (s) { const w = k27JamSesi(s); return w ? w.mulai : _absJamSesi27(s); };
 function k27LuarJam(tipe) {
   const j = V27().jamSaya || {}; if (!j.aktif) return '';
-  const s = App.ui.sesi || sesiSekarang(), w = j[s]; if (!w) return '';
+  const s = App.ui.sesi || sesiSekarang(), w = k27JamHariIni(s); if (!w) return '';
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), mn = t => { const x = String(t).split(':').map(Number); return x[0] * 60 + (x[1] || 0); };
-  if (w.libur) return 'Tidak ada ' + w.label + '.';
+  if (w.liburHari) return 'Hari ini (' + (w.hariNama || K27_HARI_P[d.getDay()]) + ') bukan hari ' + (w.jenis === 'LATIHAN' ? 'latihan' : 'kerja') + '.';
+  if (w.libur) return 'Tidak ada ' + w.label + ' hari ini.';
   if ((w.hari || []).length && w.hari.map(Number).indexOf(d.getDay()) < 0) return 'Hari ini bukan hari ' + (w.jenis === 'LATIHAN' ? 'latihan' : 'kerja') + '.';
   if (!w.mulai || !w.selesai) return '';
   const a = mn(w.mulai), z = mn(w.selesai), ok = tipe === 'MASUK' ? (m >= a - Number(j.sebelum || 0) && m <= z) : (m >= a && m <= z + Number(j.sesudah || 0));
   return ok ? '' : 'Sekarang di luar ' + w.label + ' (' + w.mulai + '–' + w.selesai + ').';
 }
+/** Kartu "Jam kerja/latihan Anda" di halaman Presensi (v2.12). */
+function k27JadwalSayaHTML() {
+  const j = V27().jamSaya || {};
+  if (!j.minggu || !(a2() || {}).presSelf) return '';
+  const lat = j.jenis === 'LATIHAN', sumber = j.sumber === 'CABOR' ? 'aturan cabor ' + j.nama : j.sumber === 'PERAN' ? 'aturan peran ' + j.nama : 'jam umum';
+  return '<details class="card-x card-pad mt-3 jm-saya"><summary class="fw-semibold"><i class="bi bi-calendar-week"></i> ' + (lat ? 'Jam latihan' : 'Jam kerja') + ' Anda minggu ini <span class="small text-muted fw-normal">· ' + esc(sumber) + '</span></summary>' +
+    '<div class="mt-2">' + k27MingguBaca(j.minggu, lat) + '</div><div class="small text-muted mt-2">' + (j.aktif ? (j.tindakan === 'TOLAK' ? 'Presensi di luar jam ditolak.' : 'Presensi di luar jam tetap tercatat dan ditandai untuk ditinjau.') +
+      (Number(j.sebelum) ? ' Boleh masuk ' + j.sebelum + ' menit lebih awal.' : '') : 'Pemeriksaan jam belum diaktifkan — presensi diterima kapan saja.') + '</div></details>';
+}
+(function pasangJadwalSaya212() {
+  const _rs = window.renderSection;
+  window.renderSection = function (sec) {
+    const h = _rs.apply(this, arguments);
+    if (sec === 'presensi') { try { const el = document.getElementById('section-presensi'), x = k27JadwalSayaHTML(); if (el && x && !el.querySelector('.jm-saya')) el.insertAdjacentHTML('beforeend', x); } catch (e) { console.warn('jadwal', e); } }
+    return h;
+  };
+})();
 const _absPeringatan27 = absPeringatan;
 window.absPeringatan = function () {
   _absPeringatan27();

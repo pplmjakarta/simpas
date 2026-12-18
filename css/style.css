@@ -1270,6 +1270,28 @@ body.psi-ujian-aktif > *:not(#psiExam):not(.toast-zone) { visibility: hidden; }
 
 /* ── Absen di luar jam */
 .abs-warn .abs-tolak { color: var(--unfit-tx); font-weight: 700; }
+
+/* ═══ v2.12.0 — jam kerja/latihan per hari ═══ */
+.jm-minggu { display: grid; gap: 6px; }
+.jm-baris { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 14px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface-2, #F8FAFC); border: 1px solid var(--line, #E2E8F0); }
+.jm-baris.jm-kerja { grid-template-columns: 96px 96px minmax(0, 1fr); }
+.jm-baris.libur { opacity: .75; background: transparent; border-style: dashed; }
+.jm-baris.kini { border-color: #0B2545; box-shadow: 0 0 0 2px rgba(11, 37, 69, .1); }
+.jm-hari { font-weight: 600; }
+.jm-cek { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; min-width: 74px; }
+.jm-sesi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.jm-jam { display: inline-flex; align-items: center; gap: 4px; }
+.jm-jam input { width: 108px; }
+.jm-baca .jm-baris { grid-template-columns: 140px minmax(0, 1fr); }
+.jm-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.jm-alat select { width: auto; }
+.jm-kartu + .jm-kartu { margin-top: 8px; }
+.jm-saya summary { cursor: pointer; }
+@media (max-width: 640px) {
+  .jm-baris, .jm-baris.jm-kerja { grid-template-columns: 1fr; gap: 6px; }
+  .jm-baca .jm-baris { grid-template-columns: 1fr auto; }
+  .jm-jam input { width: 100px; }
+}
 /* v2.9.0 — Impor Riwayat Medis Lama */
 .im29-langkah { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--border); }
 .im29-langkah:last-child { border-bottom: 0; }
@@ -1343,4 +1365,17 @@ body.psi-ujian-aktif > *:not(#psiExam):not(.toast-zone) { visibility: hidden; }
   .psi211-grid { grid-template-columns: 1fr; }
   .cd211 #cdTebakInfo { flex: 1 0 100%; margin-left: 0 !important; }
   .psi211-tabel select { min-width: 0; width: 100%; }
+}
+/* ═══ v2.13.0 — Izin & Sakit: kartu dua kolom di HP, tombol keputusan mudah disentuh ═══ */
+.iz-lbl { display: none; margin-left: 4px; }
+@media (max-width: 767.98px) {
+  .table-x.responsive.iz-tabel tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0; padding: 6px 0; }
+  .table-x.responsive.iz-tabel tbody td { display: block; text-align: left; max-width: none !important; padding: 6px 16px; }
+  .table-x.responsive.iz-tabel tbody td::before { display: block; margin-bottom: 2px; }
+  .table-x.responsive.iz-tabel tbody td.iz-nama, .table-x.responsive.iz-tabel tbody td.iz-alasan,
+  .table-x.responsive.iz-tabel tbody td.actions, .table-x.responsive.iz-tabel tbody td[colspan] { grid-column: 1 / -1; }
+  .table-x.responsive.iz-tabel tbody td.actions { display: flex; gap: 8px; justify-content: flex-start; }
+  .table-x.responsive.iz-tabel tbody td.actions:empty { display: none; }
+  .table-x.responsive.iz-tabel tbody td.actions .btn { min-height: 44px; flex: 1 1 0; justify-content: center; }
+  .table-x.responsive.iz-tabel tbody td.actions .iz-lbl { display: inline; }
 }

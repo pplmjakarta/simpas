@@ -1,4 +1,4 @@
-/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.11.0 · frontend (GitHub Pages) */
+/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.13.0 · frontend (GitHub Pages) */
 /**
  * ============================================================
  * SIMPAS Terpadu v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
@@ -4035,7 +4035,7 @@ function izinCardHTML(i) {
 function renderIzin(el) {
   const j = App.ui.izJenis || 'IZIN';
   const mine = (V2().izin || []).filter(i => i.IDAkun === App.user.ID).slice().reverse();
-  el.innerHTML = '<div class="field-narrow">' + pageHead('Izin & Sakit', 'Ajukan Izin / Sakit', 'Pengajuan diteruskan ke pelatih cabor / Super Admin.') +
+  el.innerHTML = '<div class="field-narrow">' + pageHead('Izin & Sakit', 'Ajukan Izin / Sakit', 'Pengajuan diteruskan ke pelatih cabor, Tim Monitoring, dan Admin untuk disetujui.') +
     '<form id="izF" class="card-x card-pad mb-3" novalidate><div class="seg2 mb-3"><button type="button" class="' + (j === 'IZIN' ? 'active' : '') + '" onclick="App.ui.izJenis=\'IZIN\';renderSection(\'izin\')"><i class="bi bi-calendar-x"></i> Izin / Dispensasi</button>' +
     '<button type="button" class="' + (j === 'SAKIT' ? 'active' : '') + '" onclick="App.ui.izJenis=\'SAKIT\';renderSection(\'izin\')"><i class="bi bi-bandaid"></i> Sakit / Cedera</button></div>' +
     '<label class="form-label">Kategori alasan <span class="req">*</span></label><div class="d-flex flex-column gap-2 mb-3">' + KATEGORI_IZIN[j].map((k, n) =>
@@ -4707,14 +4707,14 @@ function renderIzinAdmin(el) {
     kpi('#13315C', 'bi-calendar-x', 'Izin hari ini', all.filter(i => i.Status === 'DISETUJUI' && i.TglMulai <= todayISO() && i.TglSelesai >= todayISO()).length, 'orang', '') + '</div>' +
     '<div class="tabs-x mb-3">' + [['MENUNGGU', 'Menunggu'], ['DISETUJUI', 'Disetujui'], ['DITOLAK', 'Ditolak'], ['SEMUA', 'Semua']].map(t => '<button class="' + (tab === t[0] ? 'active' : '') + '" onclick="App.ui.izTab=\'' + t[0] + '\';renderSection(\'izinadmin\')">' +
       t[1] + (t[0] !== 'SEMUA' ? ' (' + n(t[0]) + ')' : '') + '</button>').join('') + '</div>' +
-    '<div class="card-x"><div class="table-wrap"><table class="table-x"><thead><tr><th>Nama</th><th>Jenis</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th></th></tr></thead><tbody>' +
-    (list.length ? list.map(i => '<tr><td><b>' + esc(i.Nama) + '</b><br><small class="text-muted">' + esc((App.data.roles || {})[i.Peran] || i.Peran) + (i.Cabor ? ' · ' + esc(i.Cabor) : '') + '</small></td>' +
-      '<td>' + pill(i.Jenis === 'SAKIT' ? 'p-bad' : 'p-info', i.Jenis === 'SAKIT' ? 'bi-bandaid' : 'bi-calendar-x', i.Jenis === 'SAKIT' ? 'Sakit' : 'Izin') + '<br><small class="text-muted">' + esc(i.Kategori || '') + '</small></td>' +
-      '<td class="mono small">' + fmtDate(i.TglMulai) + (i.TglSelesai !== i.TglMulai ? '<br>s.d. ' + fmtDate(i.TglSelesai) : '') + '<br>' + esc(i.Hari) + ' hari</td><td class="small" style="max-width:280px">' + esc(i.Alasan) + '</td>' +
-      '<td>' + (i.IDBerkas ? '<button class="btn btn-sm btn-outline-x" onclick="lihatBerkasIzin(\'' + i.ID + '\', this)"><i class="bi bi-paperclip"></i></button>' : '<small class="text-muted">—</small>') + '</td>' +
-      '<td>' + presPill(i.Status) + (i.DiputuskanOleh ? '<br><small class="text-muted">' + esc(i.DiputuskanOleh) + '</small>' : '') + '</td>' +
-      '<td class="text-nowrap">' + (bisa && i.Status === 'MENUNGGU' && i.IDAkun !== App.user.ID ? '<button class="btn btn-sm btn-success-x" onclick="putuskanIzinUI(\'' + i.ID + '\',\'DISETUJUI\')"><i class="bi bi-check2"></i></button> ' +
-        '<button class="btn btn-sm btn-danger-soft" onclick="putuskanIzinUI(\'' + i.ID + '\',\'DITOLAK\')"><i class="bi bi-x-lg"></i></button>' : '') + '</td></tr>').join('') :
+    '<div class="card-x"><div class="table-wrap"><table class="table-x responsive iz-tabel"><thead><tr><th>Nama</th><th>Jenis</th><th>Periode</th><th>Alasan</th><th>Lampiran</th><th>Status</th><th></th></tr></thead><tbody>' +
+    (list.length ? list.map(i => '<tr><td class="iz-nama" data-label="Nama"><b>' + esc(i.Nama) + '</b><br><small class="text-muted">' + esc((App.data.roles || {})[i.Peran] || i.Peran) + (i.Cabor ? ' · ' + esc(i.Cabor) : '') + '</small></td>' +
+      '<td data-label="Jenis">' + pill(i.Jenis === 'SAKIT' ? 'p-bad' : 'p-info', i.Jenis === 'SAKIT' ? 'bi-bandaid' : 'bi-calendar-x', i.Jenis === 'SAKIT' ? 'Sakit' : 'Izin') + '<br><small class="text-muted">' + esc(i.Kategori || '') + '</small></td>' +
+      '<td class="mono small" data-label="Periode">' + fmtDate(i.TglMulai) + (i.TglSelesai !== i.TglMulai ? '<br>s.d. ' + fmtDate(i.TglSelesai) : '') + '<br>' + esc(i.Hari) + ' hari</td><td class="small iz-alasan" style="max-width:280px" data-label="Alasan">' + esc(i.Alasan) + '</td>' +
+      '<td data-label="Lampiran">' + (i.IDBerkas ? '<button class="btn btn-sm btn-outline-x" title="Buka lampiran" aria-label="Buka lampiran ' + esc(i.Nama) + '" onclick="lihatBerkasIzin(\'' + i.ID + '\', this)"><i class="bi bi-paperclip"></i></button>' : '<small class="text-muted">—</small>') + '</td>' +
+      '<td data-label="Status">' + presPill(i.Status) + (i.DiputuskanOleh ? '<br><small class="text-muted">' + esc(i.DiputuskanOleh) + '</small>' : '') + '</td>' +
+      '<td class="text-nowrap actions">' + (bisa && i.Status === 'MENUNGGU' && i.IDAkun !== App.user.ID ? '<button class="btn btn-sm btn-success-x" title="Setujui" aria-label="Setujui pengajuan ' + esc(i.Nama) + '" onclick="putuskanIzinUI(\'' + i.ID + '\',\'DISETUJUI\')"><i class="bi bi-check2"></i><span class="iz-lbl">Setujui</span></button> ' +
+        '<button class="btn btn-sm btn-danger-soft" title="Tolak" aria-label="Tolak pengajuan ' + esc(i.Nama) + '" onclick="putuskanIzinUI(\'' + i.ID + '\',\'DITOLAK\')"><i class="bi bi-x-lg"></i><span class="iz-lbl">Tolak</span></button>' : '') + '</td></tr>').join('') :
       '<tr><td colspan="7" class="py-4">' + emptyState('bi-inbox', 'Tidak ada pengajuan', 'Tidak ada pengajuan pada kategori ini.') + '</td></tr>') + '</tbody></table></div></div>';
 }
 function putuskanIzinUI(id, st) {
@@ -6842,6 +6842,7 @@ const PANDUAN23 = {
   MONITORING: { t: 'Tim Monitoring', i: 'bi-binoculars', untuk: ['MONITORING'], s: [
     ['Presensi real-time', '<b>Presensi Real-time</b>: pantau kehadiran semua peran hari ini; tinjau presensi yang ditandai.'],
     ['Rekap presensi Excel/PDF', '<b>Rekap Presensi</b> → pilih per bulan atau rentang tanggal lintas bulan → pilih peran → <b>Tampilkan</b> → unduh <b>Excel</b> atau <b>PDF</b>.'],
+    ['Izin & sakit', '<b>Izin & Sakit</b> → tab <b>Menunggu</b> → buka <b>Lampiran</b> bila ada → <b>✓</b> setujui atau <b>✕</b> tolak (alasan wajib). Berlaku untuk izin, sakit & dispensasi semua atlet dan staf.'],
     ['Input tes kesehatan', '<b>Input Tes Kesehatan</b> → pilih cabor & jenis tes → isi nilai per atlet di tabel → <b>Simpan</b>. Dokter memverifikasi.'],
     ['Lokasi latihan', '<b>Lokasi Latihan</b>: tambah/ubah titik GPS dan radius geofence tiap venue.'],
     ['Biodata lengkap', '<b>Biodata Lengkap</b>: berkas biodata atlet & staf, kecuali hasil dokter, psikolog, dan fisioterapi.'],
