@@ -1,7 +1,7 @@
 {
-  "name": "SIMPAS Terpadu · PPLM DKI Jakarta",
-  "short_name": "SIMPAS PPLM",
-  "description": "Sistem Informasi Pelayanan Medis, Presensi & Pembinaan Atlet PPLM DKI Jakarta",
+  "name": "Sistem Informasi PPLM (SI PPLM) · DKI Jakarta",
+  "short_name": "SI PPLM",
+  "description": "Sistem Informasi PPLM (SI PPLM) — pelayanan medis, presensi & pembinaan atlet PPLM DKI Jakarta",
   "id": "./",
   "start_url": "./",
   "scope": "./",

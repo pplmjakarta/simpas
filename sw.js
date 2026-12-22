@@ -1,5 +1,5 @@
-/* SIMPAS Terpadu — service worker (PWA). Versi berubah otomatis setiap build. */
-const VERSI = 'simpas-2.13.0-594d5889b6';
+/* SI PPLM — service worker (PWA). Versi berubah otomatis setiap build. */
+const VERSI = 'simpas-2.14.0-104602d700';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/api.js', 'js/app.js', 'js/fitur.js', 'manifest.webmanifest',
   'img/logo-pplm.png', 'img/icon-192.png', 'img/icon-512.png', 'img/favicon-32.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)\//;

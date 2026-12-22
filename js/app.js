@@ -1,7 +1,7 @@
-/*! SIMPAS Terpadu PPLM DKI Jakarta — Full-Stack 2.13.0 · frontend (GitHub Pages) */
+/*! Sistem Informasi PPLM DKI Jakarta (SI PPLM) — Full-Stack 2.14.0 · frontend (GitHub Pages) */
 /**
  * ============================================================
- * SIMPAS Terpadu v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
+ * SI PPLM v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
  * ------------------------------------------------------------
  * 4 Prinsip Instant UX:
  *  1) SPA klien: semua section dimuat sekali, navigasi show/hide 0 ms
@@ -524,7 +524,7 @@ function navigateTo(sec, opts) {
   closeSidebar();
   if (EXTRA_SECTIONS.indexOf(sec) < 0) store.set('lastSection_' + App.user.ID, sec);
   const t = $('#section-' + sec);
-  document.title = (t && t.dataset.title ? t.dataset.title + ' · ' : '') + 'SIMPAS Terpadu PPLM DKI';
+  document.title = (t && t.dataset.title ? t.dataset.title + ' · ' : '') + 'SI PPLM DKI Jakarta';
   renderSection(sec);
   $('#mainContent').scrollTop = 0; window.scrollTo(0, 0);
 }
@@ -738,7 +738,7 @@ function atletFilters() { return App.ui.filters.atlet || (App.ui.filters.atlet =
 
 function renderAtlet(el) {
   const f = atletFilters();
-  const canEdit = is('SUPERADMIN', 'PELATIH');
+  const canEdit = is('SUPERADMIN', 'PELATIH', 'MONITORING');   // v2.14
   const caborOpts = App.data.cabor.map(c => '<option ' + (f.cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('');
   el.innerHTML = pageHead('Direktori Klinis', is('PELATIH') ? 'Atlet Cabor ' + (App.user.Cabor || '') : 'Direktori Atlet', 'Cari, saring, dan buka profil atlet. Data difilter langsung di perangkat — tanpa menunggu server.',
     (canEdit ? '<button class="btn btn-red" onclick="atletForm()"><i class="bi bi-person-plus"></i> Tambah Atlet</button>' : '') +
@@ -858,7 +858,7 @@ function renderProfil(el) {
   if (is('DOKTER') && a.Arsip !== 'YA') actions.push('<button class="btn btn-red" onclick="openSoap(\'' + a.ID + '\')"><i class="bi bi-clipboard2-plus"></i> Periksa (SOAP)</button>', '<button class="btn btn-outline-light" onclick="pesanPelatih(\'' + a.ID + '\')"><i class="bi bi-envelope"></i> Pesan ke Pelatih</button>');
   if (is('FISIOTERAPIS', 'MASSEUR') && a.Arsip !== 'YA') actions.push('<button class="btn btn-red" onclick="openTerapi(\'' + a.ID + '\')"><i class="bi bi-activity"></i> Catat Sesi</button>');
   if (is('PSIKOLOG')) actions.push('<button class="btn btn-red" onclick="App.ui.psikoAtlet=\'' + a.ID + '\';App.ui.psikoTab=\'hasil\';navigateTo(\'psikologi\')"><i class="bi bi-clipboard2-pulse"></i> Asesmen</button>');
-  if (is('SUPERADMIN', 'PELATIH')) actions.push('<button class="btn btn-outline-light" onclick="atletForm(\'' + a.ID + '\')"><i class="bi bi-pencil"></i> Ubah</button>');
+  if (is('SUPERADMIN', 'PELATIH', 'MONITORING')) actions.push('<button class="btn btn-outline-light" onclick="atletForm(\'' + a.ID + '\')"><i class="bi bi-pencil"></i> Ubah</button>');
   if (is('SUPERADMIN')) actions.push(a.Arsip === 'YA' ? '<button class="btn btn-outline-light" onclick="arsipAtlet(\'' + a.ID + '\', true)"><i class="bi bi-arrow-counterclockwise"></i> Pulihkan</button>'
     : '<button class="btn btn-outline-light" onclick="arsipAtlet(\'' + a.ID + '\')"><i class="bi bi-archive"></i> Arsipkan</button>');
 
@@ -1752,7 +1752,7 @@ function exportLap(kind) {
     '<div class="kop"><img src="' + window.LOGO_SRC + '"><div><h1>LAYANAN MEDIS ' + esc((App.data.config.institusi || 'PPLM DKI JAKARTA').toUpperCase()) + '</h1><div>' + esc(App.data.config.alamat || '') + '</div></div></div><div class="bar"></div>' +
     '<h2>' + esc(L.title) + '</h2><div class="meta">Periode: ' + (L.dateKey ? fmtDate(f.dari, true) + ' – ' + fmtDate(f.sampai, true) : 'kondisi per ' + fmtDate(todayISO(), true)) + (f.cabor ? ' · Cabor: ' + esc(f.cabor) : '') + ' · ' + L.rows.length + ' baris · Dicetak oleh ' + esc(App.user.Nama) + '</div>' +
     '<table><thead><tr>' + L.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' + L.rows.map(r => '<tr>' + r.map(v => '<td>' + esc(v || '-') + '</td>').join('') + '</tr>').join('') + '</tbody></table>' +
-    '<p class="meta" style="margin-top:14px">Dokumen rahasia — dihasilkan SIMPAS PPLM DKI Jakarta pada ' + fmtDateTime(nowStamp()) + '</p></body></html>';
+    '<p class="meta" style="margin-top:14px">Dokumen rahasia — dihasilkan SI PPLM DKI Jakarta pada ' + fmtDateTime(nowStamp()) + '</p></body></html>';
   showPreview({ title: L.title, html: html, printable: true });
 }
 
@@ -2399,7 +2399,7 @@ function printDoc(title, subtitle, bodyHtml, landscape) {
     '@page{size:A4 ' + (landscape ? 'landscape' : 'portrait') + ';margin:12mm}</style></head><body>' +
     '<div class="kop"><img src="' + window.LOGO_SRC + '"><div><h1>LAYANAN MEDIS ' + esc((App.data.config.institusi || 'PPLM DKI JAKARTA').toUpperCase()) + '</h1><div>' + esc(App.data.config.alamat || '') + '</div></div></div><div class="bar"></div>' +
     '<h2>' + esc(title) + '</h2><div class="meta">' + subtitle + ' · Dicetak oleh ' + esc(App.user.Nama) + ' pada ' + fmtDateTime(nowStamp()) + '</div>' + bodyHtml +
-    '<p class="meta" style="margin-top:14px">Dokumen rahasia — dihasilkan SIMPAS PPLM DKI Jakarta.</p></body></html>';
+    '<p class="meta" style="margin-top:14px">Dokumen rahasia — dihasilkan SI PPLM DKI Jakarta.</p></body></html>';
 }
 function absPrint() {
   const D = absData();
@@ -2471,7 +2471,7 @@ function jadwalPrint() {
 const TEMPLATE_INFO = [
   ['Jadwal Pemeriksaan Triwulan', 'Jadwal Pemeriksaan Kesehatan Triwulan', 'Yth. Pelatih,\n\nDiberitahukan bahwa pemeriksaan kesehatan triwulan atlet akan dilaksanakan pada:\nHari/Tanggal : ...\nPukul : 08.00 WIB\nTempat : Poliklinik PPLM DKI Jakarta\n\nMohon atlet hadir tepat waktu dan membawa kartu atlet.\n\nTerima kasih.'],
   ['Rekap Status Kelaikan', 'Rekap Status Kelaikan Latihan Atlet', 'Yth. Pelatih,\n\nBerikut kami sampaikan rekap status kelaikan latihan atlet cabor Anda per hari ini. Mohon menyesuaikan program latihan bagi atlet berstatus Fit with Restriction dan Unfit.\n\nTerima kasih.'],
-  ['Pengingat Tes Psikologi', 'Pengingat Pengisian Tes Psikologi', 'Yth. Pelatih,\n\nSesi tes psikologi online sedang dibuka. Mohon mengingatkan atlet untuk login ke SIMPAS dan mengisi tes sebelum batas waktu.\n\nTerima kasih.'],
+  ['Pengingat Tes Psikologi', 'Pengingat Pengisian Tes Psikologi', 'Yth. Pelatih,\n\nSesi tes psikologi online sedang dibuka. Mohon mengingatkan atlet untuk login ke SI PPLM dan mengisi tes sebelum batas waktu.\n\nTerima kasih.'],
   ['Informasi Umum', 'Informasi Layanan Medis PPLM', 'Yth. Pelatih,\n\n...\n\nTerima kasih.']
 ];
 
@@ -2703,7 +2703,7 @@ function demoAction(load, btn) {
 
 const PANDUAN = {
   UMUM: { title: 'Memulai: Membuat Akun & Masuk', icon: 'bi-door-open', steps: [
-    ['Buka aplikasi', 'Buka tautan SIMPAS PPLM DKI Jakarta. Halaman depan berisi informasi layanan, tim medis, jadwal, dan kontak — dapat dibuka siapa saja.'],
+    ['Buka aplikasi', 'Buka tautan SI PPLM DKI Jakarta. Halaman depan berisi informasi layanan, tim medis, jadwal, dan kontak — dapat dibuka siapa saja.'],
     ['Daftar akun (mandiri)', 'Klik <b>Daftar</b>. Isi nama lengkap, email aktif, nomor HP, pilih <b>Daftar Sebagai</b> (Atlet, Pelatih, Dokter, Fisioterapis, Masseur, atau Psikolog) dan buat password minimal 8 karakter berisi huruf dan angka.'],
     ['Khusus Atlet & Pelatih', 'Pilih <b>cabang olahraga</b>. Atlet <b>wajib</b> mengisi <b>email pelatih</b> — semua ringkasan pelayanan medis atlet akan dikirim otomatis ke email ini.'],
     ['Tunggu persetujuan', 'Status akun <span class="badge-x b-pend">Menunggu</span> sampai Super Admin menyetujui. Anda akan menerima email saat akun aktif. Alternatif: Super Admin dapat langsung <b>membuatkan akun</b> dan mengirim password sementara ke email Anda.'],
@@ -2778,7 +2778,7 @@ function renderPanduan(el) {
 function panduanPrint() {
   const roles = is('SUPERADMIN') ? Object.keys(PANDUAN) : ['UMUM', role()];
   const body = roles.map((r, i) => '<div class="' + (i ? 'pb' : '') + '"><h2 style="margin-top:12px">' + esc(PANDUAN[r].title) + '</h2><ol>' + PANDUAN[r].steps.map(s => '<li style="margin-bottom:6px"><b>' + s[0] + '</b><br>' + s[1] + '</li>').join('') + '</ol></div>').join('');
-  showPreview({ title: 'Panduan Penggunaan SIMPAS', html: printDoc('Panduan Penggunaan SIMPAS PPLM DKI Jakarta', 'Tahapan pembuatan akun & pengisian per peran', body, false) });
+  showPreview({ title: 'Panduan Penggunaan SI PPLM', html: printDoc('Panduan Penggunaan SI PPLM DKI Jakarta', 'Tahapan pembuatan akun & pengisian per peran', body, false) });
 }
 
 // ════════════════════════════════════════════════════════════
@@ -3004,10 +3004,10 @@ const RENDERERS = {
   pengaturan: renderPengaturan, notifikasi: renderNotifikasi, akunsaya: renderAkunsaya, absensi: renderAbsensi, broadcast: renderBroadcast, panduan: renderPanduan, jfisio: renderJfisio, grafik: renderGrafik
 };
 
-// ═══════════════ SIMPAS TERPADU v2.4 ═══════════════
+// ═══════════════ SI PPLM v2.4 ═══════════════
 
 // ████████████████████████████████████████████████████████████
-// ██  SIMPAS TERPADU v2.1 — FRONTEND TAMBAHAN                 ██
+// ██  SI PPLM v2.1 — FRONTEND TAMBAHAN                 ██
 // ██  Infrastruktur: saklar modul, menu, token, kamera,        ██
 // ██  wajah, GPS, antrean offline, konsol owner, tautan tracer ██
 // ████████████████████████████████████████████████████████████
@@ -3639,7 +3639,7 @@ function ownerApi(fn, ...args) {
 function ownerLoginView() {
   $('#view-owner').innerHTML = '<div class="owner-login"><div class="card-x card-pad"><div class="d-flex align-items-center gap-2 mb-3">' +
     '<span class="pill p-orange"><i class="bi bi-terminal"></i>Konsol Pengembang</span></div><h1 class="page-title" style="font-size:24px">Masuk Konsol Pengembang</h1>' +
-    '<p class="text-muted small">Akses pemilik sistem SIMPAS Terpadu. Terpisah dari login institusi dan wajib dua langkah.</p>' +
+    '<p class="text-muted small">Akses pemilik sistem SI PPLM. Terpisah dari login institusi dan wajib dua langkah.</p>' +
     '<div class="stepper my-3" id="owSteps"><span class="st cur"><b>1</b>Kredensial</span><span class="ln"></span><span class="st"><b>2</b>Kode Autentikator</span></div>' +
     '<form id="owF1" onsubmit="ownerStep1(event)"><div class="mb-2"><label class="form-label">Email Owner</label><input class="form-control" type="email" id="owEmail" autocomplete="username" required></div>' +
     '<div class="mb-3"><label class="form-label">Kata Sandi</label><input class="form-control" type="password" id="owPass" autocomplete="current-password" required></div>' +
@@ -3673,7 +3673,7 @@ function ownerStep2(b) {
 function ownerShell() {
   const nav = [['ringkasan', 'bi-speedometer2', 'Ringkasan Sistem'], ['saklar', 'bi-toggles', 'Saklar Fitur'], ['lisensi', 'bi-patch-check', 'Lisensi Klien'],
     ['akses', 'bi-ui-checks-grid', 'Akses Modul per Akun'], ['umum', 'bi-megaphone', 'Pengumuman & Perawatan'], ['backup', 'bi-database-check', 'Cadangan & Pemulihan'], ['audit', 'bi-shield-lock', 'Log Owner & Akses Darurat']];
-  $('#view-owner').innerHTML = '<div class="owner-wrap"><aside class="owner-side" id="owSide"><div class="mb-3"><span class="tag">Konsol Pengembang</span><div class="text-white fw-bold mt-2">SIMPAS Terpadu</div>' +
+  $('#view-owner').innerHTML = '<div class="owner-wrap"><aside class="owner-side" id="owSide"><div class="mb-3"><span class="tag">Konsol Pengembang</span><div class="text-white fw-bold mt-2">SI PPLM</div>' +
     '<small class="code" style="color:#94A3B8">Core v' + esc((App.data.v2 || {}).versi || '2.0') + '</small></div>' +
     nav.map(n => '<a href="javascript:void(0)" data-ow="' + n[0] + '" onclick="ownerTab(\'' + n[0] + '\')"><i class="bi ' + n[1] + '"></i>' + n[2] + '</a>').join('') +
     '<div class="mt-auto"><a href="javascript:void(0)" onclick="ownerKeluar()"><i class="bi bi-box-arrow-left"></i>Keluar Konsol</a></div></aside>' +
@@ -5328,7 +5328,7 @@ function layananStripHTML(l) {
 
 
 // ████████████████████████████████████████████████████████████
-// ██  SIMPAS TERPADU v2.1 — FRONTEND MODUL TAMBAHAN            ██
+// ██  SI PPLM v2.1 — FRONTEND MODUL TAMBAHAN            ██
 // ██  Presensi Layanan Medis · Antrean Medis · Bantu Isi Tracer ██
 // ████████████████████████████████████████████████████████████
 
@@ -5751,7 +5751,7 @@ function layPetugasHTML() {
 
 
 // ████████████████████████████████████████████████████████████
-// ██  SIMPAS TERPADU v2.2 — FRONTEND MODUL TAMBAHAN            ██
+// ██  SI PPLM v2.2 — FRONTEND MODUL TAMBAHAN            ██
 // ██  Rekap presensi rentang · Tes kesehatan · Akses per akun   ██
 // ████████████████████████████████████████████████████████████
 
@@ -6102,7 +6102,7 @@ function owAkses(body) { AK.data = null; AK.sel = []; renderAksesAkun(body, true
 Object.assign(RENDERERS, { rekapPres: renderRekapPres, tesKes: renderTesKes, aksesAkun: el => { if (AK.mode !== 'SA') AK.data = null; renderAksesAkun(el, false); } });
 
 // ════════════════════════════════════════════════════════════
-// SIMPAS TERPADU v2.3 — KLINIS LANJUTAN (frontend)
+// SI PPLM v2.3 — KLINIS LANJUTAN (frontend)
 // SOAP: TTV · InBody · Medikamentosa · Non-medikamentosa · Instruksi tindakan
 // Instruksi Dokter (fisio/masseur/psikolog) · Jadwal Piket Medis · Pasang Aplikasi
 // ════════════════════════════════════════════════════════════
@@ -6671,30 +6671,30 @@ function deteksiPerangkat() {
 }
 const PASANG_LANGKAH = {
   android: { judul: 'Android', ikon: 'bi-android2', langkah: [
-    ['bi-browser-chrome', 'Buka di Chrome', 'Buka alamat SIMPAS di <b>Google Chrome</b> (bukan dari dalam WhatsApp/Instagram).'],
+    ['bi-browser-chrome', 'Buka di Chrome', 'Buka alamat SI PPLM di <b>Google Chrome</b> (bukan dari dalam WhatsApp/Instagram).'],
     ['bi-three-dots-vertical', 'Ketuk menu ⋮', 'Ketuk tiga titik di pojok kanan atas.'],
     ['bi-download', 'Instal aplikasi', 'Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>, lalu ketuk <b>Instal</b>.'],
-    ['bi-grid-3x3-gap', 'Buka dari layar utama', 'Ikon <b>SIMPAS</b> muncul di layar utama. Buka dari ikon tersebut — tampil layar penuh seperti aplikasi.']] },
+    ['bi-grid-3x3-gap', 'Buka dari layar utama', 'Ikon <b>SI PPLM</b> muncul di layar utama. Buka dari ikon tersebut — tampil layar penuh seperti aplikasi.']] },
   ios: { judul: 'iPhone / iPad', ikon: 'bi-apple', langkah: [
-    ['bi-compass', 'Buka di Safari', 'Buka alamat SIMPAS di <b>Safari</b>. Pemasangan di iPhone hanya bisa dari Safari.'],
+    ['bi-compass', 'Buka di Safari', 'Buka alamat SI PPLM di <b>Safari</b>. Pemasangan di iPhone hanya bisa dari Safari.'],
     ['bi-box-arrow-up', 'Ketuk tombol Bagikan', 'Ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas) di bagian bawah layar.'],
     ['bi-plus-square', 'Tambah ke Layar Utama', 'Gulir ke bawah, pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.'],
-    ['bi-grid-3x3-gap', 'Buka dari layar utama', 'Buka SIMPAS dari ikon di layar utama. Izinkan <b>kamera</b> dan <b>lokasi</b> saat diminta.']] },
+    ['bi-grid-3x3-gap', 'Buka dari layar utama', 'Buka SI PPLM dari ikon di layar utama. Izinkan <b>kamera</b> dan <b>lokasi</b> saat diminta.']] },
   desktop: { judul: 'Komputer', ikon: 'bi-laptop', langkah: [
-    ['bi-browser-chrome', 'Buka di Chrome atau Edge', 'Buka alamat SIMPAS di <b>Google Chrome</b> atau <b>Microsoft Edge</b>.'],
+    ['bi-browser-chrome', 'Buka di Chrome atau Edge', 'Buka alamat SI PPLM di <b>Google Chrome</b> atau <b>Microsoft Edge</b>.'],
     ['bi-display', 'Klik ikon Instal', 'Klik ikon <b>Instal</b> (monitor dengan panah) di ujung kanan bilah alamat. Atau menu ⋮ → <b>Simpan dan bagikan → Instal halaman sebagai aplikasi</b>.'],
-    ['bi-pin-angle', 'Sematkan', 'SIMPAS terbuka di jendela sendiri. Klik kanan ikonnya di taskbar/dock → <b>Sematkan</b>.']] }
+    ['bi-pin-angle', 'Sematkan', 'SI PPLM terbuka di jendela sendiri. Klik kanan ikonnya di taskbar/dock → <b>Sematkan</b>.']] }
 };
 function renderPasangAsli_(el) {
   const p = deteksiPerangkat(), pwa = V2().pwa || {}, url = pwa.url || '';
   const kini = App.ui.pasangTab || (p.ios ? 'ios' : p.android ? 'android' : 'desktop');
   const g = PASANG_LANGKAH[kini];
-  el.innerHTML = '<div class="field-narrow">' + pageHead('Aplikasi', 'Pasang Aplikasi SIMPAS', 'Pasang SIMPAS di layar utama HP atau komputer — terbuka layar penuh seperti aplikasi, tanpa Play Store atau App Store.') +
-    (p.standalone ? '<div class="notice notice-info"><i class="bi bi-check2-circle"></i><div><b>SIMPAS sudah terpasang</b> dan sedang dibuka sebagai aplikasi di perangkat ini.</div></div>' : '') +
-    (p.inapp ? '<div class="notice notice-amber"><i class="bi bi-exclamation-triangle"></i><div>Anda membuka SIMPAS dari dalam aplikasi lain (mis. WhatsApp). Salin alamat lalu buka di <b>' + (p.ios ? 'Safari' : 'Chrome') + '</b> agar bisa dipasang.</div></div>' : '') +
+  el.innerHTML = '<div class="field-narrow">' + pageHead('Aplikasi', 'Pasang Aplikasi SI PPLM', 'Pasang SI PPLM di layar utama HP atau komputer — terbuka layar penuh seperti aplikasi, tanpa Play Store atau App Store.') +
+    (p.standalone ? '<div class="notice notice-info"><i class="bi bi-check2-circle"></i><div><b>SI PPLM sudah terpasang</b> dan sedang dibuka sebagai aplikasi di perangkat ini.</div></div>' : '') +
+    (p.inapp ? '<div class="notice notice-amber"><i class="bi bi-exclamation-triangle"></i><div>Anda membuka SI PPLM dari dalam aplikasi lain (mis. WhatsApp). Salin alamat lalu buka di <b>' + (p.ios ? 'Safari' : 'Chrome') + '</b> agar bisa dipasang.</div></div>' : '') +
     (p.ios && p.browser !== 'safari' && !p.inapp ? '<div class="notice notice-amber"><i class="bi bi-compass"></i><div>Di iPhone/iPad, pemasangan hanya bisa melalui <b>Safari</b>.</div></div>' : '') +
     (url ? '<div class="card-x card-pad mb-3 pasang-hero"><div class="d-flex align-items-center gap-3 flex-wrap"><img data-logo alt="" src="' + esc(window.LOGO_SRC || '') + '" style="height:56px;width:56px;object-fit:contain;border-radius:14px;background:#fff;padding:4px">' +
-      '<div class="grow min-w-0"><b class="d-block">SIMPAS Terpadu · PPLM DKI Jakarta</b><small class="text-muted text-break">' + esc(url) + '</small></div>' +
+      '<div class="grow min-w-0"><b class="d-block">Sistem Informasi PPLM (SI PPLM) · DKI Jakarta</b><small class="text-muted text-break">' + esc(url) + '</small></div>' +
       '<a class="btn btn-orange" href="' + esc(url) + '" target="_blank" rel="noopener"><i class="bi bi-download"></i> Buka Halaman Pasang</a>' +
       '<button class="btn btn-outline-x" onclick="salinTeks(\'' + esc(url) + '\')"><i class="bi bi-copy"></i> Salin alamat</button></div>' +
       '<div class="small text-muted mt-2">Di halaman tersebut, Android & komputer menampilkan tombol <b>Pasang</b> otomatis; iPhone mengikuti langkah Safari di bawah.</div></div>' : '') +
@@ -6703,7 +6703,7 @@ function renderPasangAsli_(el) {
     '<div class="card-pad"><ol class="pasang-steps">' + g.langkah.map(s => '<li><span class="ps-ic"><i class="bi ' + s[0] + '"></i></span><div><b>' + s[1] + '</b><div class="small">' + s[2] + '</div></div></li>').join('') + '</ol>' +
     '<div class="notice notice-info small mb-0"><i class="bi bi-shield-check"></i><div>Setelah terpasang, izinkan <b>kamera</b> dan <b>lokasi</b> untuk presensi. Data tetap tersimpan di server PPLM; menghapus ikon tidak menghapus data Anda.</div></div></div></div>' +
     (is('SUPERADMIN') ? '<div class="card-x card-pad mt-3"><b class="d-block mb-2"><i class="bi bi-gear text-danger"></i> Pengaturan halaman pemasangan (Super Admin)</b>' +
-      '<p class="small text-muted">Agar SIMPAS dapat dipasang sebagai aplikasi penuh (ikon PPLM, tombol Pasang otomatis, dapat dibungkus menjadi APK Play Store), unggah paket <b>pwa/</b> ke GitHub Pages atau Netlify, lalu isi alamatnya di sini. Lihat Panduan Instalasi bagian 14.</p>' +
+      '<p class="small text-muted">Agar SI PPLM dapat dipasang sebagai aplikasi penuh (ikon PPLM, tombol Pasang otomatis, dapat dibungkus menjadi APK Play Store), unggah paket <b>pwa/</b> ke GitHub Pages atau Netlify, lalu isi alamatnya di sini. Lihat Panduan Instalasi bagian 14.</p>' +
       '<div class="row g-2"><div class="col-md-6"><label class="form-label small" for="pwaUrl">Alamat halaman pasang (https)</label><input class="form-control" id="pwaUrl" value="' + esc(url) + '" placeholder="https://pplm-dki.github.io/simpas/"></div>' +
       '<div class="col-md-6"><label class="form-label small" for="pwaIkon">Alamat ikon 192 px (opsional)</label><input class="form-control" id="pwaIkon" placeholder="https://pplm-dki.github.io/simpas/icon-192.png"></div></div>' +
       '<button class="btn btn-navy mt-2" onclick="simpanPwa(this)"><i class="bi bi-save"></i> Simpan</button></div>' : '') + '</div>';
@@ -6731,7 +6731,7 @@ function tawarkanPasang() {
     if ($('#pasangSheet')) return;
     const d = document.createElement('div');
     d.id = 'pasangSheet'; d.className = 'pasang-sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Pasang aplikasi');
-    d.innerHTML = '<img src="' + esc(window.LOGO_SRC || '') + '" alt=""><div class="grow"><b>Pasang SIMPAS di layar utama</b><small>Buka lebih cepat, layar penuh seperti aplikasi.</small></div>' +
+    d.innerHTML = '<img src="' + esc(window.LOGO_SRC || '') + '" alt=""><div class="grow"><b>Pasang SI PPLM di layar utama</b><small>Buka lebih cepat, layar penuh seperti aplikasi.</small></div>' +
       '<button class="btn btn-sm btn-orange" onclick="document.getElementById(\'pasangSheet\').remove();navigateTo(\'pasang\')">Caranya</button>' +
       '<button class="icon-btn" aria-label="Tutup" onclick="store.set(\'pasangTutup\',Date.now());document.getElementById(\'pasangSheet\').remove()"><i class="bi bi-x-lg"></i></button>';
     document.body.appendChild(d);
@@ -6757,13 +6757,13 @@ Object.keys(MENU2).forEach(r => {
 });
 
 // ════════════════════════════════════════════════════════════
-// SIMPAS TERPADU v2.3 — PANDUAN PENGGUNAAN PER PERAN
+// SI PPLM v2.3 — PANDUAN PENGGUNAAN PER PERAN
 // Tutorial pembuatan akun + cara mengisi & memakai setiap modul.
 // ════════════════════════════════════════════════════════════
 
 const PANDUAN23 = {
   AKUN: { t: 'Membuat Akun & Masuk', i: 'bi-person-plus', untuk: '*', s: [
-    ['Daftar sendiri', 'Buka alamat SIMPAS → <b>Daftar</b>. Isi nama lengkap, email aktif, <b>NIK 16 digit</b>, tanggal lahir, dan No. HP. Pilih <b>Daftar Sebagai</b> (Atlet, Pelatih, Dokter, Fisioterapis, Masseur, Psikolog, Strength & Conditioning, Tim Monitoring, dll.).'],
+    ['Daftar sendiri', 'Buka alamat SI PPLM → <b>Daftar</b>. Isi nama lengkap, email aktif, <b>NIK 16 digit</b>, tanggal lahir, dan No. HP. Pilih <b>Daftar Sebagai</b> (Atlet, Pelatih, Dokter, Fisioterapis, Masseur, Psikolog, Strength & Conditioning, Tim Monitoring, dll.).'],
     ['Data khusus atlet & pelatih', 'Pilih <b>cabang olahraga</b>. Atlet mengisi <b>email pelatih</b> — ringkasan kesehatan dikirim ke email ini. Pendaftar di bawah 18 tahun mengisi <b>nama & No. HP orang tua/wali</b>.'],
     ['Kata sandi & persetujuan', 'Buat kata sandi minimal 8 karakter berisi huruf dan angka, centang <b>Pemberitahuan Privasi</b>, lalu klik <b>Daftar</b>.'],
     ['Tunggu persetujuan', 'Status akun <b>Menunggu</b> sampai Super Admin menyetujui; Anda menerima email saat akun aktif. Super Admin juga dapat langsung <b>membuatkan akun</b> dan mengirim kata sandi sementara ke email Anda.'],
@@ -6774,8 +6774,8 @@ const PANDUAN23 = {
     ['Rekam wajah acuan', 'Buka <b>Presensi</b> → <b>Rekam Wajah Acuan (3 foto)</b>. Hadap kamera di tempat terang, tanpa masker/kacamata gelap. Sebelum disetujui admin, presensi tetap bisa dilakukan tetapi ditandai untuk ditinjau.'],
     ['Navigasi', 'Menu ada di sisi kiri (komputer) atau bilah bawah (HP). Ikon bulan = mode gelap; ikon panah melingkar = muat data terbaru. Data yang dikirim saat sinyal hilang tersimpan di perangkat dan terkirim otomatis.']] },
   PASANG: { t: 'Pasang Aplikasi', i: 'bi-phone', untuk: '*', s: [
-    ['Android (Chrome)', 'Buka SIMPAS di <b>Chrome</b> → menu <b>⋮</b> → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b> → <b>Instal</b>. Buka dari ikon SIMPAS di layar utama.'],
-    ['iPhone / iPad (Safari)', 'Buka SIMPAS di <b>Safari</b> → tombol <b>Bagikan</b> (kotak dengan panah ke atas) → <b>Tambah ke Layar Utama</b> → <b>Tambah</b>.'],
+    ['Android (Chrome)', 'Buka SI PPLM di <b>Chrome</b> → menu <b>⋮</b> → <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b> → <b>Instal</b>. Buka dari ikon SI PPLM di layar utama.'],
+    ['iPhone / iPad (Safari)', 'Buka SI PPLM di <b>Safari</b> → tombol <b>Bagikan</b> (kotak dengan panah ke atas) → <b>Tambah ke Layar Utama</b> → <b>Tambah</b>.'],
     ['Komputer', 'Di Chrome/Edge klik ikon <b>Instal</b> di ujung kanan bilah alamat, atau menu ⋮ → <b>Simpan dan bagikan → Instal halaman sebagai aplikasi</b>.'],
     ['Petunjuk otomatis', 'Menu <b>Pasang Aplikasi</b> mendeteksi perangkat Anda dan menampilkan langkah yang sesuai. Bila admin sudah menyiapkan halaman pasang, tombol <b>Buka Halaman Pasang</b> menampilkan tombol Pasang satu-klik.'],
     ['Izin perangkat', 'Izinkan <b>kamera</b> dan <b>lokasi</b> saat diminta. Dibuka dari WhatsApp/Instagram? Salin alamat lalu buka di Chrome/Safari agar bisa dipasang.']] },
@@ -6842,6 +6842,7 @@ const PANDUAN23 = {
   MONITORING: { t: 'Tim Monitoring', i: 'bi-binoculars', untuk: ['MONITORING'], s: [
     ['Presensi real-time', '<b>Presensi Real-time</b>: pantau kehadiran semua peran hari ini; tinjau presensi yang ditandai.'],
     ['Rekap presensi Excel/PDF', '<b>Rekap Presensi</b> → pilih per bulan atau rentang tanggal lintas bulan → pilih peran → <b>Tampilkan</b> → unduh <b>Excel</b> atau <b>PDF</b>.'],
+    ['Data atlet & pelatih', '<b>Data Atlet</b> → <b>Tambah Atlet</b>, atau buka profil → <b>Ubah</b>. Akun atlet & pelatih (nama, email masuk, no. HP, cabor pelatih) diubah di <b>Akun Atlet, Pelatih & Staf</b> → <b>Ubah</b>; email pelatih banyak atlet sekaligus di tab <b>Email pelatih atlet</b>.'],
     ['Izin & sakit', '<b>Izin & Sakit</b> → tab <b>Menunggu</b> → buka <b>Lampiran</b> bila ada → <b>✓</b> setujui atau <b>✕</b> tolak (alasan wajib). Berlaku untuk izin, sakit & dispensasi semua atlet dan staf.'],
     ['Input tes kesehatan', '<b>Input Tes Kesehatan</b> → pilih cabor & jenis tes → isi nilai per atlet di tabel → <b>Simpan</b>. Dokter memverifikasi.'],
     ['Lokasi latihan', '<b>Lokasi Latihan</b>: tambah/ubah titik GPS dan radius geofence tiap venue.'],
@@ -6893,11 +6894,11 @@ function renderPanduan(el) {
 function panduanPrint() {
   const keys = panduanKunci();
   const body = keys.map((k, i) => '<div class="' + (i ? 'pb' : '') + '"><h2 style="margin-top:12px">' + esc(PANDUAN23[k].t) + '</h2><ol>' + PANDUAN23[k].s.map(s => '<li style="margin-bottom:6px"><b>' + s[0] + '</b><br>' + s[1] + '</li>').join('') + '</ol></div>').join('');
-  showPreview({ title: 'Panduan Penggunaan SIMPAS', html: printDoc('Panduan Penggunaan SIMPAS Terpadu', 'PPLM DKI Jakarta · tutorial akun & modul per peran', body, false) });
+  showPreview({ title: 'Panduan Penggunaan SI PPLM', html: printDoc('Panduan Penggunaan SI PPLM', 'PPLM DKI Jakarta · tutorial akun & modul per peran', body, false) });
 }
 
 // ════════════════════════════════════════════════════════════
-// SIMPAS TERPADU v2.4 — PENGELOLAAN
+// SI PPLM v2.4 — PENGELOLAAN
 // Persetujuan akun (Monitoring & Koordinator) · Status & riwayat atlet · Pengajuan pelatih
 // Pemeriksaan triwulan dibantu Monitoring (ACC dokter) · Inventaris posko · Data cabor
 // ════════════════════════════════════════════════════════════
@@ -7506,7 +7507,7 @@ setSync = function () {
 // ── Pasang aplikasi (PWA asli: halaman ini sendiri yang dipasang) ──
 window._bip = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window._bip = e; if (App.section === 'pasang') renderSection('pasang'); });
-window.addEventListener('appinstalled', () => { window._bip = null; showToast('Terpasang', 'SIMPAS sudah terpasang di perangkat ini.', 'success'); });
+window.addEventListener('appinstalled', () => { window._bip = null; showToast('Terpasang', 'SI PPLM sudah terpasang di perangkat ini.', 'success'); });
 function renderPasang(el) {
   renderPasangAsli_(el);
   const setel = $('#pwaUrl', el);
@@ -7516,7 +7517,7 @@ function renderPasang(el) {
   const hero = document.createElement('div');
   hero.className = 'card-x card-pad mb-3 pasang-hero';
   hero.innerHTML = '<div class="d-flex align-items-center gap-3 flex-wrap"><img data-logo alt="" src="' + esc(window.LOGO_SRC || '') + '" style="height:56px;width:56px;object-fit:contain;border-radius:14px;background:#fff;padding:4px">' +
-    '<div class="grow min-w-0"><b class="d-block">SIMPAS Terpadu · PPLM DKI Jakarta</b><small class="text-muted text-break">' + esc(location.origin + location.pathname) + '</small></div>' +
+    '<div class="grow min-w-0"><b class="d-block">Sistem Informasi PPLM (SI PPLM) · DKI Jakarta</b><small class="text-muted text-break">' + esc(location.origin + location.pathname) + '</small></div>' +
     (window._bip ? '<button class="btn btn-orange" onclick="pasangSekarang()"><i class="bi bi-download"></i> Pasang sekarang</button>'
       : '<span class="small text-muted">' + (p.ios ? 'iPhone/iPad: ikuti langkah Safari di bawah.' : 'Tombol pasang muncul otomatis bila peramban mendukung; bila tidak, ikuti langkah di bawah.') + '</span>') +
     '<button class="btn btn-outline-x" onclick="salinTeks(location.origin + location.pathname)"><i class="bi bi-copy"></i> Salin alamat</button></div>';

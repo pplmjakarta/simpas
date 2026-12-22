@@ -1,5 +1,5 @@
 /* ============================================================
-   SIMPAS PPLM DKI Jakarta — Stylesheet
+   SI PPLM DKI Jakarta — Stylesheet
    Sumber desain: DESIGN.md "PPLM Athletic Health & Performance System" (Stitch hi-fi)
    Navy institusional + merah atletik · Barlow Condensed + Inter
    ============================================================ */
@@ -545,10 +545,10 @@ textarea.form-control { min-height: 96px; resize: vertical; }
   .card-x { box-shadow: none; }
 }
 
-/* ═══════════ SIMPAS TERPADU v2.0 — LAPISAN DESAIN ═══════════ */
+/* ═══════════ SI PPLM v2.0 — LAPISAN DESAIN ═══════════ */
 
 /* ============================================================
-   SIMPAS TERPADU v2.0 — Lapisan desain "Gov-Sport Civic"
+   SI PPLM v2.0 — Lapisan desain "Gov-Sport Civic"
    Sumber: Stitch hi-fi (W-01–W-37) + prompt UI/UX v2.0
    Navy #0B2545 · Merah PPLM #E61730 · Oranye Jakarta #F26B1D · Putih
    Plus Jakarta Sans + JetBrains Mono
@@ -1378,4 +1378,18 @@ body.psi-ujian-aktif > *:not(#psiExam):not(.toast-zone) { visibility: hidden; }
   .table-x.responsive.iz-tabel tbody td.actions:empty { display: none; }
   .table-x.responsive.iz-tabel tbody td.actions .btn { min-height: 44px; flex: 1 1 0; justify-content: center; }
   .table-x.responsive.iz-tabel tbody td.actions .iz-lbl { display: inline; }
+}
+/* ═══ v2.14.0 — Email pelatih atlet: kartu di HP ═══ */
+@media (max-width: 767.98px) {
+  .table-x.responsive.ap214-tabel tbody tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr); column-gap: 0; padding: 6px 0; }
+  .table-x.responsive.ap214-tabel tbody td { display: block; text-align: left; padding: 6px 12px 6px 4px; min-width: 0; overflow-wrap: anywhere; }
+  .table-x.responsive.ap214-tabel tbody td::before { display: block; margin-bottom: 2px; }
+  .table-x.responsive.ap214-tabel tbody td.ap214-cek { grid-column: 1; grid-row: 1 / span 3; padding: 10px 0 0 12px; }
+  .table-x.responsive.ap214-tabel tbody td.ap214-cek::before { display: none; }
+  .table-x.responsive.ap214-tabel tbody td.ap214-cek input { width: 22px; height: 22px; }
+  .table-x.responsive.ap214-tabel tbody td[data-label="Atlet"] { grid-column: 2; }
+  .table-x.responsive.ap214-tabel tbody td[data-label="Cabor"] { grid-column: 3; }
+  .table-x.responsive.ap214-tabel tbody td[data-label="Email pelatih"] { grid-column: 2 / -1; }
+  .table-x.responsive.ap214-tabel tbody td.actions { grid-column: 2 / -1; display: flex; justify-content: flex-start; }
+  .table-x.responsive.ap214-tabel tbody td.actions .btn { min-height: 44px; min-width: 110px; justify-content: center; }
 }

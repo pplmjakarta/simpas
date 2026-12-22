@@ -1,5 +1,5 @@
 /**
- * SIMPAS Terpadu — js/api.js (v2.8.0)
+ * SI PPLM — js/api.js (v2.8.0)
  * Lapisan komunikasi frontend → backend GAS (REST JSON, pola gas-pro-api + gas-scale-turbo).
  *  - POST text/plain (tanpa preflight CORS), token sesi di BODY (bukan URL)
  *  - Permintaan baca kembar → satu promise (dedupe in-flight)

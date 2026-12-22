@@ -1,4 +1,4 @@
-/*! SIMPAS Terpadu PPLM DKI Jakarta — v2.6.1 · js/fitur.js
+/*! Sistem Informasi PPLM DKI Jakarta (SI PPLM) — v2.6.1 · js/fitur.js
  *  v2.6.1: absensi ramah HP · v2.6.0: Tes psikologi dinamis & terawasi · Pengajuan layanan medis oleh pelatih · Kondisi awal & progres atlet · Fitur setiap akun
  *  Dimuat SETELAH js/app.js. Mengganti fungsi lama lewat window.<nama> = function … (bukan deklarasi ulang). */
 
@@ -512,7 +512,7 @@ function ujiMulaiLayar(paket, pratinjau) {
   document.body.classList.add('psi-ujian-aktif');
   const nama = App.user ? App.user.Nama : 'Peserta';
   const wm = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><text x="10" y="110" transform="rotate(-24 160 90)" font-family="Arial" font-size="15" fill="rgba(11,37,69,0.10)">' +
-    nama.replace(/[<&>"]/g, '') + ' · ' + todayISO() + ' · SIMPAS</text></svg>');
+    nama.replace(/[<&>"]/g, '') + ' · ' + todayISO() + ' · SI PPLM</text></svg>');
   ov.innerHTML = '<div class="psi-top"><div class="min-w-0"><b class="text-truncate d-block">' + esc(paket.tes.Judul) + (pratinjau ? ' <span class="pill p-info">Pratinjau</span>' : '') + '</b><small id="ujiProg"></small></div>' +
     '<div class="d-flex gap-2 align-items-center"><span class="psi-pel" id="ujiPel" title="Pelanggaran"></span><span class="psi-timer" id="ujiTimer"></span></div></div>' +
     '<div class="psi-body"><div class="psi-wm" style="background-image:url(&quot;data:image/svg+xml,' + wm + '&quot;)"></div><div class="psi-card" id="ujiSoal"></div></div>' +
@@ -690,7 +690,7 @@ const UJI_H = {
   key: e => {
     if (!UJI.aktif) return;
     const k = (e.key || '').toLowerCase(), mod = e.ctrlKey || e.metaKey;
-    if (k === 'printscreen' || e.keyCode === 44) { e.preventDefault(); try { const p = navigator.clipboard && navigator.clipboard.writeText('Tangkapan layar tes SIMPAS tidak diizinkan.'); if (p && p.catch) p.catch(() => {}); } catch (x) {} ujiPelanggaran('SCREENSHOT', 'tombol PrintScreen'); return; }
+    if (k === 'printscreen' || e.keyCode === 44) { e.preventDefault(); try { const p = navigator.clipboard && navigator.clipboard.writeText('Tangkapan layar tes SI PPLM tidak diizinkan.'); if (p && p.catch) p.catch(() => {}); } catch (x) {} ujiPelanggaran('SCREENSHOT', 'tombol PrintScreen'); return; }
     if (e.metaKey && e.shiftKey && ['3', '4', '5', 's'].indexOf(k) > -1) { e.preventDefault(); ujiPelanggaran('SCREENSHOT', 'pintasan tangkapan layar'); return; }
     if (e.key === 'F12' || (mod && e.shiftKey && ['i', 'j', 'c'].indexOf(k) > -1)) { e.preventDefault(); ujiPelanggaran('ALAT_PENGEMBANG', e.key); return; }
     if (mod && ['p'].indexOf(k) > -1) { e.preventDefault(); ujiPelanggaran('CETAK', 'Ctrl/Cmd+P'); return; }
@@ -1046,7 +1046,7 @@ const FA_DESK = {
   psikologi: 'Asesmen psikologi & instrumen', inventaris: 'Stok obat & alat di posko', jadwal: 'Jadwal piket', absensi: 'Rekap kunjungan layanan', logbook: 'Catat kegiatan lapangan',
   verifikasi: 'Verifikasi biodata/rekening', impor: 'Impor data massal', akun: 'Kelola akun & peran', aksesAkun: 'Atur akses modul per akun', venue: 'Lokasi latihan & geofence',
   broadcast: 'Kirim info ke pelatih', arsip: 'Arsip & jejak audit', logowner: 'Log pengembang', pengaturan: 'Identitas & aturan institusi', instruksi: 'Instruksi tindakan dokter & evaluasi',
-  pasang: 'Pasang SIMPAS di HP/komputer', persetujuan: 'Setujui akun baru', statusAtlet: 'Promosi, degradasi & riwayat atlet', soapTw: 'Pemeriksaan triwulan', cabor: 'Data cabang olahraga',
+  pasang: 'Pasang SI PPLM di HP/komputer', persetujuan: 'Setujui akun baru', statusAtlet: 'Promosi, degradasi & riwayat atlet', soapTw: 'Pemeriksaan triwulan', cabor: 'Data cabang olahraga',
   dbfs: 'Alamat aplikasi, impor, database', psiTes: 'Susun tes teks/gambar, awasi dengan alarm, nilai hasil', psiUjian: 'Kerjakan tes daring yang diawasi psikolog',
   ajuLayanan: 'Pengajuan layanan medis pelatih → keputusan tim medis → hasil', progres: 'Kondisi awal & perkembangan fisik, teknik, mental', fiturAkun: 'Daftar fitur setiap jenis akun'
 };
@@ -1066,7 +1066,7 @@ function renderFiturAkun(el) {
   const peran = FA_PERAN.filter(p => p[0] !== 'SUPERADMIN' || is('SUPERADMIN'));
   App.ui.faPeran = App.ui.faPeran && peran.some(p => p[0] === App.ui.faPeran) ? App.ui.faPeran : (peran.find(p => p[0] === role()) || peran[0])[0];
   const p = peran.find(x => x[0] === App.ui.faPeran);
-  el.innerHTML = pageHead('Bantuan', 'Fitur Setiap Akun', 'Daftar menu dan fitur yang didapat setiap jenis akun di SIMPAS. Pilih jenis akun untuk melihat rinciannya.') +
+  el.innerHTML = pageHead('Bantuan', 'Fitur Setiap Akun', 'Daftar menu dan fitur yang didapat setiap jenis akun di SI PPLM. Pilih jenis akun untuk melihat rinciannya.') +
     '<div class="chips mb-3">' + peran.map(x => '<button class="chip-btn' + (x[0] === App.ui.faPeran ? ' active' : '') + '" onclick="App.ui.faPeran=\'' + x[0] + '\';renderSection(\'fiturAkun\')">' + esc(x[1]) + (x[0] === role() ? ' · Anda' : '') + '</button>').join('') + '</div>' +
     faKartu(p, false) +
     '<div class="notice notice-info small mt-3 mb-0"><i class="bi bi-info-circle"></i><div>Menu yang tampil dapat berbeda bila modul dinonaktifkan pengelola. Cara membuat akun: lihat <b>Panduan → Membuat Akun & Masuk</b>.</div></div>';
@@ -1517,7 +1517,7 @@ function k27LihatGambar(judul, data) {
 (function pasangMenu27() {
   const RM = M('rekamMon', 'bi-file-earmark-medical', 'Riwayat & Rekam Medis'), CD = M('cedera', 'bi-bandaid', 'Rekap Cedera'), PR = M('prestasi', 'bi-trophy', 'Riwayat Prestasi'),
     LT = M('latihan', 'bi-calendar2-range', 'Program & Hasil Latihan'), AN = M('analisisLatihan', 'bi-graph-up-arrow', 'Analisis Hasil Latihan'),
-    JK = M('jamKerja', 'bi-clock', 'Jam Kerja & Latihan'), KA = M('kelolaAkun', 'bi-person-gear', 'Status Akun Atlet & Staf');
+    JK = M('jamKerja', 'bi-clock', 'Jam Kerja & Latihan'), KA = M('kelolaAkun', 'bi-person-gear', 'Akun Atlet, Pelatih & Staf');
   sisipMenu('MONITORING', 'verifikasi', [RM, CD, PR, LT, AN]); sisipMenu('MONITORING', 'venue', [JK, KA]);
   sisipMenu('SUPERADMIN', 'atlet', [RM, CD, PR, LT, AN]); sisipMenu('SUPERADMIN', 'akun', [KA, JK]);
   sisipMenu('KOORDINATOR', 'atlet', [PR, CD, M('latihan', 'bi-calendar2-range', 'Program & Hasil Latihan'), AN]);
@@ -1565,8 +1565,8 @@ window.bottomFor = function (items) {
 // 1) STATUS AKUN (Tim Monitoring & Super Admin)
 // ════════════════════════════════════════════════════════════════════════════
 function renderKelolaAkun(el) {
-  const d = App.k27.cache.akun, head = pageHead('Pengelolaan', 'Status Akun Atlet & Staf',
-    'Nonaktifkan akun saat promosi, degradasi, atau pergantian. Pengguna nonaktif langsung keluar dan tidak bisa masuk; datanya tetap tersimpan dan bisa diaktifkan kembali.');
+  const d = App.k27.cache.akun, kelola214 = typeof ap214Ok === 'function' && ap214Ok(), head = pageHead('Pengelolaan', kelola214 ? 'Akun Atlet, Pelatih & Staf' : 'Status Akun Atlet & Staf',
+    (kelola214 ? 'Ubah data atlet & pelatih, atur email pelatih setiap atlet, serta n' : 'N') + 'onaktifkan akun saat promosi, degradasi, atau pergantian. Pengguna nonaktif langsung keluar dan tidak bisa masuk; datanya tetap tersimpan dan bisa diaktifkan kembali.');
   if (!d) {
     el.innerHTML = head + skeleton(3);
     apiT('getAkunKelola').then(r => { App.k27.cache.akun = r.data; if (App.section === 'kelolaAkun') renderSection('kelolaAkun'); })
@@ -1582,8 +1582,8 @@ function renderKelolaAkun(el) {
   el.innerHTML = head + '<div class="row g-3 mb-3">' + k27Kpi('Akun aktif', k27Angka(n('AKTIF')), '#15803D', 'bi-person-check') + k27Kpi('Nonaktif', k27Angka(n('NONAKTIF')), '#B91C1C', 'bi-person-dash') +
     k27Kpi('Atlet aktif', k27Angka(d.akun.filter(a => a.Peran === 'ATLET' && a.Status === 'AKTIF').length), '#F26B1D', 'bi-people') +
     k27Kpi('Perubahan 30 hari', k27Angka(d.riwayat.filter(x => String(x.CreatedAt) >= k27Tgl(todayISO(), -30)).length), '#1D4ED8', 'bi-clock-history') + '</div>' +
-    '<div class="card-x">' + k27Tabs('kelolaAkun', [['akun', 'Daftar akun'], ['riwayat', 'Riwayat perubahan', d.riwayat.length]], tab) + '<div class="card-pad">' +
-    (tab === 'riwayat' ? k27RiwayatStatus(d) :
+    '<div class="card-x">' + k27Tabs('kelolaAkun', [['akun', 'Daftar akun']].concat(kelola214 ? [['emailPelatih', 'Email pelatih atlet']] : []).concat([['riwayat', 'Riwayat perubahan', d.riwayat.length]]), tab) + '<div class="card-pad">' +
+    (tab === 'riwayat' ? k27RiwayatStatus(d) : tab === 'emailPelatih' && kelola214 ? ap214EmailTab() :
       '<div class="d-flex flex-wrap gap-2 mb-3"><input class="form-control" style="max-width:260px" type="search" placeholder="Cari nama atau email" value="' + esc(f.q) + '" oninput="App.k27.f.akun.q=this.value;clearTimeout(App.k27.tq);App.k27.tq=setTimeout(()=>renderSection(\'kelolaAkun\'),250)">' +
       '<select class="form-select" style="max-width:200px" onchange="App.k27.f.akun.peran=this.value;renderSection(\'kelolaAkun\')"><option value="">Semua peran</option>' +
       d.peran.map(p => '<option value="' + p + '" ' + (f.peran === p ? 'selected' : '') + '>' + esc(k27Peran(p)) + '</option>').join('') + '</select>' +
@@ -1594,9 +1594,10 @@ function renderKelolaAkun(el) {
       (L.length ? '<div class="table-wrap"><table class="table-x stack"><thead><tr><th>Nama</th><th>Peran</th><th>Cabor</th><th>Status</th><th>Terakhir masuk</th><th></th></tr></thead><tbody>' +
         L.map(a => '<tr><td><b>' + esc(a.Nama) + '</b><div class="small text-muted">' + esc(a.Email) + '</div></td><td>' + esc(k27Peran(a.Peran)) + '</td><td>' + esc(a.Cabor || '—') + '</td><td>' +
           (a.Status === 'AKTIF' ? pill('p-ok', 'bi-check-circle-fill', 'Aktif') : pill('p-bad', 'bi-slash-circle', 'Nonaktif')) + (a.Status === 'NONAKTIF' && a.Catatan ? '<div class="small text-muted">' + esc(a.Catatan) + '</div>' : '') +
-          '</td><td>' + (a.LastLogin ? fmtDateTime(a.LastLogin) : '—') + '</td><td class="text-end"><button class="btn btn-sm ' + (a.Status === 'AKTIF' ? 'btn-outline-danger' : 'btn-navy') +
+          '</td><td>' + (a.LastLogin ? fmtDateTime(a.LastLogin) : '—') + '</td><td class="text-end text-nowrap">' + (kelola214 && (a.Peran === 'ATLET' || a.Peran === 'PELATIH') ? '<button class="btn btn-sm btn-outline-x me-1" aria-label="Ubah data ' + esc(a.Nama) + '" onclick="ap214Ubah(\'' + a.ID + '\')"><i class="bi bi-pencil"></i> Ubah</button>' : '') + '<button class="btn btn-sm ' + (a.Status === 'AKTIF' ? 'btn-outline-danger' : 'btn-navy') +
           '" onclick="k27UbahStatus(\'' + a.ID + '\')">' + (a.Status === 'AKTIF' ? '<i class="bi bi-person-dash"></i> Nonaktifkan' : '<i class="bi bi-person-check"></i> Aktifkan') + '</button></td></tr>').join('') + '</tbody></table></div>'
         : emptyState('bi-people', 'Tidak ada akun', 'Ubah filter untuk melihat akun lain.'))) + '</div></div>';
+  if (tab === 'emailPelatih' && kelola214) ap214PasangCari();   // v2.14
 }
 function k27RiwayatStatus(d) {
   if (!d.riwayat.length) return emptyState('bi-clock-history', 'Belum ada perubahan', 'Perubahan status akun oleh monitoring akan tercatat di sini.');
@@ -2868,11 +2869,11 @@ function rpSayaUnduh(jenis, btn) { if (jenis === 'pdf') rpOrangPdf(null, btn, rp
 // ════════════════════════════════════════════════════════════════════════════
 // v2.9.0 — Impor Riwayat Medis Lama (Dokter & Super Admin)
 //   Berkas .xlsx aplikasi lama dibaca di browser → Pindai (tanpa menyimpan) → Jalankan.
-//   Riwayat masuk ke atlet SIMPAS dengan nama & cabor yang sama; bila akun atletnya belum ada, riwayat menunggu
+//   Riwayat masuk ke atlet SI PPLM dengan nama & cabor yang sama; bila akun atletnya belum ada, riwayat menunggu
 //   dan masuk otomatis saat akun disetujui. Ejaan berbeda → tautkan manual di tab Status & Tautan.
 // ════════════════════════════════════════════════════════════════════════════
 const IM29 = { tab: '', batas: 40, data: null, gagal: '', paket: null, berkas: null, lembar: null, catPsi: 0, pindai: null, peta: { dokter: {}, fisio: {} }, opsi: { tutupLama: 0 }, q: '', f: 'SEMUA', hasil: null, pratinjauSemua: false };
-const IM29_STATUS = { TERHUBUNG: ['p-ok', 'bi-link-45deg', 'Sudah masuk SIMPAS'], MENUNGGU: ['p-warn', 'bi-hourglass-split', 'Menunggu akun atlet'],
+const IM29_STATUS = { TERHUBUNG: ['p-ok', 'bi-link-45deg', 'Sudah masuk SI PPLM'], MENUNGGU: ['p-warn', 'bi-hourglass-split', 'Menunggu akun atlet'],
   CAMPUR: ['p-warn', 'bi-hourglass-split', 'Sebagian menunggu'], DIABAIKAN: ['p-mute', 'bi-eye-slash', 'Diabaikan'] };
 const IM29_PRA = { LANGSUNG: ['p-ok', 'bi-lightning-charge', 'Langsung masuk'], SUDAH: ['p-info', 'bi-link-45deg', 'Sudah tertaut'], MIRIP: ['p-orange', 'bi-question-circle', 'Nama mirip — tautkan manual'],
   GANDA: ['p-orange', 'bi-people', 'Ada 2+ atlet sama'], MENUNGGU: ['p-warn', 'bi-hourglass-split', 'Menunggu akun atlet'], DIABAIKAN: ['p-mute', 'bi-eye-slash', 'Diabaikan'] };
@@ -2992,7 +2993,7 @@ function im29Status() {
     .sort((a, b) => (a.status === 'TERHUBUNG' ? 1 : 0) - (b.status === 'TERHUBUNG' ? 1 : 0) || (b.saran || []).length - (a.saran || []).length || String(b.tglAkhir).localeCompare(String(a.tglAkhir)));
   const T = D.terakhir;
   return '<div class="row g-3 mb-3">' + k27Kpi('Pasien lama', k27Angka(R.pasien), '#0B2545', 'bi-people', k27Angka(R.kasus) + ' rekam medis') +
-    k27Kpi('Sudah masuk SIMPAS', k27Angka(R.terhubung), '#15803D', 'bi-link-45deg', 'pasien tertaut ke akun atlet') +
+    k27Kpi('Sudah masuk SI PPLM', k27Angka(R.terhubung), '#15803D', 'bi-link-45deg', 'pasien tertaut ke akun atlet') +
     k27Kpi('Menunggu akun atlet', k27Angka(R.menunggu), '#B45309', 'bi-hourglass-split', k27Angka(R.kasusTunggu) + ' rekam medis') +
     k27Kpi('Rujukan fisio berjalan', k27Angka(R.aktif), '#0E9F9A', 'bi-activity', 'dari pasien yang sudah tertaut') + '</div>' +
     (IM29.hasil ? '<div class="notice notice-info im29-ok mb-3"><i class="bi bi-check2-circle"></i><div><b>Impor selesai.</b> ' + IM29.hasil.baru + ' rekam medis baru, ' + IM29.hasil.berubah + ' diperbarui, ' +
@@ -3029,7 +3030,7 @@ function im29KartuPasien(p) {
     p.saran.map(s => '<button class="im29-saran-btn" onclick="im29Taut(' + i + ',\'' + esc(s.id) + '\',this)" title="' + esc(s.alasan) + '"><i class="bi bi-link-45deg"></i> <b>' + esc(s.nama) + '</b> · ' + esc(s.cabor || '-') +
       (s.arsip ? ' · arsip' : '') + '<small>' + esc(s.alasan) + '</small></button>').join('') + '</div>' : '';
   return '<div class="list-card im29-kartu"><div class="grow min-w-0"><div class="d-flex flex-wrap align-items-center gap-2"><b>' + esc(p.nama) + '</b><span class="pill p-mute">' + esc(p.cabor || 'Cabor ?') + '</span>' +
-    pill(st[0], st[1], st[2]) + (p.dilanjutkan ? pill('p-info', 'bi-play-circle', p.dilanjutkan + ' dilanjutkan di SIMPAS') : '') + '</div>' +
+    pill(st[0], st[1], st[2]) + (p.dilanjutkan ? pill('p-info', 'bi-play-circle', p.dilanjutkan + ' dilanjutkan di SI PPLM') : '') + '</div>' +
     ((p.alt || []).length ? '<div class="small text-muted">Juga tertulis: ' + p.alt.map(esc).join(', ') + '</div>' : '') +
     '<div class="small text-muted">' + p.kasus + ' rekam medis · ' + p.sesi + ' sesi fisio · ' + fmtDate(p.tglAwal) + ' – ' + fmtDate(p.tglAkhir) + (p.aktif ? ' · <b class="text-body">' + p.aktif + ' rujukan berjalan</b>' : '') + '</div>' +
     (p.status === 'TERHUBUNG' ? '<div class="small"><i class="bi bi-arrow-return-right"></i> ' + esc(p.namaAtlet || '-') + ' <span class="text-muted">· ' + esc(im29Cara(p.cara)) + ' ' + fmtDate(p.tglTaut) + '</span></div>' : '') +
@@ -3042,10 +3043,10 @@ function im29PilihAtlet(i) {
   (p.saran || []).forEach(s => saran[s.id] = 1);
   const list = (App.data.atlet || []).slice().sort((a, b) => (saran[b.ID] ? 2 : 0) - (saran[a.ID] ? 2 : 0) || (imNormFE(b.Cabor) === cab ? 1 : 0) - (imNormFE(a.Cabor) === cab ? 1 : 0) || a.Nama.localeCompare(b.Nama));
   openModal((p.status === 'TERHUBUNG' ? 'Pindahkan riwayat · ' : 'Tautkan riwayat · ') + p.nama,
-    '<p class="small mb-2">Pilih atlet SIMPAS yang benar untuk <b>' + esc(p.nama) + '</b> (' + esc(p.cabor || 'cabor tidak diketahui') + '). ' + p.kasus + ' rekam medis lama beserta ' + p.sesi + ' sesi fisio akan masuk ke profil atlet ini.</p>' +
-    (p.status === 'TERHUBUNG' ? '<div class="notice notice-amber small mb-2"><i class="bi bi-arrow-left-right"></i><div>Saat ini tertaut ke <b>' + esc(p.namaAtlet) + '</b>. Semua data, termasuk sesi yang sudah dilanjutkan di SIMPAS, ikut dipindahkan.</div></div>' : '') +
+    '<p class="small mb-2">Pilih atlet SI PPLM yang benar untuk <b>' + esc(p.nama) + '</b> (' + esc(p.cabor || 'cabor tidak diketahui') + '). ' + p.kasus + ' rekam medis lama beserta ' + p.sesi + ' sesi fisio akan masuk ke profil atlet ini.</p>' +
+    (p.status === 'TERHUBUNG' ? '<div class="notice notice-amber small mb-2"><i class="bi bi-arrow-left-right"></i><div>Saat ini tertaut ke <b>' + esc(p.namaAtlet) + '</b>. Semua data, termasuk sesi yang sudah dilanjutkan di SI PPLM, ikut dipindahkan.</div></div>' : '') +
     '<label class="form-label" for="im29Cari">Cari atlet</label><input class="form-control mb-2" id="im29Cari" placeholder="Ketik nama atau cabor…" oninput="im29SaringAtlet(this.value)" autocomplete="off">' +
-    '<select class="form-select" size="9" id="im29Atlet" aria-label="Daftar atlet SIMPAS">' + list.map(a => '<option value="' + esc(a.ID) + '" data-cari="' + esc(imNormFE(a.Nama + ' ' + a.Cabor)) + '"' + (saran[a.ID] ? ' selected' : '') + '>' +
+    '<select class="form-select" size="9" id="im29Atlet" aria-label="Daftar atlet SI PPLM">' + list.map(a => '<option value="' + esc(a.ID) + '" data-cari="' + esc(imNormFE(a.Nama + ' ' + a.Cabor)) + '"' + (saran[a.ID] ? ' selected' : '') + '>' +
       (saran[a.ID] ? '★ ' : '') + esc(a.Nama) + ' · ' + esc(a.Cabor || '-') + (a.Arsip === 'YA' ? ' (arsip)' : '') + '</option>').join('') + '</select>' +
     '<div class="form-text">★ = saran dari kecocokan nama. Atlet belum terdaftar? Biarkan menunggu — riwayat masuk otomatis saat akunnya disetujui.</div>',
     '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-red" id="im29BtnTaut" onclick="im29Taut(' + i + ',$(\'#im29Atlet\').value,this,true)"><i class="bi bi-link-45deg"></i> ' +
@@ -3057,7 +3058,7 @@ function im29SaringAtlet(v) {
 }
 async function im29Taut(i, idAtlet, btn, dariModal) {
   const p = IM29.data.pasien[i];
-  if (!idAtlet) return showToast('Pilih atlet', 'Pilih atlet SIMPAS tujuan terlebih dahulu.', 'warning');
+  if (!idAtlet) return showToast('Pilih atlet', 'Pilih atlet SI PPLM tujuan terlebih dahulu.', 'warning');
   const a = (App.data.atlet || []).find(x => x.ID === idAtlet);
   if (!dariModal && !(await confirmP('Tautkan riwayat?', '<p>' + p.kasus + ' rekam medis lama <b>' + esc(p.nama) + '</b> akan masuk ke profil <b>' + esc(a ? a.Nama : 'atlet terpilih') + '</b>' +
     (a ? ' (' + esc(a.Cabor) + ')' : '') + '. Rujukan fisio yang masih berjalan langsung muncul di antrean fisioterapis.</p>', 'Ya, tautkan'))) return;
@@ -3066,7 +3067,7 @@ async function im29Taut(i, idAtlet, btn, dariModal) {
 async function im29Aksi(i, aksi, btn) {
   const p = IM29.data.pasien[i];
   const tanya = { LEPAS: ['Lepas tautan?', 'Data hasil impor ' + esc(p.nama) + ' akan dihapus dari profil <b>' + esc(p.namaAtlet) + '</b> dan kembali menunggu. Data asli impor tetap tersimpan.', 'Lepas'],
-    ABAIKAN: ['Abaikan riwayat ini?', 'Riwayat ' + esc(p.nama) + ' tidak dimasukkan ke SIMPAS dan tidak ditautkan otomatis. Bisa dipulihkan kapan saja.', 'Abaikan'] }[aksi];
+    ABAIKAN: ['Abaikan riwayat ini?', 'Riwayat ' + esc(p.nama) + ' tidak dimasukkan ke SI PPLM dan tidak ditautkan otomatis. Bisa dipulihkan kapan saja.', 'Abaikan'] }[aksi];
   if (tanya && !(await confirmP(tanya[0], '<p>' + tanya[1] + '</p>', tanya[2]))) return;
   im29Kirim(p, aksi, '', btn);
 }
@@ -3110,9 +3111,9 @@ function im29Unggah() {
     '<div id="im29Baca" class="mt-2">' + (L ? '<div class="small mb-1"><i class="bi bi-file-earmark-check text-success"></i> <b>' + esc(IM29.berkas.nama) + '</b> (' + Math.round(IM29.berkas.ukuran / 1024) + ' KB)</div><div class="d-flex flex-wrap gap-2">' +
       Object.keys(IM29_NAMA_LEMBAR).map(j => L[j] ? pill('p-ok', 'bi-check2', L[j].nama + ': ' + L[j].n + ' baris') : pill('p-mute', 'bi-dash', IM29_NAMA_LEMBAR[j] + ' tidak ada')).join('') + '</div>' +
       '<div class="small text-muted mt-1"><i class="bi bi-shield-lock"></i> Kolom <b>Catatan_Psikolog</b> tidak ikut diimpor' + (IM29.catPsi ? ' (' + IM29.catPsi + ' catatan terisi dilewati)' : '') + ' — catatan psikologi tidak dicampur ke rekam medis.</div>' : '') + '</div>';
-  const s2 = '<p class="small text-muted mb-2">Pindai mencocokkan nama & cabor dengan atlet SIMPAS dan nama dokter/fisioterapis dengan akun SIMPAS. <b>Belum ada yang disimpan.</b></p>' +
+  const s2 = '<p class="small text-muted mb-2">Pindai mencocokkan nama & cabor dengan atlet SI PPLM dan nama dokter/fisioterapis dengan akun SI PPLM. <b>Belum ada yang disimpan.</b></p>' +
     '<button class="btn btn-navy" ' + (L ? '' : 'disabled') + ' onclick="im29Pindai(this)"><i class="bi bi-search"></i> Pindai</button>' + (P ? im29HasilPindai(P) : '');
-  const s3 = '<p class="small text-muted mb-2">Menyimpan semua rekam medis lama, langsung memasukkan riwayat atlet yang cocok, dan menyiapkan sisanya agar masuk otomatis saat akun atletnya disetujui. <b>Aman diulang</b> — rekam medis yang sama tidak menjadi ganda, dan data yang sudah dilanjutkan di SIMPAS tidak ditimpa.</p>' +
+  const s3 = '<p class="small text-muted mb-2">Menyimpan semua rekam medis lama, langsung memasukkan riwayat atlet yang cocok, dan menyiapkan sisanya agar masuk otomatis saat akun atletnya disetujui. <b>Aman diulang</b> — rekam medis yang sama tidak menjadi ganda, dan data yang sudah dilanjutkan di SI PPLM tidak ditimpa.</p>' +
     '<button class="btn btn-red btn-lg" ' + (P ? '' : 'disabled') + ' onclick="im29Jalankan(this)"><i class="bi bi-box-arrow-in-down"></i> Jalankan Impor</button>';
   return langkah(1, 'Pilih berkas Excel aplikasi lama', s1, true) + langkah(2, 'Pindai & cocokkan', s2, !!L) + langkah(3, 'Jalankan impor', s3, !!P);
 }
@@ -3122,9 +3123,9 @@ function im29HasilPindai(P) {
     grup.map(g => { const pilih = Object.prototype.hasOwnProperty.call(IM29.peta[jenis], g.kunci) ? IM29.peta[jenis][g.kunci] : g.pilih;
       return '<div class="im29-peta"><div class="min-w-0"><b>' + esc(g.label) + '</b> <span class="small text-muted">' + g.jumlah + '×</span>' +
         (g.varian.length > 1 ? '<div class="small text-muted text-truncate-2" title="' + esc(g.varian.map(v => v.nama).join(', ')) + '">Ejaan: ' + g.varian.map(v => esc(v.nama) + ' (' + v.n + ')').join(', ') + '</div>' : '') + '</div>' +
-        '<select class="form-select form-select-sm" aria-label="Akun SIMPAS untuk ' + esc(g.label) + '" onchange="IM29.peta.' + jenis + '[\'' + esc(g.kunci) + '\']=this.value">' + akunOpsi(daftar, pilih) + '</select>' +
+        '<select class="form-select form-select-sm" aria-label="Akun SI PPLM untuk ' + esc(g.label) + '" onchange="IM29.peta.' + jenis + '[\'' + esc(g.kunci) + '\']=this.value">' + akunOpsi(daftar, pilih) + '</select>' +
         (g.saran && g.saran === pilih ? '<span class="small text-success"><i class="bi bi-magic"></i> saran otomatis</span>' : '') + '</div>'; }).join('') +
-    (daftar.length ? '' : '<p class="small text-muted mb-0">Belum ada akun ' + judul.toLowerCase() + ' aktif di SIMPAS — nama dari aplikasi lama tetap disimpan.</p>') + '</div></div>';
+    (daftar.length ? '' : '<p class="small text-muted mb-0">Belum ada akun ' + judul.toLowerCase() + ' aktif di SI PPLM — nama dari aplikasi lama tetap disimpan.</p>') + '</div></div>';
   const kpi = '<div class="row g-2 mt-2 mb-2">' + k27Kpi('Rekam medis', k27Angka(R.kasus), '#0B2545', 'bi-file-earmark-medical', R.baru + ' baru · ' + R.berubah + ' berubah · ' + R.sama + ' sama') +
     k27Kpi('Sesi fisio & follow-up', k27Angka(R.sesi + R.fu), '#0E9F9A', 'bi-activity', R.sesi + ' sesi · ' + R.fu + ' follow-up') +
     k27Kpi('Langsung masuk', k27Angka(R.langsung + R.sudah), '#15803D', 'bi-lightning-charge', R.langsung + ' baru · ' + R.sudah + ' sudah tertaut') +
@@ -3137,7 +3138,7 @@ function im29HasilPindai(P) {
   return '<div class="mt-3">' + kpi +
     '<div class="small mb-2">Status rujukan fisio setelah impor: ' + Object.keys(st).map(k => '<span class="pill p-mute">' + esc(IM29_INSTR[k] || k) + ': ' + st[k] + '</span>').join(' ') + '</div>' +
     '<div class="row g-2">' + tabelPetugas('Dokter', 'bi-heart-pulse', 'dokter', P.petugas.dokter, P.akun.dokter) + tabelPetugas('Fisioterapis', 'bi-activity', 'fisio', P.petugas.fisio, P.akun.fisio) + '</div>' +
-    '<div class="form-text mb-1"><i class="bi bi-info-circle"></i> Pilih akun SIMPAS agar rujukan masuk ke antrean petugasnya sendiri. Bila tidak dipilih, nama lama tetap tercatat dan rujukan bisa dilanjutkan oleh fisioterapis mana pun.</div>' +
+    '<div class="form-text mb-1"><i class="bi bi-info-circle"></i> Pilih akun SI PPLM agar rujukan masuk ke antrean petugasnya sendiri. Bila tidak dipilih, nama lama tetap tercatat dan rujukan bisa dilanjutkan oleh fisioterapis mana pun.</div>' +
     opsi +
     (P.peringatan.length ? '<details class="acc-x mt-2"><summary><span class="no"><i class="bi bi-exclamation-triangle"></i></span><span class="grow">Perlu diperhatikan (' + P.peringatan.length + ')</span></summary><div class="acc-body"><ul class="small mb-0">' +
       P.peringatan.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></div></details>' : '') +
@@ -3176,7 +3177,7 @@ async function im29Jalankan(btn) {
 (function panduan29() {
   if (typeof PANDUAN23 === 'undefined') return;
   const L = [['Impor riwayat medis aplikasi lama', 'Menu <b>Impor Riwayat Medis Lama</b> → tab <b>Unggah Data Lama</b> → pilih berkas Excel (lembar Rekam_Medis, Laporan_Fisio, FollowUp_Medis, Data_Atlet) → <b>Pindai</b>. ' +
-      'Cocokkan nama dokter & fisioterapis lama dengan akun SIMPAS, lalu <b>Jalankan Impor</b>. Aman diulang.'],
+      'Cocokkan nama dokter & fisioterapis lama dengan akun SI PPLM, lalu <b>Jalankan Impor</b>. Aman diulang.'],
     ['Tautkan riwayat ke atlet', 'Tab <b>Status & Tautan</b>: riwayat atlet yang nama & cabornya sama langsung masuk. Yang <b>menunggu</b> masuk otomatis saat akun atletnya disetujui. Ejaan berbeda → <b>Hubungkan</b> pada saran atau <b>Pilih atlet…</b>; salah pilih → <b>Pindahkan</b>.']];
   ['DOKTER', 'SUPERADMIN'].forEach(k => { if (PANDUAN23[k]) PANDUAN23[k].s = PANDUAN23[k].s.concat(L); });
   if (PANDUAN23.FISIOTERAPIS) PANDUAN23.FISIOTERAPIS.s = PANDUAN23.FISIOTERAPIS.s.concat([['Lanjutkan sesi dari aplikasi lama', 'Rujukan dari aplikasi lama bertanda <b>Data aplikasi lama</b> di menu <b>Instruksi Dokter</b>, lengkap dengan sesi yang sudah dijalani. ' +
@@ -3226,8 +3227,8 @@ async function undUnduh(opsi, format, judul, btn) {
   try {
     const r = await apiT('unduhData', opsi), d = r.data;
     if (!d.total) { showToast('Tidak ada data', 'Tidak ada baris pada saringan ini. Ubah periode atau cabor.', 'warning'); return; }
-    const nama = undNamaBerkas(judul || (d.lembar.length === 1 ? d.lembar[0].judul : 'Data_SIMPAS'), d.saring);
-    if (format === 'pdf') await undPdf(d, judul || (d.lembar.length === 1 ? d.lembar[0].judul : 'Data SIMPAS'), nama + '.pdf');
+    const nama = undNamaBerkas(judul || (d.lembar.length === 1 ? d.lembar[0].judul : 'Data_SI_PPLM'), d.saring);
+    if (format === 'pdf') await undPdf(d, judul || (d.lembar.length === 1 ? d.lembar[0].judul : 'Data SI PPLM'), nama + '.pdf');
     else await exportXlsx(nama + '.xlsx', d.lembar.map(l => ({ name: l.judul.replace(/[\\\/\?\*\[\]:]/g, ' '), cols: l.kolom, rows: l.baris })).concat([{ name: 'Keterangan',
       cols: ['Keterangan', 'Isi'], rows: [['Institusi', (App.data.config || {}).institusi || 'PPLM DKI Jakarta'], ['Saringan', undKetSaring(d.saring)], ['Dibuat', fmtDateTime(d.dibuat)], ['Oleh', d.oleh],
         ['Isi'].concat([d.lembar.map(l => l.judul + ' (' + l.baris.length + ' baris)').join('; ')]), ['Catatan', 'Dokumen rahasia. Rekening & NPWP disamarkan; catatan psikologi hanya untuk Super Admin.']] }]));
@@ -3263,7 +3264,7 @@ async function undPdf(d, judul, nama) {
   if (!jsPDF) throw new Error('Pustaka PDF belum termuat. Periksa koneksi lalu coba lagi.');
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true }), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   const logo = await undLogoData(), inst = undPdfTeks(((App.data.config || {}).institusi || 'PPLM DKI Jakarta').toUpperCase()), alamat = undPdfTeks((App.data.config || {}).alamat || '');
-  const kaki = 'Dokumen rahasia — SIMPAS ' + inst + ' · Dicetak oleh ' + undPdfTeks(d.oleh) + ', ' + undPdfTeks(fmtDateTime(d.dibuat));
+  const kaki = 'Dokumen rahasia — SI PPLM ' + inst + ' · Dicetak oleh ' + undPdfTeks(d.oleh) + ', ' + undPdfTeks(fmtDateTime(d.dibuat));
   const kop = () => {
     let x = 12;
     if (logo) { const h = 13, w = h * logo.w / logo.h; try { doc.addImage(logo.data, 'PNG', 12, 8, w, h, 'kopLogo', 'FAST'); x = 14 + w; } catch (e) {} }
@@ -3297,7 +3298,7 @@ async function undPdf(d, judul, nama) {
     doc.text(kaki, 12, H - 7);
     doc.text('Halaman ' + p + ' dari ' + total, W - 12, H - 7, { align: 'right' });
   }
-  doc.setProperties({ title: undPdfTeks(judul), subject: 'SIMPAS', creator: 'SIMPAS PPLM DKI Jakarta' });
+  doc.setProperties({ title: undPdfTeks(judul), subject: 'SI PPLM', creator: 'SI PPLM DKI Jakarta' });
   doc.save(nama);
   showToast('PDF siap', nama + ' (' + total + ' halaman)', 'success');
 }
@@ -3315,7 +3316,7 @@ function undPreset(k) {
 }
 function renderUnduhData(el) {
   if (!undBoleh()) { el.innerHTML = lockedPanel('Pusat Unduhan Data hanya untuk Super Admin dan Tim Monitoring.'); return; }
-  const head = pageHead('Analitik', 'Pusat Unduhan Data', 'Unduh semua data yang diinput di SIMPAS ke Excel atau PDF. Saring per periode dan cabor, lalu pilih satu atau beberapa jenis data.');
+  const head = pageHead('Analitik', 'Pusat Unduhan Data', 'Unduh semua data yang diinput di SI PPLM ke Excel atau PDF. Saring per periode dan cabor, lalu pilih satu atau beberapa jenis data.');
   if (!UND.katalog && !UND.gagal) {
     el.innerHTML = head + skeleton(3);
     apiT('unduhData', { katalog: true }).then(r => { UND.katalog = r.data.katalog; UND.cabor = r.data.cabor || []; if (App.section === 'unduhData') renderSection('unduhData'); })
@@ -3365,7 +3366,7 @@ function undSatu(k, format, btn) { const kat = UND.katalog.find(x => x.k === k);
 function undTerpilih(format, btn) {
   const jenis = UND.katalog.filter(k => UND.pilih[k.k]).map(k => k.k);
   if (!jenis.length) return;
-  undUnduh(undOpsi(jenis), format, jenis.length === 1 ? UND.katalog.find(k => k.k === jenis[0]).judul : 'Data SIMPAS', btn);
+  undUnduh(undOpsi(jenis), format, jenis.length === 1 ? UND.katalog.find(k => k.k === jenis[0]).judul : 'Data SI PPLM', btn);
 }
 
 // ─────────────────────────────────────────────── Kondisi & Progres: rekap per cabor + unduh
@@ -4043,7 +4044,7 @@ async function psi211Template(btn) {
     ws['!cols'] = head.map((h, i) => ({ wch: i === 1 ? 28 : i === 2 ? 14 : i === 3 ? 12 : Math.min(30, Math.max(6, String(h).length > 12 ? 14 : String(h).length + 2)) }));
     const pet = [['Petunjuk impor ' + (S.jenis === 'TES' ? I.tes.Judul : S.jenis)], [''],
       ['Tanggal Tes', 'Format 2026-12-15 atau 15/12/2026. Bila kosong, dipakai tanggal yang dipilih di aplikasi.'],
-      ['Nama Atlet & Cabor', 'Biarkan seperti di template. Atlet lain boleh ditambahkan; nama dicocokkan dengan data atlet SIMPAS.'],
+      ['Nama Atlet & Cabor', 'Biarkan seperti di template. Atlet lain boleh ditambahkan; nama dicocokkan dengan data atlet SI PPLM.'],
       ['Baris kosong', 'Baris tanpa nilai dilewati — isi hanya atlet yang sudah dites.'], ['']];
     if (S.jenis !== 'TES' && S.mode === 'SKALA') { pet.push(['Kolom', 'Isian sah: angka ' + I.min + '–' + I.maks + ' (boleh desimal untuk RESTQ)']); I.skala.forEach(s => pet.push([s.code, s.label + (s.dim ? ' · dimensi ' + s.dim : '')])); }
     else if (S.jenis !== 'TES') { pet.push(['Kolom', 'Isian sah: angka bulat 1–5 per butir. Skor skala dihitung otomatis dari pemetaan Bank Item.']); I.butir.forEach(b => pet.push(['B' + b.no, b.teks + (b.skala ? ' [' + b.skala + (b.r ? ', dibalik' : '') + ']' : ' [belum dipetakan]')])); }
@@ -4139,7 +4140,7 @@ function psi211TabelHTML() {
     '<button class="btn btn-sm btn-red" ' + (P && P.ringkasan.siap ? '' : 'disabled') + ' onclick="psi211Jalankan(this)"><i class="bi bi-box-arrow-in-down"></i> Impor ' + (P ? P.ringkasan.siap : '') + ' hasil</button></div>' +
     (P ? '<div class="small mb-2">' + pill('p-ok', 'bi-check2', P.ringkasan.siap + ' siap') + ' ' + (P.ringkasan.ada ? pill('p-info', 'bi-files', P.ringkasan.ada + ' sudah ada') + ' ' : '') + (P.ringkasan.galat ? pill('p-bad', 'bi-x-octagon', P.ringkasan.galat + ' galat') : '') + '</div>' :
       '<div class="small text-muted mb-2">Tekan <b>Periksa</b> untuk menghitung skor dan memeriksa isian di server. Belum ada yang disimpan.</div>') +
-    '<div class="table-wrap"><table class="table-x stack psi211-tabel"><thead><tr><th>Baris</th><th>Nama di berkas</th><th>Atlet SIMPAS</th><th>Tanggal</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' +
+    '<div class="table-wrap"><table class="table-x stack psi211-tabel"><thead><tr><th>Baris</th><th>Nama di berkas</th><th>Atlet SI PPLM</th><th>Tanggal</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' +
     S.baris.map((b, j) => { const r = per[b.i];
       return '<tr><td>' + b.i + '</td><td><b>' + esc(b.NamaBerkas || '—') + '</b><div class="small text-muted">' + esc(b.CaborBerkas) + '</div></td><td><select class="form-select form-select-sm" aria-label="Atlet untuk baris ' + b.i + '" onchange="psi211Atlet(' + j + ',this.value)">' + opsi(b.IDAtlet) + '</select>' +
         (!b.IDAtlet && b.saran ? '<div class="small text-muted">Mirip: ' + esc((S.info.atlet.find(a => a.ID === b.saran) || {}).Nama || '') + '</div>' : '') + '</td><td>' + (b.Tanggal ? fmtDate(b.Tanggal) : '<span class="small text-muted">' + fmtDate(S.opsi.tanggal) + '*</span>') + '</td>' +
@@ -4155,7 +4156,7 @@ function psi211Paket() {
 }
 function psi211Pratinjau(btn) {
   const p = psi211Paket();
-  if (!p.baris.length) return showToast('Pilih atlet', 'Belum ada baris yang tercocokkan dengan atlet SIMPAS.', 'warning');
+  if (!p.baris.length) return showToast('Pilih atlet', 'Belum ada baris yang tercocokkan dengan atlet SI PPLM.', 'warning');
   btnBusy(btn, true, 'Memeriksa…');
   apiT('psiImpor', p, false).then(r => { PSI211().pratinjau = r.data; renderSection('psiImpor'); }).catch(e => { btnBusy(btn, false); showToast('Gagal memeriksa', e.message, 'danger'); });
 }
@@ -4182,3 +4183,141 @@ async function psi211Jalankan(btn) {
   if (PANDUAN23.FISIOTERAPIS) PANDUAN23.FISIOTERAPIS.s = PANDUAN23.FISIOTERAPIS.s.concat([['Sesi jadi penanganan cedera', 'Saat mencatat sesi terapi, pilih cedera di <b>Penanganan untuk cedera</b>. Sesi — juga sesi dari Instruksi Dokter — otomatis tercatat sebagai treatment di Rekap Cedera.']]);
   if (PANDUAN23.PSIKOLOG) PANDUAN23.PSIKOLOG.s = PANDUAN23.PSIKOLOG.s.concat([['Impor hasil tes', 'Menu <b>Impor Hasil Tes</b> → pilih PPI, RESTQ, atau tes buatan Anda → pilih isian → <b>Unduh template Excel</b> (daftar atlet sudah terisi) → isi → unggah → <b>Periksa</b> → <b>Impor</b>. Centang <b>Jadikan Kondisi Awal</b> agar hasilnya menjadi titik awal di Kondisi & Progres.']]);
 })();
+
+// ════════════════════════════════════════════════════════════════════════════
+// v2.14.0 — Tim Monitoring mengelola data atlet & pelatih (tanpa akun Super Admin)
+// ════════════════════════════════════════════════════════════════════════════
+function V214() { return (App.data.v2 || {}).v214 || {}; }
+function ap214Ok() { return !!V214().kelola; }
+const AP214 = { pilih: {}, f: { cabor: '', q: '', kosong: false } };
+const AP214_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Nama pelatih dari email (akun pelatih aktif). */
+function ap214NamaPelatih(email) {
+  const e = String(email || '').toLowerCase();
+  const p = (V214().pelatih || []).find(x => String(x.Email).toLowerCase() === e);
+  return p ? p.Nama : '';
+}
+function ap214Datalist(id, cabor) {
+  const L = (V214().pelatih || []).slice().sort((a, b) => (a.Cabor === cabor ? 0 : 1) - (b.Cabor === cabor ? 0 : 1) || String(a.Nama).localeCompare(String(b.Nama)));
+  return '<datalist id="' + id + '">' + L.map(p => '<option value="' + esc(p.Email) + '">' + esc(p.Nama + (p.Cabor ? ' · ' + p.Cabor : '')) + '</option>').join('') + '</datalist>';
+}
+
+// Form atlet: saran email dari akun pelatih aktif
+(function pasangAtletForm214() {
+  if (typeof atletForm !== 'function') return;
+  const asli = atletForm;
+  window.atletForm = function (id) {
+    asli(id);
+    const inp = document.querySelector('#atletForm [name="EmailPelatih"]');
+    if (!inp || !(V214().pelatih || []).length) return;
+    const a = id ? byId('atlet', id) || {} : {};
+    inp.insertAdjacentHTML('afterend', ap214Datalist('dlPelatih214', a.Cabor) + '<div class="form-text"><i class="bi bi-lightbulb"></i> Ketik nama/email atau pilih dari daftar akun pelatih.</div>');
+    inp.setAttribute('list', 'dlPelatih214');
+    inp.setAttribute('autocomplete', 'off');
+  };
+})();
+
+// ── Tab "Email pelatih atlet" di halaman Akun Atlet, Pelatih & Staf
+function ap214EmailTab() {
+  const f = AP214.f, q = (f.q || '').toLowerCase();
+  const semua = (App.data.atlet || []).filter(a => a.Arsip !== 'YA');
+  const L = semua.filter(a => (!f.cabor || a.Cabor === f.cabor) && (!f.kosong || !AP214_EMAIL.test(a.EmailPelatih || '')) &&
+    (!q || (a.Nama + ' ' + (a.EmailPelatih || '') + ' ' + ap214NamaPelatih(a.EmailPelatih)).toLowerCase().indexOf(q) > -1))
+    .sort((a, b) => String(a.Cabor).localeCompare(String(b.Cabor)) || String(a.Nama).localeCompare(String(b.Nama)));
+  Object.keys(AP214.pilih).forEach(id => { if (!semua.some(a => a.ID === id)) delete AP214.pilih[id]; });
+  const n = Object.keys(AP214.pilih).length, kosong = semua.filter(a => !AP214_EMAIL.test(a.EmailPelatih || '')).length;
+  const cabor = Array.from(new Set(semua.map(a => a.Cabor).filter(x => x))).sort();
+  const semuaTerpilih = L.length && L.every(a => AP214.pilih[a.ID]);
+  return '<p class="small text-muted mb-3">Email pelatih menerima ringkasan setiap layanan medis atlet dan pengumuman cabor. Centang atlet lalu tekan <b>Atur email pelatih</b> untuk mengubah sekaligus, atau tekan <b>Ubah</b> pada satu atlet.</p>' +
+    (kosong ? '<div class="notice notice-amber mb-3"><i class="bi bi-exclamation-triangle"></i><div><b>' + kosong + ' atlet</b> belum punya email pelatih. <button class="btn btn-link btn-sm p-0 align-baseline" onclick="AP214.f.kosong=true;renderSection(\'kelolaAkun\')">Tampilkan</button></div></div>' : '') +
+    '<div class="d-flex flex-wrap gap-2 mb-3 align-items-center"><input class="form-control" style="max-width:260px" type="search" id="ap214Q" placeholder="Cari atlet, pelatih, atau email" aria-label="Cari atlet atau pelatih" value="' + esc(f.q) + '">' +
+    '<select class="form-select" style="max-width:200px" aria-label="Saring cabor" onchange="AP214.f.cabor=this.value;renderSection(\'kelolaAkun\')"><option value="">Semua cabor</option>' + cabor.map(c => '<option ' + (f.cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="ap214Kosong" ' + (f.kosong ? 'checked' : '') + ' onchange="AP214.f.kosong=this.checked;renderSection(\'kelolaAkun\')"><label class="form-check-label small" for="ap214Kosong">Hanya yang belum ada email</label></div>' +
+    (L.length ? '<button class="btn btn-outline-x ms-auto" onclick="ap214PilihSemua(' + (semuaTerpilih ? 'false' : 'true') + ')"><i class="bi bi-check2-square"></i> ' + (semuaTerpilih ? 'Batal pilih' : 'Pilih semua (' + L.length + ')') + '</button>' : '') +
+    '<button class="btn btn-red" id="ap214Atur" ' + (n ? '' : 'disabled') + ' onclick="ap214AturEmail(Object.keys(AP214.pilih))"><i class="bi bi-envelope-at"></i> Atur email pelatih' + (n ? ' (' + n + ')' : '') + '</button></div>' +
+    (L.length ? '<div class="table-wrap"><table class="table-x responsive ap214-tabel"><thead><tr><th style="width:40px"><input class="form-check-input" type="checkbox" aria-label="Pilih semua atlet yang tampil" ' + (semuaTerpilih ? 'checked' : '') + ' onchange="ap214PilihSemua(this.checked)"></th>' +
+      '<th>Atlet</th><th>Cabor</th><th>Email pelatih</th><th></th></tr></thead><tbody>' +
+      L.map(a => {
+        const ok = AP214_EMAIL.test(a.EmailPelatih || ''), nm = ap214NamaPelatih(a.EmailPelatih);
+        return '<tr><td class="ap214-cek"><input class="form-check-input" type="checkbox" aria-label="Pilih ' + esc(a.Nama) + '" ' + (AP214.pilih[a.ID] ? 'checked' : '') + ' onchange="ap214Pilih(\'' + a.ID + '\', this.checked)"></td>' +
+          '<td data-label="Atlet"><b>' + esc(a.Nama) + '</b></td><td data-label="Cabor">' + esc(a.Cabor || '—') + '</td>' +
+          '<td data-label="Email pelatih">' + (ok ? '<span class="mono small">' + esc(a.EmailPelatih) + '</span>' + (nm ? '<div class="small text-muted"><i class="bi bi-person-badge"></i> ' + esc(nm) + '</div>' : '<div class="small text-muted">Bukan akun pelatih terdaftar</div>')
+            : pill('p-warn', 'bi-exclamation-circle', 'Belum ada')) + '</td>' +
+          '<td class="actions"><button class="btn btn-sm btn-outline-x" aria-label="Ubah email pelatih ' + esc(a.Nama) + '" onclick="ap214AturEmail([\'' + a.ID + '\'])"><i class="bi bi-pencil"></i> Ubah</button></td></tr>';
+      }).join('') + '</tbody></table></div><div class="table-foot"><span>' + L.length + ' atlet' + (n ? ' · ' + n + ' dipilih' : '') + '</span></div>'
+      : emptyState('bi-people', 'Tidak ada atlet', 'Ubah saringan untuk melihat atlet lain.'));
+}
+function ap214Pilih(id, on) { if (on) AP214.pilih[id] = 1; else delete AP214.pilih[id]; renderSection('kelolaAkun'); }
+function ap214PilihSemua(on) {
+  const f = AP214.f, q = (f.q || '').toLowerCase();
+  (App.data.atlet || []).filter(a => a.Arsip !== 'YA' && (!f.cabor || a.Cabor === f.cabor) && (!f.kosong || !AP214_EMAIL.test(a.EmailPelatih || '')) &&
+    (!q || (a.Nama + ' ' + (a.EmailPelatih || '') + ' ' + ap214NamaPelatih(a.EmailPelatih)).toLowerCase().indexOf(q) > -1))
+    .forEach(a => { if (on) AP214.pilih[a.ID] = 1; else delete AP214.pilih[a.ID]; });
+  renderSection('kelolaAkun');
+}
+function ap214PasangCari() {
+  const i = document.getElementById('ap214Q'); if (!i) return;
+  i.addEventListener('input', debounce(e => {
+    AP214.f.q = e.target.value; renderSection('kelolaAkun');
+    const j = document.getElementById('ap214Q'); if (j) { j.focus(); j.setSelectionRange(j.value.length, j.value.length); }
+  }, 250));
+}
+
+function ap214AturEmail(ids) {
+  const L = ids.map(id => byId('atlet', id)).filter(x => x);
+  if (!L.length) return;
+  const cabor = Array.from(new Set(L.map(a => a.Cabor)));
+  const awal = L.length === 1 ? (L[0].EmailPelatih || '') : (new Set(L.map(a => a.EmailPelatih || '')).size === 1 ? (L[0].EmailPelatih || '') : '');
+  const P = (V214().pelatih || []).slice().sort((a, b) => (cabor.indexOf(a.Cabor) > -1 ? 0 : 1) - (cabor.indexOf(b.Cabor) > -1 ? 0 : 1) || String(a.Nama).localeCompare(String(b.Nama)));
+  openModal(L.length === 1 ? 'Email pelatih — ' + L[0].Nama : 'Atur email pelatih ' + L.length + ' atlet',
+    '<p class="small text-muted">' + (L.length === 1 ? esc(L[0].Cabor || '') : esc(L.slice(0, 6).map(a => a.Nama).join(', ')) + (L.length > 6 ? ' dan ' + (L.length - 6) + ' lainnya' : '') + ' · ' + esc(cabor.join(', '))) + '</p>' +
+    (P.length ? '<label class="form-label" for="ap214Sel">Pilih akun pelatih</label><select id="ap214Sel" class="form-select mb-2" onchange="if(this.value){document.getElementById(\'ap214Em\').value=this.value}">' +
+      '<option value="">— pilih pelatih —</option>' + P.map(p => '<option value="' + esc(p.Email) + '" ' + (String(p.Email).toLowerCase() === String(awal).toLowerCase() ? 'selected' : '') + '>' + esc(p.Nama) + (p.Cabor ? ' · ' + esc(p.Cabor) : '') + '</option>').join('') + '</select>' : '') +
+    '<label class="form-label" for="ap214Em">Email pelatih <span class="req">*</span></label><input id="ap214Em" type="email" class="form-control" maxlength="120" placeholder="pelatih@email.com" value="' + esc(awal) + '" autocomplete="off">' +
+    '<div class="form-text">Boleh email pelatih yang belum punya akun. Akun atlet yang tertaut ikut diperbarui.</div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-red" id="btnAp214"><i class="bi bi-check2"></i> Simpan</button>');
+  document.getElementById('btnAp214').onclick = () => {
+    const inp = document.getElementById('ap214Em'), em = inp.value.trim().toLowerCase();
+    if (!AP214_EMAIL.test(em)) return markInvalid(inp, 'Format email tidak valid.');
+    const b = document.getElementById('btnAp214'); btnBusy(b, true, 'Menyimpan…');
+    apiT('gantiEmailPelatih', { ids: L.map(a => a.ID), email: em }).then(r => {
+      (r.data.atlet || []).forEach(a => upsertLocal('atlet', a));
+      L.forEach(a => { delete AP214.pilih[a.ID]; });
+      closeModal(); showToast('Tersimpan', r.message, 'success'); App.k27.cache.akun = null; renderSection('kelolaAkun');
+    }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
+
+// ── Ubah data akun atlet / pelatih
+function ap214Ubah(id) {
+  const d = App.k27.cache.akun, a = d && d.akun.find(x => x.ID === id); if (!a) return;
+  const pel = a.Peran === 'PELATIH', atl = a.Peran === 'ATLET';
+  const nAtlet = pel ? (App.data.atlet || []).filter(x => String(x.EmailPelatih || '').toLowerCase() === String(a.Email).toLowerCase()).length : 0;
+  openModal('Ubah data ' + (pel ? 'pelatih' : 'atlet') + ' — ' + a.Nama,
+    '<form id="ap214F" class="row g-3" novalidate>' +
+    '<div class="col-12"><label class="form-label" for="ap214Nama">Nama lengkap <span class="req">*</span></label><input id="ap214Nama" class="form-control" name="Nama" maxlength="120" value="' + esc(a.Nama) + '"></div>' +
+    '<div class="col-sm-7"><label class="form-label" for="ap214Email">Email untuk masuk <span class="req">*</span></label><input id="ap214Email" type="email" class="form-control" name="Email" maxlength="120" value="' + esc(a.Email) + '" autocomplete="off"></div>' +
+    '<div class="col-sm-5"><label class="form-label" for="ap214Hp">No. HP</label><input id="ap214Hp" class="form-control" name="Telepon" maxlength="30" value="' + esc(a.Telepon || '') + '"></div>' +
+    (pel ? '<div class="col-sm-7"><label class="form-label" for="ap214Cab">Cabang olahraga <span class="req">*</span></label><select id="ap214Cab" class="form-select" name="Cabor"><option value="">— pilih —</option>' +
+      (App.data.cabor || []).map(c => '<option ' + (a.Cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' : '') +
+    (atl ? '<div class="col-12"><label class="form-label" for="ap214EP">Email pelatih <span class="req">*</span></label><input id="ap214EP" type="email" class="form-control" name="EmailPelatih" maxlength="120" list="dlPelatihAk214" value="' + esc(a.EmailPelatih || '') + '" autocomplete="off">' +
+      ap214Datalist('dlPelatihAk214', a.Cabor) + '<div class="form-text">Cabor atlet diubah lewat <b>Data Atlet</b> → profil → <b>Ubah</b>.</div></div>' : '') +
+    (pel && nAtlet ? '<div class="col-12" id="ap214SinkBox" hidden><div class="form-check"><input class="form-check-input" type="checkbox" name="SinkronAtlet" id="ap214Sink" checked><label class="form-check-label" for="ap214Sink">Perbarui juga email pelatih pada <b>' + nAtlet + ' atlet</b> yang memakai email lama</label></div></div>' : '') +
+    '<div class="col-12"><div class="notice notice-info small mb-0"><i class="bi bi-info-circle"></i><div>Bila email masuk diubah, pemilik akun diberi tahu lewat email lamanya dan selanjutnya masuk dengan email baru. Kata sandi tidak berubah.</div></div></div></form>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-red" id="btnAp214U"><i class="bi bi-check2"></i> Simpan</button>', 'lg');
+  const em = document.getElementById('ap214Email'), box = document.getElementById('ap214SinkBox');
+  if (box) em.addEventListener('input', () => { box.hidden = em.value.trim().toLowerCase() === String(a.Email).toLowerCase(); });
+  document.getElementById('btnAp214U').onclick = () => {
+    const f = document.getElementById('ap214F'), x = { Nama: f.Nama.value.trim(), Email: f.Email.value.trim().toLowerCase(), Telepon: f.Telepon.value.trim() };
+    if (x.Nama.length < 3) return markInvalid(f.Nama, 'Nama minimal 3 karakter.');
+    if (!AP214_EMAIL.test(x.Email)) return markInvalid(f.Email, 'Format email tidak valid.');
+    if (pel) { x.Cabor = f.Cabor.value; if (!x.Cabor) return markInvalid(f.Cabor, 'Pelatih wajib memiliki cabor.'); if (f.SinkronAtlet && box && !box.hidden) x.SinkronAtlet = f.SinkronAtlet.checked; }
+    if (atl) { x.EmailPelatih = f.EmailPelatih.value.trim().toLowerCase(); if (!AP214_EMAIL.test(x.EmailPelatih)) return markInvalid(f.EmailPelatih, 'Email pelatih wajib diisi.'); }
+    const b = document.getElementById('btnAp214U'); btnBusy(b, true, 'Menyimpan…');
+    apiT('updateAccount', id, x).then(r => {
+      closeModal(); showToast('Tersimpan', r.message, 'success'); App.k27.cache.akun = null;
+      refreshData(false); renderSection('kelolaAkun');
+    }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
+  };
+}
