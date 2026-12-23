@@ -1,4 +1,4 @@
-/*! Sistem Informasi PPLM DKI Jakarta (SI PPLM) — Full-Stack 2.14.0 · frontend (GitHub Pages) */
+/*! Sistem Informasi PPLM DKI Jakarta (SI PPLM) — Full-Stack 2.15.0 · frontend (GitHub Pages) */
 /**
  * ============================================================
  * SI PPLM v2.0 — PPLM DKI Jakarta — Frontend (JavaScript.html)
@@ -3330,7 +3330,7 @@ async function startCamera(boxSel, opts) {
   box.innerHTML = '<div class="cam-msg"><div><i class="bi bi-camera-video"></i>Menyalakan kamera…</div></div>';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camFallback(box, 'Peramban tidak mendukung kamera langsung.'); return false; }
   try {
-    Cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: opts.facing || 'user', width: { ideal: 720 }, height: { ideal: 960 } }, audio: false });
+    Cam.stream = await navigator.mediaDevices.getUserMedia({ video: Object.assign({ facingMode: opts.facing || 'user' }, opts.penuh ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 720 }, height: { ideal: 960 } }), audio: false });
   } catch (e) {
     camFallback(box, /denied|NotAllowed/i.test(e.name + e.message) ? 'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini di pengaturan browser.' : 'Kamera tidak dapat dibuka (' + e.name + ').');
     return false;
@@ -3894,7 +3894,7 @@ function renderLogbook(el) {
   el.innerHTML = '<div class="field-narrow">' + pageHead('Logbook', 'Logbook Kunjungan', 'Catat pendampingan lapangan dengan verifikasi wajah petugas dan lokasi.') +
     '<div class="card-x card-pad mb-3"><div class="d-flex align-items-center gap-2 mb-2"><b><i class="bi bi-person-bounding-box"></i> Verifikasi wajah petugas</b><span class="ms-auto" id="lbFaceSt">' +
     (f.descriptor ? pill('p-ok', 'bi-check-circle-fill', 'Terekam') : pill('p-mute', 'bi-dash-circle', 'Belum')) + '</span></div>' +
-    '<div class="cam-box mb-2" id="lbCam" style="max-height:38vh"></div><button class="btn btn-navy w-100" onclick="lbRekamWajah(this)"><i class="bi bi-camera"></i> ' + (f.descriptor ? 'Rekam Ulang' : 'Rekam Wajah') + '</button></div>' +
+    '<div class="lb-foto mb-2" id="lbFoto">' + lbFotoHTML(f) + '</div><button class="btn btn-navy w-100" onclick="lbRekamWajah(this)"><i class="bi bi-camera"></i> ' + (f.descriptor ? 'Rekam Ulang' : 'Rekam Wajah') + '</button></div>' +
     '<form id="lbF" class="card-x card-pad mb-3" novalidate><div class="form-section-title mb-2"><i class="bi bi-clipboard2-pulse"></i> Kegiatan</div>' +
     '<label class="form-label">Jenis kegiatan <span class="req">*</span></label><div class="chips-f mb-3" id="lbJenis">' + JENIS_KEG.map(j => '<button type="button" data-v="' + j + '" class="' + (f.JenisKegiatan === j ? 'active' : '') +
       '" onclick="lbSet(\'JenisKegiatan\',\'' + j + '\')"><span class="dot-k" style="background:' + jenisWarna(j) + '"></span>' + j + '</button>').join('') + '</div>' +
@@ -3909,7 +3909,6 @@ function renderLogbook(el) {
     '<div class="form-section-title mt-3 mb-2"><i class="bi bi-images"></i> Dokumentasi (maks. 3)</div><div class="d-flex gap-2 flex-wrap" id="lbDok">' + lbDokHTML(f) + '</div>' +
     '<div class="sticky-bar"><button type="button" class="btn btn-outline-x" onclick="lbReset()"><i class="bi bi-x-lg"></i> Kosongkan</button><button type="button" class="btn btn-red" onclick="kirimLogbook(this)"><i class="bi bi-send"></i> Kirim Logbook</button></div></form>' +
     '<div class="card-x"><div class="card-head"><i class="bi bi-clock-history text-danger"></i><h2 class="card-title-x">Logbook saya bulan ini</h2></div><div class="card-pad" id="homeLog">' + skeleton(1) + '</div></div></div>';
-  startCamera('#lbCam');
   getPosition().then(updGeo);
   loadHomeLog();
 }
@@ -5393,13 +5392,13 @@ function renderLayanan(el) {
     '<div class="d-flex align-items-center gap-2 mt-3"><span class="small fw-bold">Prioritas</span><div class="seg2 grow" id="layPrio" style="max-width:280px">' +
     '<button type="button" class="' + (f.prioritas !== 'SEGERA' ? 'active' : '') + '" onclick="laySet(\'prioritas\',\'BIASA\')">Biasa</button>' +
     '<button type="button" class="' + (f.prioritas === 'SEGERA' ? 'active seg-red' : '') + '" onclick="laySet(\'prioritas\',\'SEGERA\')"><i class="bi bi-exclamation-triangle"></i> Segera</button></div></div></div>' +
-    (wajahOn ? (w !== 'AKTIF' ? enrollCardHTML(w) : '') + '<div class="cam-box mb-3" id="layCam"></div>' : '') +
+    (wajahOn ? (w !== 'AKTIF' ? enrollCardHTML(w) : '') : '') +
     '<div class="mb-3"><div id="geoCard">' + geoCardHTML() + '</div></div>' +
     '<button class="btn btn-orange btn-xl w-100 mb-2" id="btnLay" onclick="kirimLayanan(this)"><i class="bi bi-hospital"></i> ' + (dampingi ? 'Catat Pendampingan & Daftarkan' : 'Presensi & Masuk Antrean') + '</button>' +
     '<p class="small text-muted"><i class="bi bi-shield-check"></i> Swafoto & lokasi memastikan kehadiran nyata. Wajah/GPS bermasalah? Data tetap tercatat dan ditandai untuk ditinjau.</p>' +
     '<details class="acc-x mt-3" id="layRiwayat" ontoggle="if(this.open)muatRiwayatLay()"><summary><span class="no"><i class="bi bi-clock-history"></i></span><span class="grow">Riwayat layanan medis bulan ini</span></summary>' +
     '<div class="acc-body" id="layRiwayatBody">' + skeleton(1) + '</div></details></div>';
-  if (wajahOn) startCamera('#layCam');
+  if (wajahOn) loadFace().catch(() => {});
   getPosition().then(updGeo);
   watchGeo(updGeo);
 }
@@ -5446,12 +5445,9 @@ async function kirimLayanan(btn) {
   btnBusy(btn, true, 'Memproses…');
   let cap = {};
   if (wajahOn) {
-    try { cap = await captureFace(); }
-    catch (e) { btnBusy(btn, false); return showToast('Kamera belum siap', e.message, 'warning'); }
-    if (!cap.descriptor) {
-      const lanjut = await confirmP('Wajah tidak terdeteksi', 'Wajah tidak terbaca jelas. Ulangi di tempat lebih terang, atau tetap kirim untuk ditinjau.', 'Tetap Kirim');
-      if (!lanjut) { btnBusy(btn, false); return; }
-    }
+    cap = await kameraPenuh({ judul: f.mode === 'DAMPINGI' ? 'Pendampingan Atlet' : 'Presensi Layanan', sub: f.jenis, label: 'Ketuk untuk kirim presensi' });
+    if (!cap) { btnBusy(btn, false); return; }
+    kpTutup();
   }
   const pos = Geo.pos || await getPosition(8000);
   const at = (App.data.atlet || []).find(x => x.ID === f.idAtlet);
@@ -7138,11 +7134,11 @@ function renderStatusAtlet(el) {
     return;
   }
   const rw = akses === 'rw';
-  const tabs = rw ? [['pengajuan', 'Pengajuan Pelatih'], ['atlet', 'Atlet & Alumni'], ['riwayat', 'Riwayat Terbaru']] : [['atlet', 'Atlet Cabor Saya'], ['pengajuan', 'Pengajuan Saya']];
+  const tabs = rw ? [['atlet', 'Atlet & Alumni'], ['riwayat', 'Riwayat Terbaru']] : [['atlet', 'Atlet Cabor Saya'], ['pengajuan', 'Pengajuan Saya']];
   if (!tabs.some(t => t[0] === App.ui.saTab)) App.ui.saTab = tabs[0][0];
   const menunggu = pengajuanList().filter(p => p.Status === 'MENUNGGU').length;
   el.innerHTML = pageHead('Pembinaan', rw ? 'Status & Riwayat Atlet' : 'Promosi & Degradasi',
-    rw ? 'Putuskan pengajuan pelatih, ubah status atlet (promosi, degradasi, keluar, aktif kembali), dan kelola riwayat pembinaan. Atlet yang keluar otomatis menjadi alumni dan masuk tracer study.'
+    rw ? 'Ubah status atlet secara langsung (promosi, degradasi, keluar, aktif kembali) dan kelola riwayat pembinaan. Atlet yang keluar otomatis menjadi alumni dan masuk tracer study.'
       : 'Ajukan promosi atau degradasi atlet cabor Anda. Keputusan diambil Tim Monitoring & Koordinator Manajemen.') +
     '<div class="card-x"><div class="tabs-x px-3">' + tabs.map(t => '<button class="' + (App.ui.saTab === t[0] ? 'active' : '') + '" onclick="App.ui.saTab=\'' + t[0] + '\';renderSection(\'statusAtlet\')">' + t[1] +
       (t[0] === 'pengajuan' && menunggu ? ' <span class="pill p-orange ms-1">' + menunggu + '</span>' : '') + '</button>').join('') + '</div><div class="card-pad" id="saBody"></div></div>';
@@ -7381,10 +7377,11 @@ navBadgeV2 = function (sec) {
   const INV = ['Inventaris posko', '<b>Inventaris Posko</b>: tambah barang baru, catat barang <b>masuk</b> dan <b>keluar</b> (Mutasi) setiap memakai atau menerima obat/alat di posko pelayanan PPLM. Stok di bawah minimum ditandai.'];
   ['DOKTER', 'FISIOTERAPIS', 'PSIKOLOG', 'DINAS', 'PENDUKUNG'].forEach(k => tambah(k, [INV]));
   tambah('DOKTER', [['ACC pemeriksaan triwulan', '<b>ACC Triwulan</b>: buka input Tim Monitoring → <b>Periksa & ACC</b> → lengkapi asesmen, status kelaikan, dan rencana → <b>ACC & Terbitkan</b>. Hasil baru terlihat oleh atlet & pelatih setelah terbit. Bila data kurang, pilih <b>Kembalikan</b> dengan catatan.']]);
-  tambah('PELATIH', [['Ajukan promosi/degradasi', '<b>Promosi & Degradasi</b> → pilih atlet → <b>Ajukan</b> → pilih promosi (tujuan PELATDA, PELATNAS, dll.) atau degradasi → tulis alasan → <b>Kirim Pengajuan</b>. Pantau keputusan di tab <b>Pengajuan Saya</b>.'],
+  tambah('PELATIH', [['Ajukan promosi/degradasi', '<b>Promosi & Degradasi</b> → <b>Ajukan atlet</b> → pilih atlet, promosi (tujuan PELATDA, PELATNAS, dll.) atau degradasi → centang dasar pengajuan, tulis alasan, lampirkan bukti bila ada → <b>Kirim pengajuan</b>. Bila statusnya <b>Perlu dilengkapi</b>, tekan <b>Lengkapi</b> lalu kirim ulang.'],
     ['Riwayat pembinaan', 'Buka profil atlet → tab <b>Status & Riwayat</b> untuk melihat riwayat masuk, prestasi, promosi, dan degradasi.']]);
   const KELOLA = [['Persetujuan akun', '<b>Persetujuan Akun</b>: periksa pendaftaran baru → <b>Setujui</b> (tentukan peran, cabor, dan hubungkan data atlet) atau <b>Tolak</b> dengan alasan.'],
-    ['Status atlet', '<b>Status & Riwayat Atlet</b> → tab <b>Pengajuan Pelatih</b>: <b>Putuskan</b> (setujui/tolak). Tab <b>Atlet & Alumni</b>: <b>Ubah status</b> (promosi, degradasi, keluar) atau <b>Aktif kembali</b>. Atlet yang keluar otomatis menjadi alumni dan masuk tracer study.'],
+    ['Promosi & degradasi', '<b>Promosi & Degradasi</b> → <b>Tinjau</b>: baca alasan, lampiran, dan data atlet → <b>Setujui</b>, <b>Kembalikan</b> (minta dilengkapi), atau <b>Tolak</b>. Satu keputusan dari Tim Monitoring, Koordinator, atau Admin sudah cukup. Rekap per cabor dan unduhan Excel/PDF ada di halaman yang sama.'],
+    ['Status atlet', '<b>Status & Riwayat Atlet</b> → tab <b>Atlet & Alumni</b>: <b>Ubah status</b> (promosi, degradasi, keluar) atau <b>Aktif kembali</b>. Atlet yang keluar otomatis menjadi alumni dan masuk tracer study.'],
     ['Riwayat pembinaan', 'Profil atlet → <b>Status & Riwayat</b> → <b>Tambah Riwayat</b> (masuk PPLM, prestasi, mutasi) atau ubah/hapus entri yang salah. Menambah riwayat tidak mengubah status aktif.'],
     ['Data cabor', '<b>Data Cabor</b>: tambah cabor baru, nonaktifkan cabor yang tidak dibina, atau hapus cabor yang belum pernah dipakai.'], INV];
   tambah('MONITORING', KELOLA.concat([['Pemeriksaan triwulan', '<b>Pemeriksaan Triwulan</b> → pilih atlet → isi tanda vital, InBody, temuan → <b>Kirim ke Dokter</b> (atau <b>Kirim & Atlet Berikutnya</b> untuk input beruntun). Hasil terbit setelah di-ACC dokter; input yang dikembalikan dokter ditandai <b>Perlu diperbaiki</b>.']]));

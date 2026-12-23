@@ -1116,12 +1116,13 @@ window.onRegPeranChange = function () {
   urutan.forEach(k => {
     PANDUAN23[k] = salin[k];
     if (k === 'AKUN') PANDUAN23.ABSEN = { t: 'Absensi (Presensi)', i: 'bi-person-bounding-box', untuk: '*', s: [
-      ['Siapkan sekali', 'Ketuk tombol oranye <b>Absen</b> di tengah bilah bawah (atau menu <b>Presensi</b>). Izinkan <b>kamera</b> dan <b>lokasi</b> saat diminta, lalu tekan <b>Rekam Wajah Acuan</b> — 3 foto diambil otomatis. Cari tempat terang, wajah menghadap kamera, tanpa masker.'],
-      ['Absen masuk', 'Sampai di lokasi latihan → ketuk <b>Absen</b> → tunggu label hijau <b>Di area venue</b> → hadapkan wajah ke oval sampai tombol bercahaya hijau → tekan <b>Absen Masuk</b>. Layar konfirmasi menampilkan jam masuk dan status (tepat waktu/terlambat/ditinjau).'],
-      ['Absen pulang', 'Selesai latihan → ketuk <b>Absen</b> lagi → tekan <b>Absen Pulang</b> (tombol biru). Lupa absen pulang? Ajukan koreksi lewat admin/monitoring.'],
+      ['Siapkan sekali', 'Ketuk tombol oranye <b>Absen</b> di tengah bilah bawah (atau menu <b>Presensi</b>). Izinkan <b>kamera</b> dan <b>lokasi</b> saat diminta, lalu tekan <b>Rekam Wajah Acuan</b>. Kamera terbuka satu layar penuh; ketuk tombol bulat dan 3 foto diambil otomatis. Cari tempat terang, wajah menghadap kamera, tanpa masker.'],
+      ['Absen masuk', 'Sampai di lokasi latihan → ketuk <b>Absen</b>. Menjelang jam latihan, kamera layar penuh langsung terbuka (di luar itu tekan <b>Absen Masuk</b>) → hadapkan wajah ke oval sampai lingkaran tombol berwarna hijau → ketuk tombol bulat. Layar konfirmasi menampilkan jam masuk dan status (tepat waktu/terlambat/ditinjau).'],
+      ['Absen pulang', 'Selesai latihan → ketuk <b>Absen</b> → <b>Absen Pulang</b> → ketuk tombol bulat di kamera. Lupa absen pulang? Ajukan koreksi lewat admin/monitoring.'],
+      ['Pengingat absen', 'Di halaman <b>Absen</b> tekan <b>Nyalakan</b> pada kartu <b>Pengingat absen</b> → <b>Izinkan</b>. Notifikasi muncul menjelang jam masuk dan saat jam pulang Anda, walau aplikasi ditutup. Di iPhone, tambahkan dulu SI PPLM ke Layar Utama lewat Safari lalu buka dari ikonnya.'],
       ['Presensi layanan medis', 'Datang ke dokter/fisioterapi/masseur/psikolog → <b>Presensi Layanan Medis</b> → pilih jenis layanan dan petugas → <b>Presensi & Masuk Antrean</b>. Pelatih/monitoring yang mendampingi memilih <b>Dampingi</b>.'],
       ['Sinyal hilang', 'Presensi tetap tersimpan di HP (label <b>Offline</b> / <b>menunggu kirim</b>) dan terkirim otomatis saat sinyal kembali. Jangan hapus data situs sebelum terkirim.'],
-      ['Kamera atau lokasi tidak bisa', 'Ketuk label lokasi/wajah di atas kamera untuk melihat penyebab dan cara mengizinkan kamera & lokasi di Android (Chrome) maupun iPhone (Safari).'],
+      ['Kamera atau lokasi tidak bisa', 'Tutup kamera, lalu ketuk label lokasi/wajah di halaman Absen untuk melihat penyebab dan cara mengizinkan kamera & lokasi di Android (Chrome) maupun iPhone (Safari).'],
       ['Ditandai perlu ditinjau', 'Bila wajah kurang jelas atau lokasi di luar area, presensi tetap tercatat dengan label <b>Perlu ditinjau</b>; admin/monitoring memvalidasi. Lihat alasannya di <b>Riwayat</b>.'],
       ['Izin & sakit', 'Tidak bisa hadir → <b>Izin & Sakit</b> → pilih jenis, tanggal, alasan, unggah surat dokter bila sakit → <b>Kirim</b>.'],
       ['Riwayat', '<b>Riwayat</b> menampilkan semua presensi, jam, lokasi, dan status validasi per bulan.']] };
@@ -1204,7 +1205,7 @@ function absDockHTML(st) {
 function absSelesaiHTML(r) {
   return '<div class="abs-selesai"><div class="ic"><i class="bi bi-check2-circle"></i></div><b>Presensi sesi ' + (r.Sesi === 'PAGI' ? 'pagi' : 'sore') + ' selesai</b>' +
     '<div class="abs-tl"><div><small>Masuk</small><b>' + jam5(r.JamMasuk) + '</b></div><i class="bi bi-arrow-right"></i><div><small>Pulang</small><b>' + jam5(r.JamPulang) + '</b></div></div>' +
-    '<small class="text-muted">Terima kasih. Kamera dimatikan untuk menghemat baterai.</small></div>';
+    '<small class="text-muted">Terima kasih, presensi Anda sudah lengkap.</small></div>';
 }
 function absPeringatan() {
   const el = $('#absWarn'); if (!el) return;
@@ -1212,19 +1213,36 @@ function absPeringatan() {
   if (st.k !== 'masuk' && st.k !== 'pulang') { el.innerHTML = ''; return; }
   const g = absGeoInfo(), m = [];
   if (g.st === 'bad' && g.d != null) m.push('Anda ' + absJarak(g.d) + ' dari ' + g.venue + ' (di luar area). Absen tetap tercatat, tetapi ditinjau pengawas.');
-  else if (g.tolak) m.push('Izin lokasi ditolak. Ketuk label “Lokasi ditolak” untuk cara mengaktifkan.');
+  else if (g.tolak) m.push('Izin lokasi ditolak. Absen tetap tercatat, tetapi ditinjau pengawas.');
   if (st.k === 'masuk' && absTelat()) m.push('Sudah lewat batas toleransi — absen tercatat terlambat.');
   if (!navigator.onLine) m.push('Sedang offline — absen disimpan di HP dan terkirim otomatis saat ada sinyal.');
   else if (antrean().length) m.push(antrean().length + ' data presensi masih di HP dan sedang menunggu dikirim.');
   el.innerHTML = m.map(x => '<div><i class="bi bi-exclamation-triangle"></i> ' + esc(x) + '</div>').join('');
 }
 function absGeo() { const c = $('#absCek'); if (c) c.innerHTML = absChipsHTML(); absPeringatan(); }
+/** Sesi yang dibuka pertama kali: sesi yang sudah masuk tapi belum pulang didahulukan selama sesi berikutnya belum dekat. */
+function absSesiAwal() {
+  const s = sesiSekarang(), p = presSesi('PAGI');
+  if (s === 'SORE' && p && p.JamMasuk && !p.JamPulang && !presSesi('SORE')) {
+    const j = pgSlot('SORE');
+    if (pgJenis() === 'KERJA' || !j || pgMenit(nowTime()) < pgMenit(j.mulai) - 60) return 'PAGI';
+  }
+  return s;
+}
+/** Kartu tengah halaman Absen: jadwal sesi & catatan jam. Diketuk = buka kamera. */
+function absKartuHTML(st) {
+  const r = st.r || {}, j = pgSlot(App.ui.sesi), nm = pgJenis() === 'KERJA' ? 'Jam kerja' : 'Latihan ' + (App.ui.sesi === 'PAGI' ? 'pagi' : 'sore'), jam = x => String(x).replace(':', '.');
+  const isi = st.k === 'wajah' ? ['bi-person-bounding-box', 'Rekam wajah acuan', 'Kamera terbuka satu layar penuh'] : st.k === 'pulang' ? ['bi-camera-fill', 'Buka kamera untuk absen pulang', 'Sudah masuk pukul ' + jam(jam5(r.JamMasuk))] : ['bi-camera-fill', 'Buka kamera untuk absen masuk', 'Kamera terbuka satu layar penuh'];
+  return '<button type="button" class="abs-buka" onclick="' + (st.k === 'wajah' ? 'daftarWajahSaya()' : 'kirimPresensi(\'' + (st.k === 'pulang' ? 'PULANG' : 'MASUK') + '\')') + '"><span class="abs-buka-ic"><i class="bi ' + isi[0] + '"></i></span><b>' + isi[1] + '</b><small>' + isi[2] + '</small>' +
+    '<span class="abs-buka-jam">' + (j ? '<span><small>' + nm + '</small><b>' + jam(j.mulai) + '–' + jam(j.selesai) + '</b></span>' : pgJadwal() ? '<span><small>' + nm + '</small><b>Libur</b></span>' : '') +
+    '<span><small>Masuk</small><b>' + (r.JamMasuk ? jam(jam5(r.JamMasuk)) : '—') + '</b></span><span><small>Pulang</small><b>—</b></span></span></button>';
+}
 function absSesi(x) { App.ui.sesi = x; renderSection('presensi'); }
 
 RENDERERS.presensi = window.renderPresensi = function (el) {
   if (!a2().presSelf) { el.innerHTML = emptyState('bi-person-x', 'Presensi tidak berlaku', 'Peran Anda tidak melakukan presensi harian.'); return; }
   const cfg = V2().presensiCfg || {};
-  App.ui.sesi = App.ui.sesi || sesiSekarang();
+  App.ui.sesi = App.ui.sesi || absSesiAwal();
   const st = absState(), r = st.r, w = V2().wajahSaya, d = new Date();
   el.innerHTML = '<div class="absen">' +
     '<div class="d-none d-lg-block">' + pageHead('Presensi', 'Presensi Harian', '') + '</div>' +
@@ -1236,12 +1254,13 @@ RENDERERS.presensi = window.renderPresensi = function (el) {
     '<div class="abs-cek" id="absCek">' + absChipsHTML() + '</div>' +
     (cfg.wajah && w === 'MENUNGGU' && st.k !== 'selesai' ? '<div class="abs-note info"><i class="bi bi-hourglass-split"></i><span>Wajah acuan sedang ditinjau admin. Absen tetap tercatat dan ditandai untuk ditinjau.</span></div>' : '') +
     (st.k === 'wajah' ? '<div class="abs-note warn"><i class="bi bi-person-bounding-box"></i><span>Rekam wajah acuan dulu (sekali saja). Hadap kamera di tempat terang, tanpa masker atau kacamata gelap.</span></div>' : '') +
-    (st.k === 'selesai' ? absSelesaiHTML(r) : '<div class="cam-box abs-cam" id="presCam"></div>') +
+    (st.k === 'selesai' ? absSelesaiHTML(r) : absKartuHTML(st)) +
     '<div class="abs-dock">' + absDockHTML(st) + '</div>' +
     '<div id="presResult">' + presResultHTML(r) + '</div>' +
     '<details class="acc-x abs-bantu"><summary><span class="no"><i class="bi bi-question-circle"></i></span><span class="grow">Kamera atau lokasi tidak bisa?</span></summary><div class="acc-body">' + absLangkahIzinHTML() + '</div></details>' +
     '</div>';
-  if (st.k === 'selesai') stopCamera(); else startCamera('#presCam');
+  if (!$('#kp')) stopCamera();
+  if (st.k !== 'selesai' && cfg.wajah && subOk('sub.wajah')) loadFace().catch(() => {});   // siapkan pengenal wajah selagi halaman dibaca
   getPosition().then(absGeo);
   watchGeo(absGeo);
   absPeringatan();
@@ -1250,7 +1269,6 @@ RENDERERS.presensi = window.renderPresensi = function (el) {
     const c = $('#presClock');
     if (!c || App.section !== 'presensi') return clearInterval(App._clk);
     const t = new Date(); c.innerHTML = nowTime() + '<small>:' + pad(t.getSeconds()) + '</small>';
-    const b = $('#btnAbsen'); if (b && !b.disabled) b.classList.toggle('siap', !!Cam.faceOk);
   }, 1000);
 };
 
@@ -1259,7 +1277,7 @@ function absLangkahIzinHTML() {
     '<li>Nyalakan <b>Lokasi</b> HP: tarik panel notifikasi dari atas → ikon <b>Lokasi</b>.</li><li>Muat ulang halaman.</li></ol>' +
     '<b><i class="bi bi-apple"></i> iPhone (Safari)</b><ol><li>Ketuk ikon menu halaman (<b>aA</b>) di bilah alamat → <b>Pengaturan Situs Web</b> → <b>Kamera</b> dan <b>Lokasi</b>: <b>Izinkan</b>.</li>' +
     '<li>Bila masih gagal: <b>Pengaturan</b> → <b>Privasi & Keamanan</b> → <b>Layanan Lokasi</b> nyala → <b>Situs Web Safari</b> → <b>Saat Menggunakan App</b>.</li><li>Muat ulang halaman.</li></ol>' +
-    '<p class="small text-muted mb-0">Aplikasi yang dipasang di layar utama memakai izin peramban tempat ia dipasang (Chrome atau Safari). Kamera tetap tidak bisa? Tombol <b>Ambil foto dengan kamera HP</b> muncul di kotak kamera; fotonya ditinjau pengawas.</p></div>';
+    '<p class="small text-muted mb-0">Aplikasi yang dipasang di layar utama memakai izin peramban tempat ia dipasang (Chrome atau Safari). Kamera tetap tidak bisa? Tombol <b>Ambil foto dengan kamera HP</b> muncul di layar kamera; fotonya ditinjau pengawas.</p></div>';
 }
 function absBantuan(topik) {
   const g = absGeoInfo(), w = V2().wajahSaya, q = antrean().length;
@@ -1285,7 +1303,7 @@ function absBantuan(topik) {
   openModal(judul, isi, kaki || undefined);
 }
 function absJepret() {
-  const b = $('#presCam') || $('#layCam'); if (!b) return;
+  const b = $('#kpCam'); if (!b) return;
   b.classList.remove('jepret'); void b.offsetWidth; b.classList.add('jepret');
   setTimeout(() => b.classList.remove('jepret'), 400);
   try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
@@ -1316,20 +1334,16 @@ function absSukses(tipe, rec, foto, mode) {
   try { if (navigator.vibrate) navigator.vibrate(mode === 'antre' || !valid ? [90, 60, 90] : [40, 50, 140]); } catch (e) {}
 }
 
-/** Kirim presensi — logika sama dengan versi lama, ditambah efek jepret & layar konfirmasi besar. */
-window.kirimPresensi = async function (tipe, btn) {
-  const s = App.ui.sesi;
-  btnBusy(btn, true, 'Memotret…');
-  absJepret();
-  let cap;
-  try { cap = await captureFace(); }
-  catch (e) { btnBusy(btn, false); return showToast('Kamera belum siap', e.message, 'warning'); }
-  if (subOk('sub.wajah') && !cap.descriptor) {
-    const lanjut = await confirmP('Wajah kurang jelas', 'Wajah tidak terbaca jelas pada foto. Ulangi di tempat lebih terang dengan wajah memenuhi oval, atau tetap kirim untuk ditinjau pengawas.', 'Tetap Kirim');
-    if (!lanjut) { btnBusy(btn, false); return; }
-  }
-  btn.innerHTML = '<span class="spinner-inline"></span> Mengirim…';
+/** Kirim presensi: kamera layar penuh → foto → kirim → layar konfirmasi besar. */
+window.kirimPresensi = async function (tipe) {
+  const s = App.ui.sesi, masuk = tipe === 'MASUK';
+  absPeringatan();
+  const cap = await kameraPenuh({ judul: masuk ? 'Absen Masuk' : 'Absen Pulang', sub: 'Sesi ' + (s === 'PAGI' ? 'Pagi' : 'Sore'), label: masuk ? 'Ketuk untuk absen masuk' : 'Ketuk untuk absen pulang',
+    kelas: masuk ? 'masuk' : 'pulang', jam: true, peringatan: () => ($('#absWarn') || {}).innerHTML || '' });
+  if (!cap) return;
+  kpProses(Geo.pos ? 'Mengirim absen…' : 'Mencari lokasi…');
   const pos = Geo.pos || await getPosition(8000);
+  kpProses('Mengirim absen…');
   const payload = Object.assign({ tipe: tipe, sesi: s, lat: pos ? pos.latitude : null, lng: pos ? pos.longitude : null, akurasi: pos ? pos.accuracy : null,
     deviceId: devId(), idLokal: uid(), clientTime: new Date().toISOString() }, cap);
   delete payload.kualitas;
@@ -1338,43 +1352,33 @@ window.kirimPresensi = async function (tipe, btn) {
   upsertPresToday(temp);
   apiT('submitPresensi', payload).then(r => {
     upsertPresToday(r.data);
-    renderSection('presensi');
+    kpTutup(); renderSection('presensi');
     absSukses(tipe, r.data, cap.foto, 'ok');
   }).catch(e => {
     if (isNetErr(e) && subOk('sub.offline')) {
       enqueue('submitPresensi', payload);
       temp._pending = 'antre'; upsertPresToday(temp);
-      renderSection('presensi');
+      kpTutup(); renderSection('presensi');
       absSukses(tipe, temp, cap.foto, 'antre');
     } else {
       const l = App.data.v2.presensiHariIni; const i = l.indexOf(temp); if (i > -1) { if (cur) l[i] = cur; else l.splice(i, 1); }
       try { if (navigator.vibrate) navigator.vibrate(220); } catch (x) {}
-      showToast('Presensi gagal', e.message, 'danger'); renderSection('presensi');
+      kpTutup(); showToast('Presensi gagal', e.message, 'danger'); renderSection('presensi');
     }
   });
 };
 
-/** Rekam wajah acuan: 3 foto dengan aba-aba di kamera, kilat jepret, dan getar. */
-window.daftarWajahSaya = async function (btn) {
-  btnBusy(btn, true, 'Memuat pengenal wajah…');
-  try { await loadFace(); } catch (e) { btnBusy(btn, false); return showToast('Pengenal wajah gagal dimuat', 'Periksa koneksi internet lalu coba lagi.', 'danger'); }
-  const ds = []; let foto = '';
-  for (let i = 0; i < 3; i++) {
-    btn.innerHTML = '<span class="spinner-inline"></span> Foto ' + (i + 1) + ' dari 3 — tahan posisi…';
-    const h = $('#camHint'); if (h) h.innerHTML = '<b>' + (i + 1) + '/3</b> Tahan posisi, lihat ke kamera';
-    await new Promise(r => setTimeout(r, 900));
-    absJepret();
-    const c = await captureFace().catch(() => null);
-    if (c && c.descriptor) { ds.push(c.descriptor); foto = foto || c.foto; }
-  }
-  if (ds.length < 2) { btnBusy(btn, false); return showToast('Wajah kurang jelas', 'Hanya ' + ds.length + ' foto yang terbaca. Cari tempat lebih terang dan ulangi.', 'warning'); }
-  const avg = ds[0].map((_, k) => Math.round(ds.reduce((s, d) => s + d[k], 0) / ds.length * 10000) / 10000);
-  apiT('daftarWajah', { descriptor: avg, foto: foto, kualitas: 90 }).then(r => {
+/** Rekam wajah acuan: 3 foto otomatis di kamera layar penuh. */
+window.daftarWajahSaya = async function () {
+  const cap = await kameraPenuh({ judul: 'Wajah Acuan', sub: '3 foto diambil otomatis', label: 'Ketuk untuk mulai', kelas: 'wajah', rekam3: true });
+  if (!cap) return;
+  kpProses('Menyimpan wajah acuan…');
+  apiT('daftarWajah', { descriptor: cap.descriptor, foto: cap.foto, kualitas: 90 }).then(r => {
     App.data.v2.wajahSaya = r.data.status;
     try { if (navigator.vibrate) navigator.vibrate([40, 50, 140]); } catch (e) {}
-    showToast('Wajah acuan tersimpan', r.message, 'success');
+    kpTutup(); showToast('Wajah acuan tersimpan', r.message, 'success');
     rerender();
-  }).catch(e => { showToast('Gagal', e.message, 'danger'); btnBusy(btn, false); });
+  }).catch(e => { kpTutup(); showToast('Gagal', e.message, 'danger'); });
 };
 
 // Status koneksi juga memperbarui label di halaman Absen.
@@ -1416,7 +1420,6 @@ RENDERERS.layanan = function (el) {
     b.parentNode.insertBefore(d, b); d.appendChild(b);
     b.classList.add('abs-btn'); b.classList.remove('mb-2');
   }
-  const cam = $('#layCam', el); if (cam) cam.classList.add('lay-cam');
 };
 
 // Halaman absen/layanan: notifikasi singkat digeser ke atas tombol besar.
@@ -4320,4 +4323,720 @@ function ap214Ubah(id) {
       refreshData(false); renderSection('kelolaAkun');
     }).catch(e => { btnBusy(b, false); showToast('Gagal', e.message, 'danger'); });
   };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// v2.15.0 — MODUL PROMOSI & DEGRADASI
+//   Pelatih mengajukan · Tim Monitoring, Koordinator, dan Super Admin memutuskan.
+// ════════════════════════════════════════════════════════════════════════════
+function V215() { return V2().v215 || {}; }
+function pdPutus() { return V215().akses === 'putus'; }
+function pdAjukan() { return V215().akses === 'ajukan'; }
+const PD = { tab: '', f: { q: '', cabor: '', jenis: '', th: String(new Date().getFullYear()) }, ringkas: {}, form: null, buka: '' };
+const PD_JEJAK = { KIRIM: 'Diajukan', UBAH: 'Diubah pelatih', KEMBALIKAN: 'Dikembalikan untuk dilengkapi', KIRIM_ULANG: 'Dilengkapi & dikirim ulang', SETUJUI: 'Disetujui', TOLAK: 'Ditolak', BATAL: 'Dibatalkan pelatih' };
+
+function pdCari(id) { return (V2().pengajuanStatus || []).find(p => p.ID === id); }
+function pdBukaStatus(s) { return s === 'MENUNGGU' || s === 'DIKEMBALIKAN'; }
+function pdSemua() { return pengajuanList(); }
+function pdMenunggu() { return pdSemua().filter(p => p.Status === 'MENUNGGU').sort((a, b) => String(a.CreatedAt).localeCompare(String(b.CreatedAt))); }
+function pdMilikku(p) { return p.IDPengaju === App.user.ID; }
+function pdJudul(p) { return ((V24().jenisStatus || {})[p.Jenis] || p.Jenis) + (p.Tujuan ? ' ke ' + p.Tujuan : ''); }
+function pdUsia(p) {
+  const n = daysBetween(String(p.CreatedAt).substring(0, 10), todayISO());
+  return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : n + ' hari lalu';
+}
+function pdDasar(p) { return String(p.Dasar || '').split(',').map(k => (V215().dasar || {})[k]).filter(x => x); }
+function pdIkon(p) {
+  const naik = p.Jenis === 'PROMOSI';
+  return '<span class="lay-ic" style="--c:' + (naik ? '#15803D' : '#B91C1C') + '"><i class="bi ' + (naik ? 'bi-arrow-up-circle' : 'bi-arrow-down-circle') + '"></i></span>';
+}
+
+(function pasangMenu215() {
+  PJ_STATUS.DIKEMBALIKAN = ['p-orange', 'bi-arrow-return-left', 'Perlu dilengkapi'];
+  const MPD = M('promdeg', 'bi-arrow-down-up', 'Promosi & Degradasi');
+  ['MONITORING', 'KOORDINATOR', 'SUPERADMIN'].forEach(r => sisipMenu(r, 'atlet', [MPD]));
+  const pl = MENU2.PELATIH, i = pl.findIndex(m => m[0] === 'statusAtlet');       // menu lama pelatih menjadi modul ini
+  if (i > -1) pl[i] = MPD; else sisipMenu('PELATIH', 'atlet', [MPD]);
+  SEC_SUB.promdeg = 'sub.promdeg';
+  RENDERERS.promdeg = renderPromdeg;
+  if (typeof FA_DESK !== 'undefined') Object.assign(FA_DESK, { promdeg: 'Pengajuan promosi & degradasi atlet: pelatih mengajukan, pengelola memutuskan', statusAtlet: 'Ubah status atlet langsung & riwayat pembinaan' });
+
+  const statusLama = RENDERERS.statusAtlet;
+  RENDERERS.statusAtlet = function (el) {
+    if (V24().statusAtlet === 'ajukan') return renderPromdeg(el);
+    statusLama(el);
+    const n = pdPutus() ? pdMenunggu().length : 0;
+    if (n) { const h = el.querySelector('.card-x'); if (h) h.insertAdjacentHTML('beforebegin', '<div class="notice notice-amber mb-3"><i class="bi bi-hourglass-split"></i><div class="grow"><b>' + n + ' pengajuan pelatih</b> menunggu keputusan. ' +
+      '<button class="btn btn-link btn-sm p-0 align-baseline" onclick="navigateTo(\'promdeg\')">Buka Promosi & Degradasi</button></div></div>'); }
+  };
+  const lencana = window.navBadgeV2;
+  window.navBadgeV2 = function (sec) {
+    if (sec === 'promdeg') return pdPutus() ? pdMenunggu().length : pdAjukan() ? pdSemua().filter(p => p.Status === 'DIKEMBALIKAN' && pdMilikku(p)).length : 0;
+    if (sec === 'statusAtlet') return 0;
+    return lencana(sec);
+  };
+  const notif = window.notifications;
+  window.notifications = function () {
+    const out = notif();
+    if (pdPutus()) pdMenunggu().forEach(p => out.push({ time: p.UpdatedAt || p.CreatedAt, icon: 'bi-arrow-down-up', title: 'Pengajuan ' + pdJudul(p) + ': ' + p.NamaAtlet, text: p.Cabor + ' · ' + p.NamaPengaju + ' — menunggu keputusan', go: 'promdeg' }));
+    if (pdAjukan()) pdSemua().filter(p => pdMilikku(p) && ['DISETUJUI', 'DITOLAK', 'DIKEMBALIKAN'].indexOf(p.Status) > -1 && p.TglPutus && daysBetween(String(p.TglPutus).substring(0, 10), todayISO()) <= 30)
+      .forEach(p => out.push({ time: p.TglPutus, icon: 'bi-arrow-down-up', title: p.NamaAtlet + ': ' + PJ_STATUS[p.Status][2], text: pdJudul(p) + (p.CatatanPemutus ? ' — ' + p.CatatanPemutus : ''), go: 'promdeg' }));
+    return out.sort((a, b) => String(b.time).localeCompare(String(a.time)));
+  };
+  // tombol lama (profil atlet) memakai form & lembar tinjau yang baru
+  window.ajukanStatusModal = id => pdForm(id);
+  window.putuskanModal = id => pdLihat(id);
+  window.batalPengajuan = id => pdBatal(id);
+  window.pengajuanKartuHTML = p => pdKartu(p, true);
+})();
+
+// ─────────────────────────────────────────────── halaman
+function pdKartu(p, tanpaNama) {
+  const putus = pdPutus() && p.Status === 'MENUNGGU', milik = pdAjukan() && pdMilikku(p), ubah = milik && pdBukaStatus(p.Status), dasar = pdDasar(p);
+  return '<div class="pd-kartu">' + pdIkon(p) + '<div class="pd-isi"><div class="pd-atas"><b>' + esc(tanpaNama ? pdJudul(p) : p.NamaAtlet) + '</b>' + pjPill(p.Status) + '</div>' +
+    '<div class="pd-ket">' + (tanpaNama ? '' : '<b>' + esc(pdJudul(p)) + '</b> · ') + esc(p.Cabor) + '</div>' +
+    '<div class="small text-muted">' + esc(p.NamaPengaju) + ' · ' + fmtDate(p.CreatedAt) + (pdBukaStatus(p.Status) ? ' (' + pdUsia(p) + ')' : '') + '</div>' +
+    '<div class="pd-alasan clamp-2">' + esc(p.Alasan) + '</div>' +
+    (dasar.length || p.AdaBerkas ? '<div class="pd-chip">' + dasar.map(d => '<span>' + esc(d) + '</span>').join('') + (p.AdaBerkas ? '<span><i class="bi bi-paperclip"></i> Lampiran</span>' : '') + '</div>' : '') +
+    (['DISETUJUI', 'DITOLAK', 'DIKEMBALIKAN'].indexOf(p.Status) > -1 ? '<div class="small mt-1"><b>' + esc(p.NamaPemutus || 'Pemutus') + '</b> <span class="text-muted">' + fmtDate(p.TglPutus) + '</span>' + (p.CatatanPemutus ? ': ' + esc(p.CatatanPemutus) : '') + '</div>' : '') + '</div>' +
+    '<div class="pd-aksi">' + (ubah ? '<button class="btn btn-sm ' + (p.Status === 'DIKEMBALIKAN' ? 'btn-red' : 'btn-outline-x') + '" onclick="pdForm(\'\',\'' + p.ID + '\')"><i class="bi bi-pencil"></i> ' + (p.Status === 'DIKEMBALIKAN' ? 'Lengkapi' : 'Ubah') + '</button>' : '') +
+    '<button class="btn btn-sm ' + (putus ? 'btn-red' : 'btn-outline-x') + '" onclick="pdLihat(\'' + p.ID + '\')" aria-label="' + (putus ? 'Tinjau' : 'Lihat') + ' pengajuan ' + esc(p.NamaAtlet) + '">' + (putus ? '<i class="bi bi-check2-square"></i> Tinjau' : 'Lihat') + '</button></div></div>';
+}
+function pdTahunOpsi() {
+  const s = {}; s[new Date().getFullYear()] = 1; pdSemua().forEach(p => { s[String(p.CreatedAt).substring(0, 4)] = 1; });
+  return Object.keys(s).filter(x => /^\d{4}$/.test(x)).sort().reverse();
+}
+function pdSaring(l) {
+  const f = PD.f, q = f.q.toLowerCase();
+  return l.filter(p => (!f.cabor || p.Cabor === f.cabor) && (!f.jenis || p.Jenis === f.jenis) && (!f.th || String(p.CreatedAt).substring(0, 4) === f.th) &&
+    (!q || (p.NamaAtlet + ' ' + p.NamaPengaju + ' ' + p.Cabor).toLowerCase().indexOf(q) > -1));
+}
+function pdFilterHTML(tahun) {
+  const f = PD.f, cabor = Array.from(new Set(pdSemua().map(p => p.Cabor).filter(x => x))).sort();
+  return '<div class="pd-saring"><input class="form-control" type="search" id="pdQ" placeholder="Cari atlet atau pelatih" aria-label="Cari atlet atau pelatih" value="' + esc(f.q) + '">' +
+    (pdPutus() && cabor.length > 1 ? '<select class="form-select" aria-label="Saring cabor" onchange="PD.f.cabor=this.value;renderSection(\'promdeg\')"><option value="">Semua cabor</option>' + cabor.map(c => '<option ' + (f.cabor === c ? 'selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' : '') +
+    '<select class="form-select" aria-label="Saring jenis" onchange="PD.f.jenis=this.value;renderSection(\'promdeg\')"><option value="">Promosi & degradasi</option><option value="PROMOSI" ' + (f.jenis === 'PROMOSI' ? 'selected' : '') + '>Promosi</option><option value="DEGRADASI" ' + (f.jenis === 'DEGRADASI' ? 'selected' : '') + '>Degradasi</option></select>' +
+    (tahun ? '<select class="form-select" aria-label="Saring tahun" onchange="PD.f.th=this.value;renderSection(\'promdeg\')"><option value="">Semua tahun</option>' + pdTahunOpsi().map(t => '<option ' + (f.th === t ? 'selected' : '') + '>' + t + '</option>').join('') + '</select>' : '') + '</div>';
+}
+function pdDaftar(l, kosong) { return l.length ? '<div class="pd-daftar">' + l.map(p => pdKartu(p)).join('') + '</div>' : kosong; }
+
+function renderPromdeg(el) {
+  const putus = pdPutus(), ajukan = pdAjukan();
+  if (!putus && !ajukan) { el.innerHTML = emptyState('bi-lock', 'Tidak ada akses', 'Modul Promosi & Degradasi belum diaktifkan untuk akun Anda.'); return; }
+  const semua = pdSemua(), tunggu = pdMenunggu(), lengkapi = semua.filter(p => p.Status === 'DIKEMBALIKAN');
+  const tabs = putus ? [['menunggu', 'Menunggu keputusan', tunggu.length], ['riwayat', 'Semua pengajuan'], ['rekap', 'Rekap per cabor']] : [['pengajuan', 'Pengajuan', lengkapi.filter(pdMilikku).length], ['atlet', 'Atlet cabor saya']];
+  if (!tabs.some(t => t[0] === PD.tab)) PD.tab = tabs[0][0];
+  const th = String(new Date().getFullYear()), ini = semua.filter(p => p.Status === 'DISETUJUI' && String(p.TglPutus || p.CreatedAt).substring(0, 4) === th);
+  el.innerHTML = pageHead('Pembinaan', 'Promosi & Degradasi',
+    putus ? 'Pelatih mengajukan, Anda memutuskan. Satu keputusan dari Tim Monitoring, Koordinator, atau Admin sudah cukup.' : 'Ajukan promosi atau degradasi atlet cabor Anda. Keputusan diambil Tim Monitoring, Koordinator, atau Admin.',
+    (semua.length ? '<button class="btn btn-outline-x" onclick="pdUnduh(\'xlsx\',this)"><i class="bi bi-file-earmark-excel"></i> Excel</button><button class="btn btn-outline-x" onclick="pdUnduh(\'pdf\',this)"><i class="bi bi-file-earmark-pdf"></i> PDF</button>' : '') +
+    (ajukan ? '<button class="btn btn-red" onclick="pdForm()"><i class="bi bi-plus-lg"></i> Ajukan atlet</button>' : '')) +
+    '<div class="pd-hal"><div class="row g-3 mb-3 pd-kpi">' +
+    kpi('#D97706', 'bi-hourglass-split', 'Menunggu', tunggu.length, '', tunggu.length ? 'Terlama ' + pdUsia(tunggu[0]) : 'Tidak ada antrean') +
+    kpi('#EA580C', 'bi-arrow-return-left', 'Perlu dilengkapi', lengkapi.length, '', putus ? 'Di tangan pelatih' : 'Lengkapi lalu kirim ulang') +
+    kpi('#15803D', 'bi-arrow-up-circle', 'Promosi ' + th, ini.filter(p => p.Jenis === 'PROMOSI').length, '', 'Disetujui tahun ini') +
+    kpi('#B91C1C', 'bi-arrow-down-circle', 'Degradasi ' + th, ini.filter(p => p.Jenis === 'DEGRADASI').length, '', 'Disetujui tahun ini') + '</div>' +
+    '<div class="card-x"><div class="tabs-x px-3" role="tablist">' + tabs.map(t => '<button role="tab" aria-selected="' + (PD.tab === t[0]) + '" class="' + (PD.tab === t[0] ? 'active' : '') + '" onclick="PD.tab=\'' + t[0] + '\';renderSection(\'promdeg\')">' + t[1] +
+      (t[2] ? ' <span class="pill p-orange ms-1">' + t[2] + '</span>' : '') + '</button>').join('') + '</div><div class="card-pad" id="pdBody"></div></div></div>';
+  const box = document.getElementById('pdBody');
+  if (PD.tab === 'menunggu') {
+    box.innerHTML = tunggu.length ? pdDaftar(tunggu) : emptyState('bi-check2-circle', 'Tidak ada yang menunggu', 'Pengajuan promosi atau degradasi dari pelatih akan muncul di sini.');
+    return;
+  }
+  if (PD.tab === 'pengajuan') {
+    const buka = semua.filter(p => pdBukaStatus(p.Status)).sort((a, b) => (a.Status === 'DIKEMBALIKAN' ? 0 : 1) - (b.Status === 'DIKEMBALIKAN' ? 0 : 1)), putusan = semua.filter(p => !pdBukaStatus(p.Status));
+    box.innerHTML = !semua.length ? emptyState('bi-send', 'Belum ada pengajuan', 'Tekan Ajukan atlet untuk mengusulkan promosi atau degradasi.', '<button class="btn btn-red" onclick="pdForm()"><i class="bi bi-plus-lg"></i> Ajukan atlet</button>') :
+      (buka.length ? '<h3 class="card-title-x mb-2">Sedang berjalan</h3>' + pdDaftar(buka) : '') + (putusan.length ? '<h3 class="card-title-x mb-2 ' + (buka.length ? 'mt-4' : '') + '">Sudah selesai</h3>' + pdDaftar(putusan.slice(0, 100)) : '');
+    return;
+  }
+  if (PD.tab === 'atlet') return pdTabAtlet(box);
+  if (PD.tab === 'rekap') return pdTabRekap(box);
+  const l = pdSaring(semua);
+  box.innerHTML = pdFilterHTML(true) + pdDaftar(l.slice(0, 150), emptyState('bi-search', 'Tidak ada pengajuan', 'Ubah saringan untuk melihat pengajuan lain.')) +
+    (l.length > 150 ? '<p class="small text-muted mt-3 mb-0">Menampilkan 150 dari ' + l.length + '. Persempit saringan, atau unduh Excel untuk semuanya.</p>' : '');
+  pdPasangCari();
+}
+function pdPasangCari() {
+  const q = document.getElementById('pdQ'); if (!q) return;
+  q.addEventListener('input', debounce(e => { PD.f.q = e.target.value; renderSection('promdeg'); const j = document.getElementById('pdQ'); if (j) { j.focus(); j.setSelectionRange(j.value.length, j.value.length); } }, 250));
+}
+function pdAtletSaya() { return (App.data.atlet || []).filter(a => a.Arsip !== 'YA' && a.Cabor === App.user.Cabor).sort((a, b) => String(a.Nama).localeCompare(String(b.Nama))); }
+function pdTerbukaAtlet() { const m = {}; pdSemua().filter(p => pdBukaStatus(p.Status)).forEach(p => { m[p.IDAtlet] = p; }); return m; }
+function pdTabAtlet(box) {
+  const q = PD.f.q.toLowerCase(), buka = pdTerbukaAtlet(), l = pdAtletSaya().filter(a => !q || a.Nama.toLowerCase().indexOf(q) > -1);
+  box.innerHTML = '<div class="pd-saring"><input class="form-control" type="search" id="pdQ" placeholder="Cari atlet" aria-label="Cari atlet" value="' + esc(PD.f.q) + '"></div>' +
+    (l.length ? '<div class="table-wrap"><table class="table-x responsive"><thead><tr><th>Atlet</th><th>Kelaikan</th><th>Pengajuan</th><th class="actions">Aksi</th></tr></thead><tbody>' + l.map(a => {
+      const p = buka[a.ID];
+      return '<tr><td data-label="Atlet"><b>' + esc(a.Nama) + '</b></td><td data-label="Kelaikan">' + statusBadge(a.StatusKelaikan) + '</td><td data-label="Pengajuan">' + (p ? pjPill(p.Status) : '<span class="text-muted small">Belum ada</span>') + '</td>' +
+        '<td class="actions">' + (p ? '<button class="btn btn-sm btn-outline-x" onclick="pdLihat(\'' + p.ID + '\')">Lihat</button>' : '<button class="btn btn-sm btn-red" onclick="pdForm(\'' + a.ID + '\')"><i class="bi bi-send"></i> Ajukan</button>') + '</td></tr>'; }).join('') +
+      '</tbody></table></div><div class="table-foot"><span>' + l.length + ' atlet</span></div>' : emptyState('bi-people', 'Tidak ada atlet', 'Ubah pencarian, atau periksa cabor pada akun Anda.'));
+  pdPasangCari();
+}
+function pdTabRekap(box) {
+  const f = PD.f, l = pdSemua().filter(p => !f.th || String(p.CreatedAt).substring(0, 4) === f.th), per = {}, aktif = {};
+  (App.data.atlet || []).forEach(a => { if (a.Arsip !== 'YA') aktif[a.Cabor] = (aktif[a.Cabor] || 0) + 1; });
+  l.forEach(p => { (per[p.Cabor] = per[p.Cabor] || []).push(p); });
+  const n = (x, fn) => x.filter(fn).length, kol = [p => true, p => pdBukaStatus(p.Status), p => p.Status === 'DISETUJUI' && p.Jenis === 'PROMOSI', p => p.Status === 'DISETUJUI' && p.Jenis === 'DEGRADASI', p => p.Status === 'DITOLAK'];
+  const lbl = ['Diajukan', 'Belum diputuskan', 'Promosi', 'Degradasi', 'Ditolak'], cabor = Object.keys(per).sort();
+  box.innerHTML = '<div class="pd-saring"><select class="form-select" aria-label="Tahun rekap" onchange="PD.f.th=this.value;renderSection(\'promdeg\')"><option value="">Semua tahun</option>' + pdTahunOpsi().map(t => '<option ' + (f.th === t ? 'selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+    (cabor.length ? '<div class="table-wrap"><table class="table-x responsive pd-rekap"><thead><tr><th>Cabor</th><th>Atlet aktif</th>' + lbl.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' +
+      cabor.map(c => '<tr><td data-label="Cabor"><b>' + esc(c) + '</b></td><td data-label="Atlet aktif" class="mono">' + (aktif[c] || 0) + '</td>' + kol.map((k, i) => '<td data-label="' + lbl[i] + '" class="mono">' + n(per[c], k) + '</td>').join('') + '</tr>').join('') +
+      '<tr class="pd-total"><td data-label="Cabor"><b>Semua cabor</b></td><td data-label="Atlet aktif" class="mono">' + cabor.reduce((s, c) => s + (aktif[c] || 0), 0) + '</td>' + kol.map((k, i) => '<td data-label="' + lbl[i] + '" class="mono"><b>' + n(l, k) + '</b></td>').join('') + '</tr></tbody></table></div>'
+      : emptyState('bi-table', 'Belum ada data', 'Rekap terisi setelah pelatih mengirim pengajuan pada tahun ini.'));
+}
+async function pdUnduh(format, btn) {
+  btnBusy(btn, true, format === 'pdf' ? 'Menyusun…' : 'Menyiapkan…');
+  try {
+    const d = (await apiT('unduhPromdeg', { tahun: PD.f.th, cabor: PD.f.cabor })).data;
+    if (!d.total) return showToast('Tidak ada data', 'Tidak ada pengajuan pada saringan ini. Ubah tahun atau cabor.', 'warning');
+    const nama = undNamaBerkas('Promosi_Degradasi', d.saring);
+    if (format === 'pdf') await undPdf(d, 'Promosi & Degradasi Atlet', nama + '.pdf');
+    else await exportXlsx(nama + '.xlsx', d.lembar.map(l => ({ name: l.judul, cols: l.kolom, rows: l.baris })));
+  } catch (e) { showToast('Unduhan gagal', e.message, 'danger'); }
+  finally { btnBusy(btn, false); }
+}
+
+// ─────────────────────────────────────────────── ringkasan data atlet
+function pdRingkasMuat(atletId, wadah) {
+  const el = document.getElementById(wadah); if (!el) return;
+  const tampil = d => { const x = document.getElementById(wadah); if (x && x.dataset.atlet === atletId) x.innerHTML = pdRingkasHTML(d); };
+  el.dataset.atlet = atletId;
+  if (!atletId) { el.innerHTML = '<p class="small text-muted mb-0">Pilih atlet untuk melihat kehadiran, prestasi, dan progresnya.</p>'; return; }
+  const c = PD.ringkas[atletId];
+  if (c && Date.now() - c.at < 300000) return tampil(c.d);
+  el.innerHTML = skeleton(2);
+  apiT('getRingkasPromdeg', atletId).then(r => { PD.ringkas[atletId] = { at: Date.now(), d: r.data }; tampil(r.data); })
+    .catch(e => { const x = document.getElementById(wadah); if (x && x.dataset.atlet === atletId) x.innerHTML = '<div class="notice notice-amber small"><i class="bi bi-exclamation-triangle"></i><div>Data atlet belum bisa dimuat: ' + esc(e.message) + '</div></div>'; });
+}
+function pdRingkasHTML(d) {
+  const k = d.kehadiran, kotak = (judul, isi, ket) => '<div class="pd-angka"><div class="label-sm">' + judul + '</div><div class="pd-nilai">' + isi + '</div><small>' + ket + '</small></div>';
+  const arah = { Membaik: ['#15803D', 'bi-arrow-up-right'], Menurun: ['#B91C1C', 'bi-arrow-down-right'], Tetap: ['#64748B', 'bi-dash'] };
+  return '<div class="pd-angka-grid">' +
+    kotak('Kehadiran', k && k.ada ? k.Persen + '%' : '—', k && k.ada ? k.HariHadir + ' hari hadir, ' + k.Tanpa + ' tanpa keterangan' : k ? 'Belum ada presensi' : 'Akun atlet belum ada') +
+    kotak('Kelaikan', statusBadge(d.Kelaikan), d.TglKelaikan ? 'Per ' + fmtDate(d.TglKelaikan) : 'Belum pernah diperiksa') +
+    kotak('Prestasi', String(d.nPrestasi), d.nPrestasi ? d.nTerverifikasi + ' terverifikasi' : 'Belum tercatat') +
+    kotak('Progres', d.membaik + d.menurun + d.tetap ? d.membaik + '<span class="pd-dari"> / ' + (d.membaik + d.menurun + d.tetap) + '</span>' : '—', d.membaik + d.menurun + d.tetap ? 'indikator membaik' : 'Belum ada pembanding') + '</div>' +
+    (d.prestasi.length ? '<div class="pd-sub">Prestasi terbaru</div><ul class="pd-list">' + d.prestasi.map(p => '<li><b>' + esc(p.Kejuaraan) + '</b>' + (p.Hasil ? ' — ' + esc(p.Hasil) : '') + '<small>' + esc([p.Tingkat, p.Nomor].filter(x => x).join(' · ')) + ' · ' + fmtDate(p.Tanggal) + (p.Verif ? ' · terverifikasi' : ' · belum diverifikasi') + '</small></li>').join('') + '</ul>' : '') +
+    (d.progres.length ? '<div class="pd-sub">Progres</div><ul class="pd-list">' + d.progres.map(p => { const a = arah[p.Arah] || arah.Tetap; return '<li><b>' + esc(p.Indikator) + '</b> ' + esc(p.Awal) + ' → ' + esc(p.Akhir) + (p.Satuan ? ' ' + esc(p.Satuan) : '') +
+      ' <span style="color:' + a[0] + '" class="fw-semibold text-nowrap"><i class="bi ' + a[1] + '"></i> ' + p.Arah + '</span>' + (p.Target ? '<small>Target ' + esc(p.Target) + (p.Satuan ? ' ' + esc(p.Satuan) : '') + '</small>' : '') + '</li>'; }).join('') + '</ul>' : '') +
+    (d.cedera.length ? '<div class="pd-sub">Cedera yang masih dipulihkan</div><ul class="pd-list">' + d.cedera.map(c => '<li><b>' + esc(c.Bagian) + '</b> — ' + esc(c.Fase) + '</li>').join('') + '</ul>' : '') +
+    (k && k.ada ? '<p class="small text-muted mt-2 mb-0">Kehadiran dihitung ' + fmtDate(k.dari) + ' – ' + fmtDate(k.sampai) + '.</p>' : '');
+}
+
+// ─────────────────────────────────────────────── lembar tinjau / lihat
+function pdLihat(id) {
+  const p = pdCari(id); if (!p) return showToast('Tidak ditemukan', 'Muat ulang data lalu coba lagi.', 'warning');
+  const a = byId('atlet', p.IDAtlet), alumni = !!a && a.Arsip === 'YA', putus = pdPutus() && p.Status === 'MENUNGGU', milik = pdAjukan() && pdMilikku(p) && pdBukaStatus(p.Status), dasar = pdDasar(p);
+  const jejak = (p.Jejak && p.Jejak.length ? p.Jejak : [{ w: p.CreatedAt, a: 'KIRIM', n: p.NamaPengaju }].concat(p.TglPutus && PD_JEJAK[{ DISETUJUI: 'SETUJUI', DITOLAK: 'TOLAK', DIBATALKAN: 'BATAL' }[p.Status]]
+    ? [{ w: p.TglPutus, a: { DISETUJUI: 'SETUJUI', DITOLAK: 'TOLAK', DIBATALKAN: 'BATAL' }[p.Status], n: p.NamaPemutus || p.NamaPengaju, c: p.CatatanPemutus }] : []));
+  const baris = (l, v) => '<dt>' + l + '</dt><dd>' + v + '</dd>';
+  PD.buka = id;
+  openModal((putus ? 'Tinjau pengajuan — ' : 'Pengajuan — ') + p.NamaAtlet,
+    '<div class="pd-lembar"><section><div class="pd-kepala">' + pdIkon(p) + '<div class="grow min-w-0"><b>' + esc(pdJudul(p)) + '</b><small>' + esc(p.NamaAtlet) + ' · ' + esc(p.Cabor) + '</small></div>' + pjPill(p.Status) + '</div>' +
+    '<dl class="pd-dl">' + baris('Diajukan', esc(p.NamaPengaju) + ', ' + fmtDate(p.CreatedAt, true)) + baris(p.Status === 'DISETUJUI' ? 'Berlaku sejak' : 'Usulan berlaku', fmtDate(p.TanggalEfektif, true)) +
+    (dasar.length ? baris('Dasar', '<span class="pd-chip">' + dasar.map(d => '<span>' + esc(d) + '</span>').join('') + '</span>') : '') + baris('Alasan', '<span class="pre">' + esc(p.Alasan) + '</span>') +
+    baris('Lampiran', p.AdaBerkas ? '<button class="btn btn-sm btn-outline-x" onclick="pdBerkas(\'' + p.ID + '\',this)"><i class="bi bi-paperclip"></i> Buka bukti</button>' : '<span class="text-muted">Tidak ada</span>') + '</dl>' +
+    '<div class="pd-sub">Perjalanan pengajuan</div><ul class="pd-jejak">' + jejak.map(j => '<li><b>' + esc(PD_JEJAK[j.a] || j.a) + '</b><small>' + esc(j.n || '') + ' · ' + fmtDateTime(j.w) + '</small>' + (j.c ? '<div>' + esc(j.c) + '</div>' : '') + '</li>').join('') + '</ul></section>' +
+    '<section class="pd-data"><div class="pd-sub mt-0">Data atlet</div><div id="pdRingkas"></div></section></div>' +
+    (putus ? '<div class="pd-putus">' + (alumni ? '<div class="notice notice-amber small mb-3"><i class="bi bi-exclamation-triangle"></i><div>' + esc(p.NamaAtlet) + ' sudah tercatat sebagai alumni, jadi pengajuan ini tidak bisa disetujui lagi. Tolak dengan catatan agar pelatih tahu.</div></div>' : '') +
+      '<div class="row g-3"><div class="col-md-4"><label class="form-label" for="pdTgl">Tanggal efektif</label><input type="date" class="form-control" id="pdTgl" max="' + todayISO() + '" value="' + esc(p.TanggalEfektif && p.TanggalEfektif <= todayISO() ? p.TanggalEfektif : todayISO()) + '"></div>' +
+      '<div class="col-md-8"><label class="form-label" for="pdCat">Catatan untuk pelatih</label><textarea class="form-control" id="pdCat" rows="2" maxlength="600" placeholder="Wajib bila ditolak atau dikembalikan"></textarea></div></div></div>' : ''),
+    putus ? pdTombolPutus(p, alumni) : milik ? '<button class="btn btn-danger-soft" onclick="pdBatal(\'' + p.ID + '\')">Batalkan pengajuan</button><button class="btn btn-red" onclick="pdForm(\'\',\'' + p.ID + '\')"><i class="bi bi-pencil"></i> ' + (p.Status === 'DIKEMBALIKAN' ? 'Lengkapi' : 'Ubah') + '</button>'
+      : '<button class="btn btn-outline-x" onclick="closeModal();openProfil(\'' + p.IDAtlet + '\',\'statusAtlet\')">Buka profil atlet</button><button class="btn btn-navy" data-bs-dismiss="modal">Tutup</button>', 'xl');
+  pdRingkasMuat(p.IDAtlet, 'pdRingkas');
+}
+function pdTombolPutus(p, alumni) {
+  return '<div class="pd-kaki"><button class="btn btn-danger-soft" onclick="pdKirimPutus(\'TOLAK\',this)"><i class="bi bi-x-lg"></i> Tolak</button>' +
+    '<button class="btn btn-outline-x" onclick="pdKirimPutus(\'KEMBALIKAN\',this)"><i class="bi bi-arrow-return-left"></i> Kembalikan</button>' +
+    '<button class="btn btn-red" id="pdSetuju" ' + (alumni ? 'disabled' : '') + ' onclick="pdYakin()"><i class="bi bi-check2"></i> Setujui</button></div>';
+}
+/** Menyetujui langsung mengubah atlet menjadi alumni → minta kepastian sekali lagi. */
+function pdYakin() {
+  const p = pdCari(PD.buka); if (!p) return;
+  const t = document.getElementById('pdTgl');
+  if (!t.value) return markInvalid(t, 'Isi tanggal efektif.');
+  if (t.value > todayISO()) return markInvalid(t, 'Tanggal efektif paling lambat hari ini.');
+  document.getElementById('appModalFooter').innerHTML = '<div class="pd-yakin"><div><b>Setujui ' + esc(pdJudul(p).toLowerCase().replace(String(p.Tujuan).toLowerCase(), p.Tujuan)) + '?</b><small>' + esc(p.NamaAtlet) + ' langsung menjadi alumni dan masuk tracer study. Bisa diaktifkan kembali lewat Status & Riwayat Atlet.</small></div>' +
+    '<div class="pd-kaki"><button class="btn btn-outline-x" onclick="document.getElementById(\'appModalFooter\').innerHTML=pdTombolPutus(pdCari(PD.buka),false)">Kembali</button>' +
+    '<button class="btn btn-red" id="pdYa" onclick="pdKirimPutus(\'SETUJUI\',this)"><i class="bi bi-check2"></i> Ya, setujui</button></div></div>';
+  document.getElementById('pdYa').focus();
+}
+function pdKirimPutus(kep, btn) {
+  const cat = document.getElementById('pdCat'), isi = cat.value.trim();
+  if (kep !== 'SETUJUI' && isi.length < 3) return markInvalid(cat, kep === 'TOLAK' ? 'Tuliskan alasan penolakan.' : 'Tuliskan apa yang perlu dilengkapi.');
+  btnBusy(btn, true, 'Memproses…');
+  apiT('putuskanPengajuanStatus', PD.buka, kep, isi, document.getElementById('pdTgl').value).then(r => {
+    closeModal(); upsertV2('pengajuanStatus', r.data.pengajuan);
+    if (r.data.atlet) upsertLocal('atlet', r.data.atlet);
+    if (r.data.riwayat) upsertV2('riwayatAtlet', r.data.riwayat);
+    delete PD.ringkas[r.data.pengajuan.IDAtlet];
+    rerender(); showToast({ SETUJUI: 'Disetujui', TOLAK: 'Ditolak', KEMBALIKAN: 'Dikembalikan' }[kep], r.message, 'success');
+  }).catch(e => { btnBusy(btn, false); showToast('Gagal', e.message, 'danger'); if (/sudah|sedang dilengkapi/.test(e.message)) refreshData(false); });
+}
+function pdBerkas(id, btn) {
+  btnBusy(btn, true, 'Membuka…');
+  apiT('getBerkasPromdeg', id).then(r => showPreview({ title: r.data.name, name: r.data.name, mime: r.data.mime, base64: r.data.data })).catch(e => showToast('Gagal', e.message, 'danger')).finally(() => btnBusy(btn, false));
+}
+function pdBatal(id) {
+  const p = pdCari(id); if (!p) return;
+  confirmModal('Batalkan pengajuan', 'Batalkan pengajuan ' + esc(pdJudul(p).toLowerCase()) + ' untuk <b>' + esc(p.NamaAtlet) + '</b>?', 'Ya, batalkan', () =>
+    apiT('batalkanPengajuanStatus', id).then(r => { upsertV2('pengajuanStatus', r.data); rerender(); showToast('Dibatalkan', r.message, 'success'); }).catch(e => showToast('Gagal', e.message, 'danger')));
+}
+
+// ─────────────────────────────────────────────── form pelatih
+function pdForm(atletId, pid) {
+  if (!pdAjukan()) return showToast('Tidak ada akses', 'Pengajuan dilakukan oleh pelatih cabor.', 'warning');
+  const p = pid ? pdCari(pid) : null, buka = pdTerbukaAtlet(), pilih = pdAtletSaya().filter(a => !buka[a.ID]), dasar = p ? String(p.Dasar || '').split(',') : [], jenis = p ? p.Jenis : 'PROMOSI', aid = p ? p.IDAtlet : atletId || '';
+  if (!p && !pilih.length) return showToast('Tidak ada atlet', 'Semua atlet cabor Anda sudah punya pengajuan yang berjalan.', 'info');
+  if (!p && aid && buka[aid]) return pdLihat(buka[aid].ID);
+  PD.form = { id: p ? p.ID : '', hapus: false };
+  const ulang = p && p.Status === 'DIKEMBALIKAN', V = V215();
+  openModal(p ? (ulang ? 'Lengkapi pengajuan — ' : 'Ubah pengajuan — ') + p.NamaAtlet : 'Ajukan promosi atau degradasi',
+    (ulang && p.CatatanPemutus ? '<div class="notice notice-amber mb-3"><i class="bi bi-chat-left-text"></i><div><b>Yang perlu dilengkapi:</b> ' + esc(p.CatatanPemutus) + '</div></div>' : '') +
+    '<div class="pd-lembar"><section><form id="pdF" class="row g-3" novalidate onsubmit="return false">' +
+    '<div class="col-12"><label class="form-label" for="pdAtlet">Atlet <span class="req">*</span></label>' + (p ? '<input class="form-control" id="pdAtlet" value="' + esc(p.NamaAtlet) + '" disabled>'
+      : '<select class="form-select" id="pdAtlet" onchange="pdRingkasMuat(this.value,\'pdRingkasF\')"><option value="">Pilih atlet</option>' + pilih.map(a => '<option value="' + a.ID + '" ' + (a.ID === aid ? 'selected' : '') + '>' + esc(a.Nama) + '</option>').join('') + '</select>') + '</div>' +
+    '<div class="col-12"><div class="status-pick pd-dua" role="radiogroup" aria-label="Jenis pengajuan">' + [['PROMOSI', 'fit', 'Naik ke PELATDA, PELATNAS, atau pembinaan lain'], ['DEGRADASI', 'unfit', 'Tidak memenuhi target pembinaan']].map(j =>
+      '<label><input type="radio" name="pdJenis" value="' + j[0] + '" ' + (jenis === j[0] ? 'checked' : '') + ' onchange="document.getElementById(\'pdTujuanBox\').hidden=this.value!==\'PROMOSI\'"><span class="sp ' + j[1] + '"><b>' + esc((V24().jenisStatus || {})[j[0]] || j[0]) + '</b><small>' + j[2] + '</small></span></label>').join('') + '</div></div>' +
+    '<div class="col-sm-7" id="pdTujuanBox" ' + (jenis === 'PROMOSI' ? '' : 'hidden') + '><label class="form-label" for="pdTujuan">Tujuan promosi <span class="req">*</span></label><select class="form-select" id="pdTujuan"><option value="">Pilih tujuan</option>' +
+      (V24().tujuanPromosi || []).map(t => '<option ' + (p && p.Tujuan === t ? 'selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
+    '<div class="col-sm-5"><label class="form-label" for="pdTglA">Usulan berlaku</label><input type="date" class="form-control" id="pdTglA" value="' + esc(p ? p.TanggalEfektif : todayISO()) + '"></div>' +
+    '<div class="col-12"><span class="form-label d-block">Dasar pengajuan</span><div class="pd-dasar">' + Object.keys(V.dasar || {}).map(k => '<label class="chip-check"><input type="checkbox" name="pdDasar" value="' + k + '" ' + (dasar.indexOf(k) > -1 ? 'checked' : '') + '><span>' + esc(V.dasar[k]) + '</span></label>').join('') + '</div></div>' +
+    '<div class="col-12"><label class="form-label" for="pdAlasan">Alasan <span class="req">*</span></label><textarea class="form-control" id="pdAlasan" rows="4" maxlength="800" placeholder="Contoh: Juara 1 Kejurda 100 m, catatan waktu turun 0,4 detik dalam enam bulan">' + esc(p ? p.Alasan : '') + '</textarea></div>' +
+    (V.lampiran === false ? '' : '<div class="col-12"><label class="form-label" for="pdFile">Lampiran bukti</label>' + (p && p.AdaBerkas ? '<div class="pd-lama" id="pdLama"><i class="bi bi-paperclip"></i><span class="grow text-truncate">' + esc(p.NamaBerkas || 'Lampiran') + '</span><button type="button" class="btn btn-sm btn-danger-soft" onclick="PD.form.hapus=true;document.getElementById(\'pdLama\').remove()">Hapus</button></div>' : '') +
+      '<input type="file" class="form-control" id="pdFile" accept="application/pdf,image/*"><div class="form-text">Opsional. PDF atau foto, maksimal 8 MB, misalnya piagam, surat panggilan, atau hasil tes.</div></div>') +
+    '</form></section><section class="pd-data"><div class="pd-sub mt-0">Data atlet yang ikut dilihat pemutus</div><div id="pdRingkasF"></div></section></div>',
+    '<button class="btn btn-outline-x" data-bs-dismiss="modal">Batal</button><button class="btn btn-red" id="pdKirim" onclick="pdKirimForm()"><i class="bi bi-send"></i> ' + (p ? (ulang ? 'Kirim ulang' : 'Simpan perubahan') : 'Kirim pengajuan') + '</button>', 'xl');
+  pdRingkasMuat(aid, 'pdRingkasF');
+}
+async function pdKirimForm() {
+  const g = id => document.getElementById(id), at = g('pdAtlet'), pid = PD.form.id, jenis = document.querySelector('input[name=pdJenis]:checked').value;
+  const d = { jenis: jenis, tujuan: jenis === 'PROMOSI' ? g('pdTujuan').value : '', tanggal: g('pdTglA').value, alasan: g('pdAlasan').value.trim(),
+    dasar: Array.from(document.querySelectorAll('input[name=pdDasar]:checked')).map(x => x.value) };
+  if (!pid && !at.value) return markInvalid(at, 'Pilih atlet.');
+  if (jenis === 'PROMOSI' && !d.tujuan) return markInvalid(g('pdTujuan'), 'Pilih tujuan promosi.');
+  if (!d.tanggal) return markInvalid(g('pdTglA'), 'Isi tanggal.');
+  if (d.alasan.length < 10) return markInvalid(g('pdAlasan'), 'Tuliskan alasan, minimal 10 karakter.');
+  const btn = g('pdKirim'), file = g('pdFile') && g('pdFile').files[0];
+  btnBusy(btn, true, 'Mengirim…');
+  try {
+    if (file) d.berkas = await fileToPayload(file, true);
+    if (PD.form.hapus) d.hapusBerkas = true;
+    const r = pid ? await apiT('ubahPengajuanStatus', pid, d) : await apiT('ajukanStatusAtlet', at.value, d);
+    closeModal(); upsertV2('pengajuanStatus', r.data);
+    if (App.section === 'promdeg') PD.tab = 'pengajuan';
+    rerender(); showToast(pid ? 'Tersimpan' : 'Terkirim', r.message, 'success');
+  } catch (e) { btnBusy(btn, false); showToast('Gagal', e.message, 'danger'); }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// v2.15.0 — KAMERA LAYAR PENUH
+//   Satu kamera untuk semua swafoto: absen masuk/pulang, wajah acuan, presensi layanan, dan logbook.
+//   kameraPenuh(opsi) → Promise(hasil foto) atau null bila ditutup. Setelah foto, layar tetap terbuka sampai kpTutup().
+// ════════════════════════════════════════════════════════════════════════════
+const KP = { o: null, jawab: null, detak: null, asal: null, sibuk: false, abaikanMundur: 0 };
+
+function kameraPenuh(o) {
+  if ($('#kp')) kpTutup();
+  KP.o = o || {}; KP.sibuk = false; KP.asal = document.activeElement;
+  const el = document.createElement('div');
+  el.id = 'kp'; el.className = 'kp ' + (KP.o.kelas || '');
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Kamera: ' + (KP.o.judul || 'Swafoto'));
+  el.innerHTML = '<div class="cam-box kp-cam" id="kpCam"></div>' +
+    '<div class="kp-atas"><button type="button" class="kp-x" onclick="kpBatal()" aria-label="Tutup kamera"><i class="bi bi-x-lg"></i></button>' +
+    '<div class="kp-judul"><b>' + esc(KP.o.judul || 'Swafoto') + '</b><small>' + esc(KP.o.sub || '') + (KP.o.jam ? '<span id="kpJam"></span>' : '') + '</small></div></div>' +
+    '<div class="kp-bawah"><div class="kp-warn" id="kpWarn" role="status"></div><div class="kp-aba" id="kpAba" aria-live="polite">Wajah di dalam oval, tempat terang</div>' +
+    '<button type="button" class="kp-rana" id="kpRana" onclick="kpJepret()" disabled aria-label="' + esc(KP.o.label || 'Ambil foto') + '"><span></span></button><div class="kp-label">' + esc(KP.o.label || 'Ambil foto') + '</div></div>';
+  $$('.toast-zone > *').forEach(t => t.remove());                               // pesan lama tidak menutupi kamera
+  document.body.appendChild(el);
+  document.body.classList.add('kp-on');
+  kpLayarPenuh();
+  try { history.pushState({ kp: 1 }, ''); } catch (e) {}
+  kpDetak();
+  clearInterval(KP.detak); KP.detak = setInterval(kpDetak, 300);
+  startCamera('#kpCam', { penuh: true }).then(() => { if (!$('#kp')) return stopCamera(); kpDetak(); $('#kpRana').focus({ preventScroll: true }); });
+  return new Promise(r => { KP.jawab = r; });
+}
+/** Di tab peramban HP, bilah alamat ikut disembunyikan (iPhone tidak mendukung; kamera tetap memenuhi halaman). */
+function kpLayarPenuh() {
+  const d = document.documentElement, app = window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
+  if (app || document.fullscreenElement || !d.requestFullscreen || !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return;
+  try { const p = d.requestFullscreen({ navigationUI: 'hide' }); KP.penuh = true; if (p && p.catch) p.catch(() => { KP.penuh = false; }); } catch (e) { KP.penuh = false; }
+}
+/** Tiga keadaan tombol rana: belum siap, siap, wajah terbaca. */
+function kpDetak() {
+  const b = $('#kpRana'); if (!b) return clearInterval(KP.detak);
+  const j = $('#kpJam'); if (j) { const d = new Date(); j.textContent = ' · ' + pad(d.getHours()) + '.' + pad(d.getMinutes()) + '.' + pad(d.getSeconds()); }
+  if (KP.sibuk) return;
+  const siap = (Cam.video && Cam.video.readyState >= 2) || !!Cam.fallback;
+  b.disabled = !siap;
+  b.classList.toggle('siap', siap && !!Cam.faceOk);
+  $('#kp').classList.toggle('kp-tanpa', !Cam.stream);
+  const w = $('#kpWarn'), h = KP.o.peringatan ? KP.o.peringatan() : ''; if (w && w._h !== h) { w._h = h; w.innerHTML = h; }
+  const a = $('#kpAba');
+  if (a) { const t = !siap ? '' : Cam.fallback ? 'Foto siap. Ketuk tombol di bawah.' : Cam.faceOk ? 'Wajah terbaca. Silakan ketuk tombol.' : subOk('sub.wajah') && !Face.ready ? 'Menyiapkan pengenal wajah…' : 'Wajah di dalam oval, tempat terang'; if (a.textContent !== t) a.textContent = t; a.classList.toggle('ok', !!Cam.faceOk && siap); }
+}
+/** Bagian gambar yang difoto = yang terlihat di layar, dengan perbandingan 3:4 di sekitar oval. */
+function kpPotong(v) {
+  const box = $('#kpCam'), W = v.videoWidth, H = v.videoHeight;
+  if (!box || !W || !H) return { x: 0, y: 0, w: W, h: H };
+  const sk = Math.max(box.clientWidth / W, box.clientHeight / H), lw = Math.min(W, box.clientWidth / sk), lh = Math.min(H, box.clientHeight / sk);
+  const w = Math.min(lw, lh * 3 / 4), h = w * 4 / 3, y0 = (H - lh) / 2;
+  return { x: Math.round((W - w) / 2), y: Math.round(Math.max(y0, Math.min(y0 + lh - h, y0 + lh * 0.43 - h / 2))), w: Math.round(w), h: Math.round(h) };
+}
+const _captureFace215 = captureFace;
+window.captureFace = async function () {
+  if (!(Cam.video && Cam.video.readyState >= 2 && Cam.box && Cam.box.id === 'kpCam')) return _captureFace215();
+  const p = kpPotong(Cam.video), c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
+  c.getContext('2d').drawImage(Cam.video, p.x, p.y, p.w, p.h, 0, 0, p.w, p.h);
+  const foto = await compressImage(c, 560, 0.72);
+  let fd = null;
+  if (subOk('sub.wajah')) {
+    try { if (!Face.ready) await Promise.race([loadFace(), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 15000))]); fd = await faceDescriptor(c); } catch (e) { fd = null; }
+  }
+  return { foto: foto, descriptor: fd ? fd.descriptor : null, kualitas: fd ? fd.score : 0, sumberFoto: 'LIVE' };
+};
+
+async function kpJepret() {
+  if (KP.sibuk) return;
+  KP.sibuk = true;
+  const el = $('#kp'), b = $('#kpRana'); b.disabled = true;
+  if (KP.o.rekam3) return kpRekam3(el);
+  absJepret();
+  let cap;
+  try { const p = captureFace(); if (Cam.video) Cam.video.pause(); kpProses('Memeriksa foto…'); cap = await p; }
+  catch (e) { kpUlang(); return showToast('Kamera belum siap', e.message, 'warning'); }
+  if (!el.isConnected) return;
+  if (subOk('sub.wajah') && !cap.descriptor) {
+    return kpTanya('Wajah kurang jelas', 'Ulangi di tempat lebih terang dengan wajah memenuhi oval. Bila tetap dikirim, absen ditinjau pengawas dulu.', 'Tetap kirim', () => kpSelesai(cap));
+  }
+  kpSelesai(cap);
+}
+async function kpRekam3(el) {
+  const aba = t => { const a = $('#kpAba'); if (a) { a.textContent = t; a.classList.remove('ok'); } };
+  if (!Face.ready) { aba('Menyiapkan pengenal wajah…'); try { await loadFace(); } catch (e) { if (el.isConnected) { kpUlang(); showToast('Pengenal wajah gagal dimuat', 'Periksa koneksi internet lalu coba lagi.', 'danger'); } return; } }
+  const ds = []; let foto = '';
+  for (let i = 0; i < 3 && el.isConnected; i++) {
+    aba('Foto ' + (i + 1) + ' dari 3. Tahan posisi, lihat ke kamera.');
+    await new Promise(r => setTimeout(r, 900));
+    if (!el.isConnected) return;
+    absJepret();
+    const c = await captureFace().catch(() => null);
+    if (c && c.descriptor) { ds.push(c.descriptor); foto = foto || c.foto; }
+  }
+  if (!el.isConnected) return;
+  if (ds.length < 2) return kpTanya('Wajah kurang jelas', 'Hanya ' + ds.length + ' dari 3 foto yang terbaca. Cari tempat lebih terang, lepas masker atau kacamata gelap, lalu ulangi.', '', null);
+  kpSelesai({ foto: foto, descriptor: ds[0].map((_, k) => Math.round(ds.reduce((s, d) => s + d[k], 0) / ds.length * 10000) / 10000), sumberFoto: 'LIVE' });
+}
+function kpTanya(judul, teks, lanjut, fn) {
+  const el = $('#kp'); if (!el) return;
+  $$('.kp-proses', el).forEach(x => x.remove());
+  const d = document.createElement('div'); d.className = 'kp-tanya'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', judul);
+  d.innerHTML = '<b>' + esc(judul) + '</b><p>' + esc(teks) + '</p><div>' + (fn ? '<button type="button" class="btn btn-outline-x">' + esc(lanjut) + '</button>' : '') + '<button type="button" class="btn btn-orange"><i class="bi bi-arrow-repeat"></i> Ulangi foto</button></div>';
+  el.appendChild(d);
+  const b = d.querySelectorAll('button');
+  b[b.length - 1].onclick = kpUlang; if (fn) b[0].onclick = () => { d.remove(); fn(); };
+  b[b.length - 1].focus();
+}
+function kpUlang() {
+  const el = $('#kp'); if (!el) return;
+  $$('.kp-proses, .kp-tanya', el).forEach(x => x.remove());
+  KP.sibuk = false;
+  if (Cam.video) { try { const p = Cam.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  kpDetak();
+}
+/** Tampilkan "sedang diproses" di atas foto yang membeku. */
+function kpProses(teks) {
+  const el = $('#kp'); if (!el) return;
+  let p = el.querySelector('.kp-proses');
+  if (!p) { p = document.createElement('div'); p.className = 'kp-proses'; p.setAttribute('role', 'status'); el.appendChild(p); }
+  p.innerHTML = '<span class="spinner-inline"></span> ' + esc(teks);
+}
+function kpSelesai(cap) { const j = KP.jawab; KP.jawab = null; if (Cam.video) Cam.video.pause(); if (j) j(cap); }
+function kpBatal() { const j = KP.jawab; kpTutup(); if (j) j(null); }
+/** Tutup kamera. Aman dipanggil berkali-kali. */
+function kpTutup(dariMundur) {
+  const el = $('#kp'); if (!el) return;
+  clearInterval(KP.detak); KP.jawab = null; KP.sibuk = false;
+  stopCamera(); Cam.fallback = null; Cam.box = null;
+  el.remove(); document.body.classList.remove('kp-on');
+  if (KP.penuh && document.fullscreenElement) { try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  KP.penuh = false;
+  if (!dariMundur && history.state && history.state.kp) { KP.abaikanMundur++; history.back(); }
+  if (KP.asal && KP.asal.isConnected && KP.asal.focus) KP.asal.focus({ preventScroll: true });
+}
+window.addEventListener('popstate', () => {                                  // tombol Kembali HP menutup kamera, bukan aplikasi
+  if (KP.abaikanMundur) { KP.abaikanMundur--; return; }
+  if ($('#kp')) { const j = KP.jawab; kpTutup(true); if (j) j(null); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#kp') && !$('.kp-proses')) kpBatal(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#kp') && Cam.video && !KP.sibuk && Cam.video.paused) { try { Cam.video.play().catch(() => {}); } catch (e) {} } });
+
+/** Masuk ke halaman Absen dari menu di HP → kamera langsung terbuka bila memang waktunya absen. */
+function kpOtomatis(paksa) {
+  if (App.section !== 'presensi' || $('#kp') || (!paksa && window.innerWidth >= 992)) return;
+  const st = absState(), j = pgSlot(App.ui.sesi), m = pgMenit(nowTime());
+  if (st.k !== 'masuk' && st.k !== 'pulang') return;
+  if (!paksa && pgJadwal() && (!j || (st.k === 'masuk' ? m < pgMenit(j.mulai) - 90 || m > pgMenit(j.selesai) : m < pgMenit(j.selesai) - 15))) return;
+  kirimPresensi(st.k === 'masuk' ? 'MASUK' : 'PULANG');
+}
+const _navigasi215 = navigateTo;
+window.navigateTo = function (sec, opts) {
+  const dari = App.section;
+  if ($('#kp')) kpBatal();
+  if (sec === 'presensi' && dari !== 'presensi') App.ui.sesi = absSesiAwal();
+  _navigasi215(sec, opts);
+  if (sec === 'presensi' && dari !== 'presensi' && !(opts && opts.noHistory)) kpOtomatis(false);
+};
+
+// Logbook: rekam wajah petugas lewat kamera layar penuh, pratinjau tampil di formulir.
+window.lbRekamWajah = async function (btn) {
+  const c = await kameraPenuh({ judul: 'Verifikasi Petugas', sub: 'Logbook kunjungan', label: 'Ketuk untuk merekam wajah' });
+  if (!c) return;
+  kpTutup();
+  Object.assign(App.ui.lbForm, { descriptor: c.descriptor, foto: c.foto, sumberFoto: c.sumberFoto });
+  $('#lbFaceSt').innerHTML = c.descriptor ? pill('p-ok', 'bi-check-circle-fill', 'Terekam') : pill('p-warn', 'bi-exclamation-triangle', 'Wajah kurang jelas');
+  $('#lbFoto').innerHTML = lbFotoHTML(App.ui.lbForm);
+  btn.innerHTML = '<i class="bi bi-camera"></i> Rekam Ulang';
+};
+function lbFotoHTML(f) { return f.foto ? '<img src="' + f.foto + '" alt="Swafoto petugas">' : '<i class="bi bi-person-bounding-box"></i><span>Kamera terbuka satu layar penuh saat tombol diketuk.</span>'; }
+
+// ════════════════════════════════════════════════════════════════════════════
+// v2.15.0 — PENGINGAT ABSEN
+//   Notifikasi HP mengikuti jam kerja/jam latihan akun (v27.jamSaya.minggu). Tetap masuk walau aplikasi ditutup.
+//   Saat aplikasi terbuka, pengingat tampil sebagai spanduk di atas layar.
+// ════════════════════════════════════════════════════════════════════════════
+const PG = { sub: null, siap: false, sibuk: false, status: null };
+
+// ── jadwal hari ini ──
+function pgMenit(j) { const x = String(j || '').split(':'); return Number(x[0]) * 60 + Number(x[1] || 0); }
+function pgJam(m) { return pad(Math.floor(m / 60)) + '.' + pad(m % 60); }
+function pgJadwal() { const j = V27().jamSaya || {}; return j.minggu ? j : null; }
+function pgJenis() { return (pgJadwal() || {}).jenis || 'LATIHAN'; }
+function pgSlot(sesi, hari) { const j = pgJadwal(), d = j && j.minggu[hari === undefined ? new Date().getDay() : hari]; return !d ? null : j.jenis === 'LATIHAN' ? d[sesi] || null : d; }
+function pgCfg() { return V2().pengingat || null; }
+/** Sama dengan pengingatAcara_() di server. */
+function pgAcara(hari) {
+  const C = pgCfg(), J = pgJadwal(), out = []; if (!C || !J) return out;
+  (J.jenis === 'LATIHAN' ? ['PAGI', 'SORE'] : ['']).forEach(s => {
+    const o = pgSlot(s, hari); if (!o || !o.mulai) return;
+    const a = pgMenit(o.mulai), z = pgMenit(o.selesai), d = { sesi: s, mulai: o.mulai, selesai: o.selesai };
+    out.push(Object.assign({ menit: Math.max(1, a - C.sebelumMasuk), tipe: 'MASUK', susul: false }, d));
+    if (C.susulMasuk && a + C.susulMasuk < z) out.push(Object.assign({ menit: a + C.susulMasuk, tipe: 'MASUK', susul: true }, d));
+    out.push(Object.assign({ menit: Math.min(1439, z), tipe: 'PULANG', susul: false }, d));
+    if (C.susulPulang && z + C.susulPulang < 1440) out.push(Object.assign({ menit: z + C.susulPulang, tipe: 'PULANG', susul: true }, d));
+  });
+  return out.sort((x, y) => x.menit - y.menit);
+}
+function pgPerlu(ev) {
+  const l = (V2().presensiHariIni || []).filter(r => !ev.sesi || r.Sesi === ev.sesi);
+  return ev.tipe === 'MASUK' ? !l.some(r => r.JamMasuk) : l.some(r => r.JamMasuk && !r.JamPulang);
+}
+function pgIzinHariIni() { const h = todayISO(); return (V2().izin || []).some(i => i.IDAkun === App.user.ID && (i.Status === 'DISETUJUI' || i.Status === 'MENUNGGU') && i.TglMulai <= h && i.TglSelesai >= h); }
+function pgTeks(ev) {
+  const nm = ev.sesi ? 'Latihan ' + (ev.sesi === 'PAGI' ? 'pagi' : 'sore') : 'Jam kerja', j = s => s.replace(':', '.');
+  return ev.tipe === 'MASUK' ? (ev.susul ? ['Anda belum absen masuk', nm + ' sudah dimulai pukul ' + j(ev.mulai) + '.'] : ['Waktunya absen masuk', nm + ' dimulai pukul ' + j(ev.mulai) + '.'])
+    : ev.susul ? ['Anda belum absen pulang', nm + ' selesai pukul ' + j(ev.selesai) + '.'] : ['Waktunya absen pulang', nm + ' selesai pukul ' + j(ev.selesai) + '.'];
+}
+/** Pengingat berikutnya: "hari ini 05.45" / "Senin 05.45". */
+function pgBerikut() {
+  const kini = pgMenit(nowTime()), h = new Date().getDay();
+  for (let i = 0; i < 7; i++) {
+    const ev = pgAcara((h + i) % 7).filter(e => !e.susul && (i > 0 ? e.tipe === 'MASUK' : e.menit > kini && (e.tipe === 'PULANG' || pgPerlu(e))))[0];
+    if (ev) return (i === 0 ? 'hari ini' : i === 1 ? 'besok' : HARI[(h + i) % 7]) + ' pukul ' + pgJam(ev.menit);
+  }
+  return '';
+}
+
+// ── spanduk saat aplikasi terbuka ──
+function pgPeriksa() {
+  if (!App.user || !App.data.v2 || !pgCfg() || !pgCfg().aktif || pgIzinHariIni()) return;
+  const m = pgMenit(nowTime()), hr = todayISO(), kunci = 'pgt_' + App.user.ID, sudah = store.get(kunci, {}), l = sudah.h === hr ? sudah.l : [];
+  const ev = pgAcara().filter(e => e.menit <= m && e.menit > m - 5 && l.indexOf(e.sesi + e.tipe + e.susul) < 0 && pgPerlu(e)).pop();
+  if (!ev) return;
+  store.set(kunci, { h: hr, l: l.concat(ev.sesi + ev.tipe + ev.susul) });
+  if (document.hidden) { if (!PG.sub) pgTampilLokal(ev); return; }
+  if (!$('#kp')) pgSpanduk(ev);
+}
+function pgSpanduk(ev) {
+  const t = pgTeks(ev), lama = $('#pgSpanduk'); if (lama) lama.remove();
+  const d = document.createElement('div'); d.id = 'pgSpanduk'; d.className = 'pg-spanduk'; d.setAttribute('role', 'alert');
+  d.innerHTML = '<i class="bi bi-alarm"></i><div class="grow min-w-0"><b>' + esc(t[0]) + '</b><small>' + esc(t[1]) + '</small></div><button class="btn btn-orange btn-sm" onclick="pgBuka(' + (ev.sesi ? "'" + ev.sesi + "'" : '') + ')">Absen</button>' +
+    '<button class="pg-x" aria-label="Tutup pengingat" onclick="this.parentNode.remove()"><i class="bi bi-x-lg"></i></button>';
+  document.body.appendChild(d);
+  try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) {}
+  setTimeout(() => d.remove(), 90000);
+}
+function pgBuka(sesi) {
+  const s = $('#pgSpanduk'); if (s) s.remove();
+  if (App.section !== 'presensi') navigateTo('presensi', { noHistory: true });
+  if (sesi) { App.ui.sesi = sesi; renderSection('presensi'); }
+  kpOtomatis(true);
+}
+async function pgTampilLokal(ev) {
+  try { if (!('Notification' in window) || Notification.permission !== 'granted') return; const r = await navigator.serviceWorker.getRegistration(), t = pgTeks(ev); if (r) r.showNotification(t[0], { body: t[1], icon: 'img/icon-192.png', tag: 'absen-lokal', data: { x: 'absen' } }); } catch (e) {}
+}
+setInterval(pgPeriksa, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pgPeriksa(); });
+
+// ── perangkat ──
+function pgDukung() { return location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pgIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+function pgAppTerpasang() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+function pgPerangkat() {
+  const u = navigator.userAgent, os = pgIOS() ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Perangkat';
+  return os + ' · ' + (/Edg\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Firefox/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : 'Safari');
+}
+function pgB64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function pgKirimSub(sub) {
+  const j = sub.toJSON();
+  return apiT('simpanLanggananNotif', { endpoint: sub.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, perangkat: pgPerangkat() }).then(r => { store.set('pgKirim', { u: App.user.ID, e: sub.endpoint, t: Date.now() }); return r; });
+}
+function pgCocok(sub) { const k = sub.options && sub.options.applicationServerKey; if (!k) return true; const a = new Uint8Array(k), b = pgB64(pgCfg().kunci); return a.length === b.length && a.every((x, i) => x === b[i]); }
+async function pgLangganan() {
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !pgCocok(sub)) { await sub.unsubscribe(); sub = null; }
+  return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pgB64(pgCfg().kunci) });
+}
+/** Setelah masuk: kenali keadaan perangkat, dan segarkan langganan yang memang sudah dinyalakan akun ini. */
+async function pgMulai() {
+  if (!App.user || !pgCfg() || PG.sibuk) return;
+  if (!pgDukung()) { PG.siap = true; return; }
+  PG.sibuk = true;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(), nyala = store.get('pengingat_' + App.user.ID, 0) === 1;
+    PG.sub = reg && nyala ? await reg.pushManager.getSubscription() : null;
+    if (nyala && Notification.permission === 'granted' && pgCfg().kunci) {
+      if (!PG.sub || !pgCocok(PG.sub)) PG.sub = await pgLangganan();
+      const k = store.get('pgKirim', {});
+      if (k.u !== App.user.ID || k.e !== PG.sub.endpoint || Date.now() - k.t > 7 * 86400000) await pgKirimSub(PG.sub);
+    } else if (nyala && Notification.permission !== 'granted') PG.sub = null;
+  } catch (e) { console.warn('pengingat', e.message); }
+  PG.sibuk = false; PG.siap = true; pgSegarkan();
+}
+async function pgNyalakan(btn) {
+  btnBusy(btn, true, 'Menyalakan…');
+  try {
+    const izin = await Notification.requestPermission();
+    if (izin !== 'granted') { btnBusy(btn, false); pgSegarkan(); return showToast('Izin belum diberikan', izin === 'denied' ? 'Notifikasi untuk situs ini diblokir. Buka pengaturan situs di peramban, lalu izinkan Notifikasi.' : 'Ketuk Izinkan saat peramban bertanya.', 'warning'); }
+    if (!pgCfg().kunci) throw new Error('Server belum menyiapkan kunci notifikasi. Muat ulang halaman lalu coba lagi.');
+    PG.sub = await pgLangganan();
+    await pgKirimSub(PG.sub);
+    store.set('pengingat_' + App.user.ID, 1);
+    pgSegarkan();
+    pgUji();
+  } catch (e) {
+    btnBusy(btn, false);
+    if (PG.sub) { try { await PG.sub.unsubscribe(); } catch (x) {} PG.sub = null; }
+    showToast('Pengingat belum menyala', /push service|AbortError|Registration failed/i.test(e.name + e.message) ? 'Layanan notifikasi peramban tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.' : e.message, 'danger');
+  }
+}
+function pgUji(btn) {
+  if (!PG.sub) return;
+  if (btn) btnBusy(btn, true, 'Mengirim…');
+  apiT('ujiNotif', PG.sub.endpoint).then(r => showToast('Pengingat aktif', r.message, 'success')).catch(e => showToast('Percobaan gagal', e.message, 'warning')).finally(() => { if (btn) btnBusy(btn, false); });
+}
+async function pgMatikan(btn) {
+  btnBusy(btn, true, 'Mematikan…');
+  const ep = PG.sub && PG.sub.endpoint;
+  try { if (PG.sub) await PG.sub.unsubscribe(); } catch (e) {}
+  PG.sub = null; store.set('pengingat_' + App.user.ID, 0); store.del('pgKirim');
+  if (ep) apiT('hapusLanggananNotif', ep).catch(() => {});
+  pgSegarkan(); showToast('Pengingat dimatikan', 'Perangkat ini tidak lagi menerima pengingat absen.', 'info');
+}
+const _logout215 = doLogout;
+window.doLogout = function () { if (PG.sub) { const s = PG.sub; PG.sub = null; store.del('pgKirim'); try { s.unsubscribe().catch(() => {}); } catch (e) {} } return _logout215(); };   // akun berikutnya di HP ini tidak menerima pengingat akun lama
+
+// ── kartu pengguna ──
+function pgKartuHTML(beranda) {
+  const C = pgCfg(); if (!C || !C.aktif || !PG.siap || !(a2() || {}).presSelf) return '';
+  const lat = pgJenis() === 'LATIHAN', saat = (C.sebelumMasuk ? C.sebelumMasuk + ' menit sebelum ' : 'saat ') + (lat ? 'latihan dimulai' : 'jam kerja dimulai') + ' dan saat ' + (lat ? 'latihan' : 'jam kerja') + ' selesai';
+  const bungkus = (ic, judul, teks, aksi) => '<div class="card-x card-pad pg-kartu"><i class="bi ' + ic + '"></i><div class="grow min-w-0"><b>' + judul + '</b><div class="small text-muted">' + teks + '</div></div>' + (aksi ? '<div class="pg-aksi">' + aksi + '</div>' : '') + '</div>';
+  if (PG.sub) {
+    if (beranda) return '';
+    const n = pgBerikut();
+    return bungkus('bi-bell-fill text-success', 'Pengingat absen menyala', n ? 'Berikutnya ' + esc(n) + '.' : 'Belum ada jadwal minggu ini.', '<button class="btn btn-sm btn-outline-x" onclick="pgUji(this)">Coba</button><button class="btn btn-sm btn-outline-x" onclick="pgMatikan(this)">Matikan</button>');
+  }
+  if (beranda && Date.now() - store.get('pgNanti_' + App.user.ID, 0) < 7 * 86400000) return '';
+  const nanti = beranda ? '<button class="btn btn-sm btn-outline-x" onclick="store.set(\'pgNanti_\'+App.user.ID,Date.now());pgSegarkan()">Nanti</button>' : '';
+  if (!pgDukung()) {
+    if (pgIOS() && !pgAppTerpasang()) return bungkus('bi-bell', 'Pengingat absen di iPhone', 'Pasang dulu di layar utama: buka situs ini di Safari, ketuk <b>Bagikan</b>, pilih <b>Tambah ke Layar Utama</b>, lalu buka SI PPLM dari ikonnya.', nanti);
+    return beranda ? '' : bungkus('bi-bell-slash', 'Pengingat tidak didukung di peramban ini', 'Gunakan Chrome, Edge, atau Firefox terbaru.', '');
+  }
+  if (Notification.permission === 'denied') return beranda ? '' : bungkus('bi-bell-slash', 'Notifikasi diblokir', 'Buka pengaturan situs di peramban (ikon di kiri alamat), izinkan <b>Notifikasi</b>, lalu muat ulang halaman.', '');
+  return bungkus('bi-bell', 'Nyalakan pengingat absen', 'Notifikasi muncul ' + saat + ', walau aplikasi ditutup.', '<button class="btn btn-sm btn-orange" onclick="pgNyalakan(this)">Nyalakan</button>' + nanti);
+}
+function pgSegarkan() { $$('.pg-tempat').forEach(x => { x.innerHTML = pgKartuHTML(x.dataset.b === '1'); }); }
+const _presensi215 = RENDERERS.presensi;
+RENDERERS.presensi = window.renderPresensi = function (el) {
+  _presensi215(el);
+  const d = el.querySelector('.abs-bantu'); if (d) d.insertAdjacentHTML('beforebegin', '<div class="pg-tempat">' + pgKartuHTML(false) + '</div>');
+};
+const _beranda215 = fieldHomeHTML;
+window.fieldHomeHTML = function (full) {
+  const j = pgJadwal() && pgSlot(sesiSekarang()), nm = pgJenis() === 'KERJA' ? 'Jam kerja' : 'Latihan';
+  let h = _beranda215(full);
+  if (pgJadwal()) h = h.replace(/Mulai \d\d:\d\d WIB/, j ? nm + ' ' + j.mulai.replace(':', '.') + '–' + j.selesai.replace(':', '.') + ' WIB' : 'Tidak ada jadwal ' + nm.toLowerCase());   // jam milik akun ini, bukan jam umum
+  const i = h.indexOf('<div class="quick-grid">');
+  return i < 0 ? h : h.slice(0, i) + '<div class="pg-tempat" data-b="1">' + pgKartuHTML(true) + '</div>' + h.slice(i);
+};
+const _notif215 = window.notifications;
+window.notifications = function () {
+  const out = _notif215(), C = pgCfg();
+  if (!C || !C.aktif || !App.user || pgIzinHariIni()) return out;
+  const m = pgMenit(nowTime()), l = pgAcara().filter(e => !e.susul && e.menit <= m && pgPerlu(e) && (e.tipe === 'PULANG' || m <= pgMenit(e.selesai)));
+  return l.map(e => { const t = pgTeks(e); return { time: todayISO() + 'T' + pad(Math.floor(e.menit / 60)) + ':' + pad(e.menit % 60) + ':00', icon: 'bi-alarm', title: t[0], text: t[1], go: 'presensi' }; }).concat(out);
+};
+const _boot215 = window.applyBootstrap;
+window.applyBootstrap = function (d) {
+  _boot215(d);
+  if (App._dariSnapshot) return;
+  const j = JSON.stringify([App.user && App.user.ID, (pgCfg() || {}).kunci]);
+  if (PG.kunciBoot !== j) { PG.kunciBoot = j; PG.siap = false; pgMulai(); }
+  setTimeout(pgPeriksa, 1500);
+};
+
+// Ketukan pada notifikasi → halaman Absen dengan kamera terbuka
+function pgDariNotif() { if (!App.user || !(a2() || {}).presSelf) return false; navigateTo('presensi', { noHistory: true }); kpOtomatis(true); return true; }
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.simpas === 'absen') pgDariNotif(); });
+if (/[?&]buka=absen\b/.test(location.search)) {
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  const t0 = Date.now(), tm = setInterval(() => { if (App.user && App.section && App.data.v2 && !App._dariSnapshot) { clearInterval(tm); pgDariNotif(); } else if (Date.now() - t0 > 180000) clearInterval(tm); }, 300);
+}
+
+// ── pengaturan (Jam Kerja & Latihan) ──
+const _jamKerja215 = RENDERERS.jamKerja;
+RENDERERS.jamKerja = function (el) {
+  _jamKerja215(el);
+  const t = el.querySelector('.card-x'); if (!t || !App.k27.cache.jam) return;
+  t.insertAdjacentHTML('afterend', '<div class="card-x card-pad mb-3" id="pgAtur">' + pgAturHTML() + '</div>');
+  if (!PG.status || Date.now() - PG.statusAt > 60000) pgMuatStatus();
+};
+function pgMuatStatus() { apiT('getStatusPengingat').then(r => { PG.status = r.data; PG.statusAt = Date.now(); const x = $('#pgAtur'); if (x) x.innerHTML = pgAturHTML(); }).catch(e => { const x = $('#pgAtur'); if (x) x.innerHTML = '<div class="small text-muted">Pengingat absen: ' + esc(e.message) + '</div>'; }); }
+function pgAturHTML() {
+  const S = PG.status, judul = '<div class="form-section-title mb-1"><i class="bi bi-bell"></i> Pengingat absen</div>';
+  if (!S) return judul + skeleton(1);
+  const C = S.cfg, mn = (id, lbl, v, ket) => '<div class="col-6 col-lg-3"><label class="form-label" for="' + id + '">' + lbl + '</label><div class="input-group"><input id="' + id + '" type="number" inputmode="numeric" min="0" max="180" class="form-control" value="' + v + '"><span class="input-group-text">menit</span></div><div class="form-text">' + ket + '</div></div>';
+  const p = S.periksa.split('|'), jalan = p[0] === todayISO() ? 'hari ini pukul ' + pgJam(Number(p[1]) || 0) : p[0] ? fmtDate(p[0]) : '';
+  return judul + '<p class="small text-muted mb-2">Notifikasi HP untuk setiap akun, mengikuti jam di halaman ini. Tidak dikirim bila sudah absen, sedang izin atau sakit, atau hari itu libur.</p>' +
+    (!S.siap ? '<div class="notice notice-amber small"><i class="bi bi-exclamation-triangle"></i><div>Tabel pengingat belum ada di database. Jalankan SETUP_SUPABASE.sql versi terbaru.</div></div>' : '') +
+    (S.job === false ? '<div class="notice notice-amber small"><i class="bi bi-exclamation-triangle"></i><div>Tugas otomatis 5 menitan belum terpasang, jadi pengingat tidak terkirim. Jalankan <b>installTriggers</b> di editor Apps Script.</div></div>' : '') +
+    '<div class="d-flex align-items-center gap-3 my-3"><label class="switch-x"><input type="checkbox" id="pgAktif" aria-labelledby="pgAktifL" ' + (C.aktif ? 'checked' : '') + '><span></span></label><b id="pgAktifL">Kirim pengingat ke semua akun</b></div>' +
+    '<div class="row g-3">' + mn('pgSeb', 'Sebelum jam masuk', C.sebelumMasuk, '0 = tepat jam masuk') + mn('pgSus', 'Susulan bila belum masuk', C.susulMasuk, '0 = tanpa susulan') + mn('pgSup', 'Susulan bila belum pulang', C.susulPulang, 'Pengingat pertama tepat jam pulang') +
+    '<div class="col-6 col-lg-3 d-flex align-items-center"><button class="btn btn-orange w-100" onclick="pgSimpan(this)"><i class="bi bi-check2"></i> Simpan pengingat</button></div></div>' +
+    '<div class="pg-status"><b class="mono">' + S.aktif + ' dari ' + S.total + '</b> akun sudah menyalakan pengingat di HP-nya.' + (jalan ? ' Terakhir diperiksa ' + jalan + '.' : '') +
+    (S.hasil && S.hasil.gagal ? ' Pengiriman terakhir: ' + S.hasil.gagal + ' dari ' + S.hasil.kirim + ' gagal.' : '') + (S.belum.length ? ' <button class="btn btn-link btn-sm p-0 align-baseline" onclick="pgBelum()">Lihat yang belum</button>' : '') + '</div>';
+}
+function pgSimpan(btn) {
+  const g = id => document.getElementById(id);
+  btnBusy(btn, true, 'Menyimpan…');
+  apiT('simpanPengingat', { aktif: g('pgAktif').checked, sebelumMasuk: g('pgSeb').value, susulMasuk: g('pgSus').value, susulPulang: g('pgSup').value }).then(r => {
+    PG.status.cfg = r.data; if (V2().pengingat) Object.assign(V2().pengingat, r.data); $('#pgAtur').innerHTML = pgAturHTML(); showToast('Tersimpan', r.message, 'success');
+  }).catch(e => { btnBusy(btn, false); showToast('Gagal', e.message, 'danger'); });
+}
+function pgBelum() {
+  const S = PG.status;
+  openModal('Belum menyalakan pengingat', '<p class="small text-muted">Setiap orang menyalakan sendiri dari halaman <b>Absen</b> di HP-nya.</p><div class="d-flex flex-wrap gap-2 mb-3">' + S.perPeran.map(p => '<span class="pill ' + (p.aktif === p.total ? 'p-ok' : 'p-mute') + '">' + esc(p.peran) + ' ' + p.aktif + '/' + p.total + '</span>').join('') + '</div>' +
+    '<div class="table-wrap"><table class="table-x"><thead><tr><th>Nama</th><th>Peran</th><th>Cabor</th></tr></thead><tbody>' + S.belum.map(x => '<tr><td><b>' + esc(x.Nama) + '</b></td><td>' + esc(x.Peran) + '</td><td>' + esc(x.Cabor || '—') + '</td></tr>').join('') + '</tbody></table></div>', undefined, 'lg');
 }
